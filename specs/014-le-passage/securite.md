@@ -1,0 +1,85 @@
+# Sécurité — Spec 014 (modèle de menaces)
+
+Le dépôt est public : l'attaquant connaît le code, les seuils, les paliers et cette page. La sécurité repose sur les contrôles serveur, les limites de fréquence et la décision humaine, jamais sur un secret de conception.
+
+## Acteurs hostiles
+
+| Acteur | Ce qu'il veut |
+|---|---|
+| **Fraudeur** (arnaque sentimentale, faux profil) | franchir le sas, atteindre Découvrir et les Messages, contacter des membres hors du site |
+| **Ferme de comptes** | se coopter entre ses propres comptes, inonder la file, saturer le Passage |
+| **Harceleur** | retrouver, suivre ou localiser une membre ; contourner un blocage |
+| **Troll** | détourner l'avatar ou la phrase de rue (symbole haineux, caricature), insulter |
+| **Promeneur abusif** | monnayer son pouce, faire pression sur un candidat |
+| **Curieux technique** | lire ce qui ne lui est pas destiné : statut d'autrui, pouces, positions, présence |
+
+## Menaces et parades
+
+### Le sas (US3)
+
+| # | Menace | Parade | Exigence |
+|---|---|---|---|
+| P1 | Un candidat appelle directement une API fermée (`/api/discover`, `/api/chat/*`, `/api/users/[id]`…) | `exigerAccueil` sur chaque route, fermé en cas d'erreur de base. Garde de fichiers : toute route doit appeler la garde ou figurer dans la liste blanche commentée | FR-031, R3 |
+| P2 | Une route ajoutée plus tard oublie la garde | La même garde de fichiers échoue sur toute route sans décision explicite | R3 |
+| P3 | Un statut d'accueil périmé dans un jeton | Le statut est lu en base, jamais dans le JWT. Cache du proxy limité à 30 s | R1 |
+| P4 | Un double accueil, ou un accueil concurrent par deux admins | `UPDATE … WHERE accueil_at IS NULL`, journal unique | FR-033 |
+| P5 | Énumération du statut d'autrui (qui est candidat ?) | `accueilAt` est privé, ajouté à la garde de non-fuite. `GET /api/passage` ne le renvoie que pour soi | FR-034 |
+
+### Cooptation et pouce (US5)
+
+| # | Menace | Parade | Exigence |
+|---|---|---|---|
+| P6 | Un multicompte se coopte lui-même | Le donneur doit être **accueilli** et ancien de 14 jours : un compte neuf ne coopte personne. Une empreinte partagée (deviceId, ipHash) annule la cooptation et lève un signal fort | FR-036, FR-037 |
+| P7 | Une ferme de vieux comptes accueillis | Quota de 3 cooptations par 7 jours, signal `pouces_anneau`, et validation humaine : **le pouce n'est jamais une clé** | FR-036, US3-5 |
+| P8 | Pouce forcé par 5 messages vides ou d'un seul côté | Au moins un message de chaque côté, seuil calculé côté serveur, pouce unique par rencontre | FR-035 |
+| P9 | Pouce monnayé, pression sur le candidat | Le candidat ne sait jamais s'il a reçu un pouce, ni combien : la promesse est invérifiable. Le signalement couvre ce comportement | FR-039 |
+| P10 | Déduire un pouce de la réponse de l'API | La réponse est identique, que le pouce compte comme cooptation ou non. Aucun champ de pouce dans les réponses lues par autrui | contrat `POST /pouces` |
+
+### Localisation et présence (US1, US4)
+
+| # | Menace | Parade | Exigence |
+|---|---|---|---|
+| P11 | Trilatération en déplaçant sa propre position et en observant les paliers | Grille de 0,1° des deux côtés, paliers larges, positions déjà floutées côté client, géolocalisation limitée à 12/min. La résolution reste celle d'une maille d'environ 10 km | R5, FR-002 |
+| P12 | Classer les voisins par distance à partir de l'ordre | Ordre aléatoire dans chaque palier, rebrassé à chaque chargement | FR-002 |
+| P13 | Savoir qu'une personne précise est en ligne, y compris quand on est incompatible ou bloqué | Jetons de présence opaques, chiffrés et non reliables. `croiser` renvoie une 404 uniforme hors compatibilité | FR-006, R6 |
+| P14 | Rejouer ou forger un jeton | AES-GCM authentifié, expiration à 2 h. Un jeton volé ne révèle rien de plus à un incompatible | R6 |
+| P15 | Compter les membres en ligne par la liste de présence | **Risque accepté** : le nombre seul, sans identité, n'est jamais affiché | R6 |
+| P16 | Émettre des événements vers les autres navigateurs | Les *client events* restent coupés (#152) : tout passe par le serveur | FR-007 |
+| P17 | Contourner un blocage par le Passage | Blocages et écarts filtrés dans `GET /passage`, `croiser`, l'envoi de messages et la lecture de rencontre | FR-001, R4 |
+
+### Contenu (US2, US6)
+
+| # | Menace | Parade | Exigence |
+|---|---|---|---|
+| P18 | Avatar détourné (symbole, caricature) | Catalogue fermé sans symbole, liste blanche serveur stricte, garde de test des exclusions. Une combinaison douteuse se signale et se modère | FR-013, FR-014 |
+| P19 | Config d'avatar forgée (champ en trop, très grosse, injection SVG) | zod `.strict()`, entiers bornés, 256 octets au plus. Le rendu ne lit que des index, jamais de chaîne venue du client | FR-010 |
+| P20 | Contact externe dans la phrase ou les mots (arnaque qui sort du site) | `contientUnContact` en mode texte, mots bannis, `signalerLexique` → `lexique_arnaque` | FR-021 |
+| P21 | Inondation de mots par un candidat pour pêcher des pouces | Limites par compte et par IP, 10 nouvelles rencontres par jour pour un candidat, volume visible dans la file admin | FR-022 |
+| P22 | XSS par un message ou une phrase | Rendu en texte React, sans HTML ni markdown | — |
+| P23 | Preuve effacée avant traitement d'un signalement | Copie des 20 derniers messages dans `Report.passageSnapshot`, qui suit la rétention des signalements | R8 |
+
+### Vie privée et RGPD
+
+| # | Menace | Parade | Exigence |
+|---|---|---|---|
+| P24 | Croire à tort que le Passage est chiffré | Mention fixe dans le panneau, CGU et politique mises à jour, test qui adosse la phrase au code (`promesse-chiffrement` étendu) | FR-025 |
+| P25 | Fuite de l'indice de sociabilité ou des pouces | Le module de sociabilité n'est importé que sous `/api/admin` (garde de fichiers), et rien n'en sort dans les réponses membres ni dans le push | FR-034, FR-038 |
+| P26 | Conservation excessive | Règles `messagesPassage` (30 j) et `rencontresPassage` (365 j), purge par le trafic | FR-024 |
+| P27 | Droit d'accès | L'export contient l'avatar, les messages écrits, les pouces donnés et le nombre de pouces reçus, sans identité de donneur | R12 |
+
+## Tests hostiles exigés (rouge prouvé avant le vert)
+
+- **Candidat** : chaque route fermée répond 403 `candidat`. Une route factice sans garde fait échouer `candidats-gardes`.
+- **`croiser`** : un jeton forgé, un jeton expiré, un voisin incompatible, bloqué ou écarté donnent tous une 404 identique (statut et corps).
+- **Pouce** :
+  - refusé sous le seuil ;
+  - refusé si un seul côté a écrit ;
+  - doublon → 409 ;
+  - empreinte partagée → `cooptation=false` et signal fort ;
+  - donneur candidat → `cooptation=false` ;
+  - quota dépassé → `cooptation=false`.
+- **Avatar** : un champ en trop, un index hors borne ou 300 octets donnent une 400. Une chaîne à la place d'un entier donne une 400.
+- **Non-fuite** : une sentinelle dans `accueilAt`, `cityLabel` et les coordonnées n'apparaît dans aucune réponse du Passage. Aucun `distanceKm` n'y figure.
+- **Grille** : deux positions dans la même maille donnent le même palier pour tout voisin, ce qui prouve que la position fine ne fuit pas.
+- **Rétention** : un message de 31 jours est purgé. Un signalement garde sa copie.
+- **Mutation** : retirer la condition « un de chaque côté », ou la garde `exigerAccueil` d'une route, doit faire échouer un test.

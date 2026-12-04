@@ -84,7 +84,7 @@ Un nouvel inscrit, après avoir confirmé son e-mail, arrive dans le Passage. Un
 
 ### User Story 4 - Croiser quelqu'un en direct (Priority: P2)
 
-Rarement, deux membres se promènent en même temps. L'un voit alors l'autre éveillé dans le Passage, parfois signalé de loin par « Quelqu'un est là, plus loin → ». Il s'approche, dit bonjour, et l'échange s'affiche en bulles au-dessus des deux têtes. Entre deux autres promeneurs, on ne voit que « … » : leurs mots ne regardent qu'eux.
+Rarement, deux membres se promènent en même temps. L'un voit alors l'autre éveillé dans le Passage, parfois signalé de loin par « Quelqu'un est là, plus loin → ». Il s'approche, dit bonjour, et l'échange s'affiche en bulles au-dessus des deux têtes. Les échanges des autres promeneurs restent invisibles : leurs mots ne regardent qu'eux.
 
 **Why this priority**: c'est le moment précieux du Passage, mais il est rare. Le Passage doit d'abord fonctionner sans lui (US1).
 
@@ -93,10 +93,10 @@ Rarement, deux membres se promènent en même temps. L'un voit alors l'autre év
 **Acceptance Scenarios**:
 
 1. **Given** deux membres compatibles connectés au Passage, **When** l'un arrive, **Then** l'autre le voit passer d'assoupi à éveillé, sans recharger la page.
-2. **Given** deux membres éveillés, **When** l'un écrit, **Then** l'autre voit le message en bulle presque aussitôt, et un tiers ne voit que « … ».
+2. **Given** deux membres éveillés, **When** l'un écrit, **Then** l'autre voit le message en bulle presque aussitôt, et un tiers ne voit rien de l'échange.
 3. **Given** un membre incompatible ou bloqué, **When** il est connecté en même temps, **Then** il ne voit pas les deux autres éveillés, ni ne peut savoir qu'ils sont en ligne.
 4. **Given** un membre qui quitte le Passage, **When** il ferme la page, **Then** son avatar redevient assoupi pour les autres.
-5. **Given** le canal du direct, **When** on inspecte ce qu'il transporte, **Then** on n'y trouve ni identifiant de membre, ni position géographique : seulement des jetons de visite et des positions dans la scène.
+5. **Given** le canal du direct, **When** on inspecte ce qu'il transporte, **Then** on n'y trouve ni identifiant de membre, ni position : seulement des jetons de visite opaques.
 
 ---
 
@@ -182,7 +182,7 @@ L'opérateur peut couper le Passage avec l'interrupteur de fonctionnalités, ré
 - **FR-004**: Un membre hors ligne MUST apparaître assoupi, et un membre présent dans le Passage MUST apparaître éveillé, sans aucun compteur de présence.
 - **FR-005**: Le Passage MUST se charger en une seule requête d'entrée (voisins, avatars, quartiers, mots en attente). Il MUST NOT interroger le serveur périodiquement.
 - **FR-006**: La présence en direct MUST passer par un canal temps réel où chaque visite est représentée par un jeton opaque, non lié à l'identifiant du membre et renouvelé à chaque visite. La correspondance entre jeton et membre, ainsi que la décision de compatibilité, MUST rester côté serveur.
-- **FR-007**: Les positions dans la scène et l'indicateur d'écriture MUST circuler de navigateur à navigateur par le canal temps réel, sans passer par le serveur de l'application. Une position ne part qu'à l'arrêt de l'avatar.
+- **FR-007**: Les positions dans la scène MUST NOT être partagées : un membre éveillé se tient devant sa porte, et seule sa propre marche est animée chez chacun. Aucun événement émis par un navigateur ne circule vers les autres (les *client events* restent coupés, #152). Les messages passent par le serveur, qui les modère puis prévient le destinataire.
 - **FR-008**: L'application MUST NOT recevoir d'appel automatique du service temps réel (webhook).
 
 **Avatars**
