@@ -59,7 +59,7 @@ const POSITIVE_FACTORS: { label: string; points: string; how: string; feature?: 
   { label: 'Email vérifié', points: '+10', how: 'Acquis dès l’inscription, quand tu confirmes ton adresse.' },
   { label: 'Vérifier ton selfie', points: '+20', how: 'La vérification photo — le facteur le plus fort.' },
   { label: 'Ancienneté du compte', points: '+10 / +10 / +10', how: 'À 30, 90 puis 365 jours.' },
-  { label: 'Réagir sur La Place', points: '+5', how: 'Réagis au moins une fois à un message du fil commun.', feature: 'square' },
+  { label: 'Réagir sur La Place', points: '+5', how: 'Réagis au moins une fois à un message du fil commun.', feature: 'passage' },
   { label: 'Un premier match', points: '+5', how: 'Quand un intérêt devient réciproque.' },
   { label: 'Trois matchs', points: '+5', how: 'Cumulé avec le précédent (+10 au total).' },
   { label: 'Déclarer ton Cercle', points: '+10', how: 'Ajoute au moins un contact de confiance.' },

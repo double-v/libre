@@ -44,7 +44,7 @@ export async function featureActive(feature: Feature): Promise<boolean> {
 /**
  * Garde de route API : `null` si la fonctionnalité est active, sinon la
  * réponse à renvoyer telle quelle. Deux lignes par route :
- *   const refus = await gardeFeature('square'); if (refus) return refus;
+ *   const refus = await gardeFeature('passage'); if (refus) return refus;
  */
 export async function gardeFeature(feature: Feature): Promise<NextResponse | null> {
   if (await featureActive(feature)) return null;

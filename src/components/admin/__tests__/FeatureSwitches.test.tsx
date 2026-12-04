@@ -31,27 +31,27 @@ beforeEach(() => vi.clearAllMocks());
 
 describe('FeatureSwitches', () => {
   it('montre les trois interrupteurs avec l’état du serveur', async () => {
-    stubFetch({ checkin: true, crossings: false, square: true });
+    stubFetch({ checkin: true, crossings: false, passage: true });
     render(<FeatureSwitches />);
     const croisements = await screen.findByRole('switch', { name: /croisements/i });
     await waitFor(() => expect(croisements).toHaveAttribute('aria-checked', 'false'));
     expect(screen.getByRole('switch', { name: /check-in/i })).toHaveAttribute('aria-checked', 'true');
-    expect(screen.getByRole('switch', { name: /la place/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: /le passage/i })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('un clic coupe la fonctionnalité et envoie les trois booléens', async () => {
-    stubFetch({ checkin: true, crossings: true, square: true });
+    stubFetch({ checkin: true, crossings: true, passage: true });
     const user = userEvent.setup();
     render(<FeatureSwitches />);
-    const place = await screen.findByRole('switch', { name: /la place/i });
-    await user.click(place);
+    const passage = await screen.findByRole('switch', { name: /le passage/i });
+    await user.click(passage);
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toEqual({ checkin: true, crossings: true, square: false, journal_comments: false });
-    expect(place).toHaveAttribute('aria-checked', 'false');
+    expect(puts[0]).toEqual({ checkin: true, crossings: true, passage: false, journal_comments: false });
+    expect(passage).toHaveAttribute('aria-checked', 'false');
   });
 
   it('les commentaires du journal : coupés par défaut, allumables (spec 007, FR-023)', async () => {
-    stubFetch({ checkin: true, crossings: true, square: true, journal_comments: false });
+    stubFetch({ checkin: true, crossings: true, passage: true, journal_comments: false });
     const user = userEvent.setup();
     render(<FeatureSwitches />);
     const commentaires = await screen.findByRole('switch', { name: /commentaires du journal/i });
@@ -59,18 +59,18 @@ describe('FeatureSwitches', () => {
     expect(screen.getByText(/À venir/)).toBeInTheDocument();
     await user.click(commentaires);
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toEqual({ checkin: true, crossings: true, square: true, journal_comments: true });
+    expect(puts[0]).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: true });
   });
 
   it('avant la réponse du serveur, chaque interrupteur montre son défaut', () => {
     vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})));
     render(<FeatureSwitches />);
     expect(screen.getByRole('switch', { name: /commentaires du journal/i })).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('switch', { name: /la place/i })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('switch', { name: /le passage/i })).toHaveAttribute('aria-checked', 'true');
   });
 
   it('si le serveur refuse, l’interrupteur revient et le dit', async () => {
-    stubFetch({ checkin: true, crossings: true, square: true }, 500);
+    stubFetch({ checkin: true, crossings: true, passage: true }, 500);
     const user = userEvent.setup();
     render(<FeatureSwitches />);
     const checkin = await screen.findByRole('switch', { name: /check-in/i });

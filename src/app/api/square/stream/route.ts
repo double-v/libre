@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 
 export async function GET() {
   // Interrupteur admin (#418)
-  const refus = await gardeFeature('square');
+  const refus = await gardeFeature('passage');
   if (refus) return refus;
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {

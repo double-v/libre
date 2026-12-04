@@ -17,7 +17,7 @@ vi.mock('next-auth/jwt', () => ({ __esModule: true, getToken: mockGetToken }));
 const findUnique = vi.fn();
 const updateMany = vi.fn();
 vi.mock('@/lib/db', () => ({ __esModule: true, getDb: () => ({ user: { findUnique, updateMany } }) }));
-const mockGetFeatures = vi.fn(async () => ({ checkin: true, crossings: true, square: true }));
+const mockGetFeatures = vi.fn(async () => ({ checkin: true, crossings: true, passage: true }));
 vi.mock('@/lib/features-server', () => ({ __esModule: true, getFeatures: () => mockGetFeatures() }));
 
 // Aucune preview dans ces tests : on neutralise le module.
@@ -119,11 +119,11 @@ describe('proxy — pas de régression sécurité (#146)', () => {
 });
 
 describe('proxy — pages des fonctionnalités coupées (#418)', () => {
-  it('renvoie /square vers /en-pause?f=square quand La Place est coupée', async () => {
-    mockGetFeatures.mockResolvedValue({ checkin: true, crossings: true, square: false });
-    const res = await proxy(req('/square'));
+  it('renvoie /passage vers /en-pause?f=passage quand le Passage est coupé', async () => {
+    mockGetFeatures.mockResolvedValue({ checkin: true, crossings: true, passage: false });
+    const res = await proxy(req('/passage'));
     expect(res.status).toBe(307);
-    expect(new URL(res.headers.get('location')!).pathname + new URL(res.headers.get('location')!).search).toBe('/en-pause?f=square');
+    expect(new URL(res.headers.get('location')!).pathname + new URL(res.headers.get('location')!).search).toBe('/en-pause?f=passage');
   });
 
   it('laisse passer /crossings quand tout est actif, et ne lit pas les interrupteurs ailleurs', async () => {

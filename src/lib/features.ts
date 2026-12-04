@@ -9,7 +9,7 @@
  * fonctionnalité future s'ajoute sans migration de données, dans un sens comme
  * dans l'autre.
  */
-export const FEATURES = ['checkin', 'crossings', 'square', 'journal_comments'] as const;
+export const FEATURES = ['checkin', 'crossings', 'passage', 'journal_comments'] as const;
 export type Feature = (typeof FEATURES)[number];
 export type Features = Record<Feature, boolean>;
 
@@ -17,7 +17,7 @@ export type Features = Record<Feature, boolean>;
  * État sans aucun geste admin — et état de repli sur panne de lecture : une
  * erreur ne coupe rien de ce qui tourne, et n'allume rien de ce qui attend.
  */
-export const DEFAUTS: Features = { checkin: true, crossings: true, square: true, journal_comments: false };
+export const DEFAUTS: Features = { checkin: true, crossings: true, passage: true, journal_comments: false };
 
 /** Ce que l'admin lit sur chaque interrupteur — libellé et ce que « coupé » produit. */
 export const COPY_FEATURES: Record<Feature, { libelle: string; effet: string }> = {
@@ -29,9 +29,11 @@ export const COPY_FEATURES: Record<Feature, { libelle: string; effet: string }> 
     libelle: 'Croisements',
     effet: 'Coupé : l’onglet disparaît de Découvrir, la page et l’API répondent « en pause ». La position continue d’être enregistrée.',
   },
-  square: {
-    libelle: 'La Place',
-    effet: 'Coupé : l’onglet disparaît de la barre du bas, la page et l’API répondent « en pause », les crons ne font rien.',
+  // Spec 014 : le Passage remplace La Place. La migration a réécrit `square`
+  // en `passage` dans les listes stockées : l'état de l'interrupteur survit.
+  passage: {
+    libelle: 'Le Passage',
+    effet: 'Coupé : l’onglet disparaît de la barre du bas, la page et l’API répondent « en pause ». Les candidats voient une phrase d’attente, et la file d’accueil reste utilisable ici.',
   },
   journal_comments: {
     libelle: 'Commentaires du journal',

@@ -29,7 +29,7 @@ describe('GET /api/features', () => {
     const res = await GET();
     expect(res.status).toBe(200);
     expect(res.headers.get('cache-control')).toMatch(/no-store/);
-    await expect(res.json()).resolves.toEqual({ checkin: true, crossings: false, square: true, journal_comments: false });
+    await expect(res.json()).resolves.toEqual({ checkin: true, crossings: false, passage: true, journal_comments: false });
   });
 });
 

@@ -37,6 +37,7 @@ const PROTECTED_PREFIXES = [
   '/matches',
   '/messages',
   '/square',
+  '/passage',
   '/chat',
   '/profile',
   '/settings',
@@ -65,7 +66,7 @@ function isProtectedPath(pathname: string): boolean {
 // gérées dans le bloc catch : on laisse passer, sauf en zone /admin où la
 // garde se ferme (#547).
 const FEATURE_PAR_PAGE: readonly [string, Feature][] = [
-  ['/square', 'square'],
+  ['/passage', 'passage'],
   ['/crossings', 'crossings'],
 ];
 

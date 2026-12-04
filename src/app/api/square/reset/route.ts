@@ -18,7 +18,7 @@ import { gardeFeature } from '@/lib/features-server';
  */
 export async function GET(request: NextRequest) {
   // Interrupteur admin (#418)
-  const refus = await gardeFeature('square');
+  const refus = await gardeFeature('passage');
   if (refus) return refus;
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;

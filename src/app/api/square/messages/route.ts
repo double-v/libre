@@ -14,7 +14,7 @@ import { compteEstAdmin, compteEstBanni, selectStatutCompte } from '@/lib/admin-
 
 export async function GET() {
   // Interrupteur admin (#418)
-  const refus = await gardeFeature('square');
+  const refus = await gardeFeature('passage');
   if (refus) return refus;
   // Le reset quotidien s'exécute ici, avant la lecture : sans cron qui marche,
   // c'est le premier arrivant après l'heure qui tourne la page (#13). Ne jette
@@ -37,7 +37,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   // Interrupteur admin (#418)
-  const refus = await gardeFeature('square');
+  const refus = await gardeFeature('passage');
   if (refus) return refus;
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {

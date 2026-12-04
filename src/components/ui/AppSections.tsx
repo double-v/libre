@@ -74,7 +74,7 @@ function PersonSection(p: { active?: boolean } & SVGProps<SVGSVGElement>) {
 export const APP_SECTIONS: readonly AppSection[] = [
   { href: '/discover', label: 'Découvrir', Icon: HeartSection },
   { href: '/messages', label: 'Messages', Icon: ChatSection },
-  { href: '/square', label: 'La Place', Icon: PeopleSection, feature: 'square' },
+  { href: '/square', label: 'La Place', Icon: PeopleSection, feature: 'passage' },
   { href: '/profile', label: 'Profil', Icon: PersonSection },
 ];
 
