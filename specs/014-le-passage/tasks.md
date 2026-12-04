@@ -19,7 +19,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Préparer le worktree : `cp -al` de `node_modules` depuis le checkout principal (pas de symlink), copier `.env`, `npx prisma generate`, et vérifier que `npx vitest run` passe en l'état (baseline consignée dans le scratchpad)
+- [x] T001 Préparer le worktree : `cp -al` de `node_modules` depuis le checkout principal (pas de symlink), copier `.env`, `npx prisma generate`, et vérifier que `npx vitest run` passe en l'état (baseline consignée dans le scratchpad)
 - [ ] T002 [P] Proposer dans `DESIGN.md` les composants `Avatar`, `AvatarAtelier`, `PassageScene`, `PassageRencontre`, `PorteBoite`, `PassageAccueilCandidat` et les familles de tokens `--av-*` (peaux, cheveux, tissus, maquillage, encre) et `--passage-*` (ciel jour/soir/nuit × mode, sol, silhouettes, halo), d'après `getlibre/014-avatars` (Figurine) et `getlibre/014-le-passage`
 - [ ] T003 [P] Ajouter ces tokens dans `src/app/globals.css` (`@theme inline`, variantes `.dark`). Ils sont dérivés par `color-mix` des tokens existants quand c'est possible ; les teintes de peau sont des valeurs nommées
 
@@ -29,9 +29,9 @@
 
 ### Schéma et migration
 
-- [ ] T004 Étendre `prisma/schema.prisma` selon data-model.md : `User.accueilAt` et `accueilPar` (`@map` snake), `SiteConfig.passageSeuilPouce` et `passageQuotaCooptation` (**sans `@map`**), `Report.passageSnapshot`, modèles `Avatar`, `PassageRencontre`, `PassageMessage`, `PassagePouce` et `PassageEcart`, avec index, uniques et relations en cascade
-- [ ] T005 Écrire à la main `prisma/migrations/20261204120000_le_passage/migration.sql` : création des tables et colonnes, `CHECK (user_a < user_b)`, `UPDATE users SET accueil_at = now() WHERE "createdAt" < now() - interval '30 days' AND accueil_at IS NULL`, `array_replace` de `square` en `passage` dans `featuresDisabled` et `featuresEnabled`. Puis `npx prisma generate`
-- [ ] T006 Test d'intégration sur PostgreSQL réel `tests/integration/passage-migration.test.ts` :
+- [x] T004 Étendre `prisma/schema.prisma` selon data-model.md : `User.accueilAt` et `accueilPar` (`@map` snake), `SiteConfig.passageSeuilPouce` et `passageQuotaCooptation` (**sans `@map`**), `Report.passageSnapshot`, modèles `Avatar`, `PassageRencontre`, `PassageMessage`, `PassagePouce` et `PassageEcart`, avec index, uniques et relations en cascade
+- [x] T005 Écrire à la main `prisma/migrations/20261204120000_le_passage/migration.sql` : création des tables et colonnes, `CHECK (user_a < user_b)`, `UPDATE users SET accueil_at = now() WHERE "createdAt" < now() - interval '30 days' AND accueil_at IS NULL`, `array_replace` de `square` en `passage` dans `featuresDisabled` et `featuresEnabled`. Puis `npx prisma generate`
+- [x] T006 Test d'intégration sur PostgreSQL réel `tests/integration/passage-migration.test.ts` :
   - un compte de 40 jours est accueilli, un de 10 jours ne l'est pas ;
   - rejouer l'`UPDATE` ne change rien ;
   - `user_a > user_b` est refusé ;
@@ -39,27 +39,27 @@
 
 ### Fonctionnalité `passage` (remplace `square`)
 
-- [ ] T007 Mettre à jour `src/lib/features.ts` (`FEATURES`, `DEFAUTS`, `COPY_FEATURES`) : `square` devient `passage`. Mettre à jour aussi `src/app/api/admin/features/route.ts` et `src/components/admin/FeatureSwitches.tsx`. Adapter `src/__tests__/features-gardes.test.ts` (les routes square sortent, les routes passage entreront au fil des stories)
+- [x] T007 Mettre à jour `src/lib/features.ts` (`FEATURES`, `DEFAUTS`, `COPY_FEATURES`) : `square` devient `passage`. Mettre à jour aussi `src/app/api/admin/features/route.ts` et `src/components/admin/FeatureSwitches.tsx`. Adapter `src/__tests__/features-gardes.test.ts` (les routes square sortent, les routes passage entreront au fil des stories)
 
 ### Le sas : garde d'accès (TDD)
 
-- [ ] T008 [P] Test de garde `src/__tests__/candidats-gardes.test.ts`. Il parcourt tous les `src/app/api/**/route.ts`, y compris `[param]`, et exige pour chacun un appel à `exigerAccueil(` ou une présence dans `OUVERTES_AUX_CANDIDATS`, avec un commentaire de justification. Il vérifie que la garde mord : une route factice sans décision échoue. **Rouge attendu.**
-- [ ] T009 Créer `src/lib/passage/acces.ts` :
+- [x] T008 [P] Test de garde `src/__tests__/candidats-gardes.test.ts`. Il parcourt tous les `src/app/api/**/route.ts`, y compris `[param]`, et exige pour chacun un appel à `exigerAccueil(` ou une présence dans `OUVERTES_AUX_CANDIDATS`, avec un commentaire de justification. Il vérifie que la garde mord : une route factice sans décision échoue. **Rouge attendu.**
+- [x] T009 Créer `src/lib/passage/acces.ts` :
   - `exigerAccueil(userId)` : lit `accueilAt` ; renvoie `null` si l'utilisateur est accueilli, sinon une 403 `{error:'candidat'}` ; **403 aussi si la base échoue** ;
   - `OUVERTES_AUX_CANDIDATS` (auth, register, verify-email, users/profile, users/photos, users/me/*, pseudo, passage/*, pusher/auth, features, feedback, settings, push, moderation/report, legal, cities/géocodage, version, admin/* via requireAdmin) ;
   - `PREFIXES_OUVERTS` (`/passage`, `/profile`, `/settings`, `/verify`, `/bienvenue`, `/pseudo`, `/en-pause`).
-- [ ] T010 Appliquer `exigerAccueil` en tête des routes fermées : `api/discover`, `api/likes`, `api/matches`, `api/chat/**`, `api/users/[id]`, `api/geoloc/nearby`, `api/geoloc/crossings`, `api/circle/**`, `api/blocks` (à décider : le blocage reste ouvert aux candidats via le Passage, donc ouvert et commenté), `api/answers` (lecture d'autrui). Puis rendre T008 vert
-- [ ] T011 [P] Test unitaire `tests/unit/proxy-candidats.test.ts` :
+- [x] T010 Appliquer `exigerAccueil` en tête des routes fermées : `api/discover`, `api/likes`, `api/matches`, `api/chat/**`, `api/users/[id]`, `api/geoloc/nearby`, `api/geoloc/crossings`, `api/circle/**`, `api/blocks` (à décider : le blocage reste ouvert aux candidats via le Passage, donc ouvert et commenté), `api/answers` (lecture d'autrui). Puis rendre T008 vert
+- [x] T011 [P] Test unitaire `tests/unit/proxy-candidats.test.ts` :
   - un candidat sur `/discover`, `/messages` ou `/chat/x` est redirigé vers `/passage?ferme=…` ;
   - un candidat sur `/profile` ou `/passage` passe ;
   - un accueilli passe partout ;
   - `/square` mène à `/passage`. **Rouge attendu.**
-- [ ] T012 Modifier `src/proxy.ts` : ajouter `accueilAt` au `select` (et au cache de 30 s), rediriger un candidat hors `PREFIXES_OUVERTS`, ajouter `/passage` aux préfixes protégés, `FEATURE_PAR_PAGE` `/passage` → `passage`, et rediriger `/square` vers `/passage`. Rendre T011 vert
-- [ ] T013 Test d'intégration sur PostgreSQL réel `tests/integration/passage-sas.test.ts` : avec un compte candidat réel, `GET /api/discover`, `/api/matches` et `/api/users/[id]` répondent 403 `candidat`. Une fois accueilli, ils répondent 200. Base coupée : 403 (fermé)
+- [x] T012 Modifier `src/proxy.ts` : ajouter `accueilAt` au `select` (et au cache de 30 s), rediriger un candidat hors `PREFIXES_OUVERTS`, ajouter `/passage` aux préfixes protégés, `FEATURE_PAR_PAGE` `/passage` → `passage`, et rediriger `/square` vers `/passage`. Rendre T011 vert
+- [x] T013 Test d'intégration sur PostgreSQL réel `tests/integration/passage-sas.test.ts` : avec un compte candidat réel, `GET /api/discover`, `/api/matches` et `/api/users/[id]` répondent 403 `candidat`. Une fois accueilli, ils répondent 200. Base coupée : 403 (fermé)
 
 ### Logique pure partagée (TDD)
 
-- [ ] T014 [P] Test `src/lib/passage/__tests__/reciprocite.test.ts`, une table de vérité complète :
+- [x] T014 [P] Test `src/lib/passage/__tests__/reciprocite.test.ts`, une table de vérité complète :
   - `searchGenders` vide ou non ;
   - `genderIdentity` vide ou non ;
   - asymétrie entre les deux membres ;
@@ -68,8 +68,8 @@
   - soi-même.
 
   **Rouge attendu.**
-- [ ] T015 [P] Implémenter `src/lib/passage/reciprocite.ts` (`seCroisent`) d'après R4. Rendre T014 vert
-- [ ] T016 [P] Test `src/lib/passage/__tests__/quartiers.test.ts` :
+- [x] T015 [P] Implémenter `src/lib/passage/reciprocite.ts` (`seCroisent`) d'après R4. Rendre T014 vert
+- [x] T016 [P] Test `src/lib/passage/__tests__/quartiers.test.ts` :
   - deux positions dans la même maille de 0,1° donnent le même palier pour tout voisin ;
   - les bornes 10, 30, 80 et 200 km sont respectées ;
   - une position absente donne `plus_loin` ;
@@ -78,10 +78,10 @@
   - aucun nombre de kilomètres dans la sortie.
 
   **Rouge attendu.**
-- [ ] T017 [P] Implémenter `src/lib/passage/quartiers.ts` (grille, paliers, mélange, échantillon) d'après R5. Rendre T016 vert
-- [ ] T018 [P] Test `src/lib/passage/avatar/__tests__/avatar.test.ts` : la validation stricte refuse un champ en trop, un index hors borne, une chaîne à la place d'un entier et plus de 256 octets ; le tirage ne met jamais de pin's et couvre toute la gamme. Ajouter aussi le test de garde `src/__tests__/avatar-catalogue-exclusions.test.ts` : aucun libellé du catalogue ne correspond à la liste d'exclusions de FR-014, et aucune option n'est nommée par genre. **Rouge attendu.**
-- [ ] T019 Implémenter `src/lib/passage/avatar/{catalogue,valider,tirage}.ts` : le catalogue Figurine est repris de `/home/w/protos-staging/getlibre-014-avatars/index.html`, versionné `v:1` et figé. Rendre T018 vert
-- [ ] T020 [P] Implémenter `src/lib/passage/reglages.ts` : lecture de `passageSeuilPouce` et `passageQuotaCooptation`, avec un cache de 15 s et un repli sur 5 et 3
+- [x] T017 [P] Implémenter `src/lib/passage/quartiers.ts` (grille, paliers, mélange, échantillon) d'après R5. Rendre T016 vert
+- [x] T018 [P] Test `src/lib/passage/avatar/__tests__/avatar.test.ts` : la validation stricte refuse un champ en trop, un index hors borne, une chaîne à la place d'un entier et plus de 256 octets ; le tirage ne met jamais de pin's et couvre toute la gamme. Ajouter aussi le test de garde `src/__tests__/avatar-catalogue-exclusions.test.ts` : aucun libellé du catalogue ne correspond à la liste d'exclusions de FR-014, et aucune option n'est nommée par genre. **Rouge attendu.**
+- [x] T019 Implémenter `src/lib/passage/avatar/{catalogue,valider,tirage}.ts` : le catalogue Figurine est repris de `/home/w/protos-staging/getlibre-014-avatars/index.html`, versionné `v:1` et figé. Rendre T018 vert
+- [x] T020 [P] Implémenter `src/lib/passage/reglages.ts` : lecture de `passageSeuilPouce` et `passageQuotaCooptation`, avec un cache de 15 s et un repli sur 5 et 3
 
 **Checkpoint** : schéma, sas, réciprocité, quartiers et avatars sont prêts. Les stories peuvent commencer.
 
