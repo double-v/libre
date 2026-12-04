@@ -5,7 +5,7 @@
 
 **Tests** : **exigés**, en TDD (règle de l'opérateur : tests hostiles, rouge prouvé avant le vert, vrai PostgreSQL pour les gardes d'accès, mutations). Chaque tâche de test doit **échouer** avant la tâche d'implémentation qui la suit.
 
-**Livraison** : une seule PR (écart VI assumé dans le plan). Une issue par user story, toutes fermées par la PR.
+**Livraison** : une seule PR (écart VI assumé dans le plan). Une issue par user story, toutes fermées par la PR : US1 #570, US2 #571, US3 #572, US4 #573, US5 #574, US6 #575, US7 #576.
 
 **Gate visuel** : aucune tâche marquée 🖼 ne commence avant la validation par l'opérateur du prototype v3 (`getlibre/014-le-passage`).
 
