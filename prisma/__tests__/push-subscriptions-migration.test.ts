@@ -16,7 +16,10 @@ const sql = readFileSync(
   'utf8',
 );
 const schema = readFileSync(join(process.cwd(), 'prisma/schema.prisma'), 'utf8');
-const model = schema.slice(schema.indexOf('model PushSubscription'));
+// Le bloc du modèle seul, jusqu'à son accolade fermante : les modèles
+// ajoutés après lui (spec 014) ont leurs propres conventions.
+const debut = schema.indexOf('model PushSubscription');
+const model = schema.slice(debut, schema.indexOf('\n}', debut) + 2);
 
 describe('migration push_subscriptions', () => {
   it('cascade la suppression du compte', () => {
