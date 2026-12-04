@@ -32,6 +32,8 @@ vi.mock('@/lib/site-theme-preview', () => ({
 const { proxy, _resetProxyUserCache } = await import('../proxy');
 
 const USER = 'user-1';
+// Spec 014 : comptes accueillis ici ; le sas a son propre test (proxy-candidats).
+const ACCUEILLI = new Date('2026-01-01T00:00:00Z');
 function req(path = '/discover'): NextRequest {
   return new NextRequest(`http://localhost${path}`);
 }
@@ -40,7 +42,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   _resetProxyUserCache();
   mockGetToken.mockResolvedValue({ id: USER });
-  findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER' });
+  findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: ACCUEILLI });
   updateMany.mockReset();
   updateMany.mockResolvedValue({ count: 1 });
 });
@@ -71,7 +73,7 @@ describe('proxy — cache court du contrôle user (#146)', () => {
       expect(r1.status).toBe(200); // NextResponse.next()
 
       // L'utilisateur est banni en base APRÈS la mise en cache.
-      findUnique.mockResolvedValue({ id: USER, isBanned: true, role: 'USER' });
+      findUnique.mockResolvedValue({ id: USER, isBanned: true, role: 'USER', accueilAt: ACCUEILLI });
 
       // Toujours dans le TTL : valeur cachée (non banni) → encore autorisé.
       vi.advanceTimersByTime(10_000);
@@ -91,7 +93,7 @@ describe('proxy — cache court du contrôle user (#146)', () => {
 
 describe('proxy — pas de régression sécurité (#146)', () => {
   it('user banni → redirect account_banned', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: true, role: 'USER' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: true, role: 'USER', accueilAt: ACCUEILLI });
     const r = await proxy(req());
     expect(r.status).toBe(307);
     expect(r.headers.get('location')).toContain('error=account_banned');
@@ -104,7 +106,7 @@ describe('proxy — pas de régression sécurité (#146)', () => {
   });
 
   it('non-admin sur /admin → redirect vers /', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: ACCUEILLI });
     const r = await proxy(req('/admin'));
     expect(r.status).toBe(307);
     expect(new URL(r.headers.get('location') as string).pathname).toBe('/');
@@ -144,7 +146,7 @@ describe('proxy — présence au jour près (#498)', () => {
 
   it('déjà vu aujourd’hui → aucune écriture', async () => {
     const jour = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()));
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', lastSeenAt: jour });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', lastSeenAt: jour, accueilAt: ACCUEILLI });
     await proxy(req('/discover'));
     expect(updateMany).not.toHaveBeenCalled();
   });
@@ -163,21 +165,21 @@ describe('proxy — zone /admin fermée quand la base ne répond pas (#547)', ()
   });
 
   it('admin réel en base → /admin passe', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN', accueilAt: ACCUEILLI });
     const r = await proxy(req('/admin'));
     expect(r.status).toBe(200);
     expect(r.headers.get('location')).toBeNull();
   });
 
   it('rétrogradé en base alors que le JWT dit encore ADMIN → redirect vers /', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: ACCUEILLI });
     const r = await proxy(req('/admin/users'));
     expect(r.status).toBe(307);
     expect(new URL(r.headers.get('location') as string).pathname).toBe('/');
   });
 
   it('rôle absent en base → redirect vers /', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: null });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: null, accueilAt: ACCUEILLI });
     const r = await proxy(req('/admin'));
     expect(new URL(r.headers.get('location') as string).pathname).toBe('/');
   });
@@ -214,10 +216,10 @@ describe('proxy — zone /admin fermée quand la base ne répond pas (#547)', ()
   });
 
   it('zone /admin sans cache : rétrogradé pendant le TTL → refusé tout de suite', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN', accueilAt: ACCUEILLI });
     const r1 = await proxy(req('/admin'));
     expect(r1.status).toBe(200);
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: ACCUEILLI });
     const r2 = await proxy(req('/admin'));
     expect(r2.status).toBe(307);
     expect(new URL(r2.headers.get('location') as string).pathname).toBe('/');
@@ -226,7 +228,7 @@ describe('proxy — zone /admin fermée quand la base ne répond pas (#547)', ()
   it('zone /admin sans cache : panne juste après un passage admin → refusé', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN' });
+      findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN', accueilAt: ACCUEILLI });
       expect((await proxy(req('/discover'))).status).toBe(200); // met le rôle en cache
       findUnique.mockRejectedValue(new Error('connexion refusée'));
       const r = await proxy(req('/admin'));
@@ -243,7 +245,7 @@ describe('proxy — zone /admin fermée quand la base ne répond pas (#547)', ()
       findUnique.mockRejectedValueOnce(new Error('connexion refusée'));
       const r1 = await proxy(req('/admin'));
       expect(r1.status).toBe(307);
-      findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN' });
+      findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN', accueilAt: ACCUEILLI });
       const r2 = await proxy(req('/admin'));
       expect(r2.status).toBe(200);
     } finally {
