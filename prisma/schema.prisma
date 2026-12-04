@@ -37,6 +37,12 @@ model User {
   /// Spec 011 : date d'envoi du préavis d'inactivité, levée par une visite. Privée.
   preavisInactiviteAt DateTime? @map("preavis_inactivite_at")
   skin              String? // Skin choisi par l'utilisateur (cf. #224). null = défaut du site / localStorage.
+  /// Spec 014 (sas) : date d'accueil par l'équipe. Nulle = candidat, ce qui
+  /// ferme par défaut un compte créé hors de l'inscription (seed, script).
+  /// Lue en base à chaque garde, jamais dans le JWT. Privée.
+  accueilAt         DateTime? @map("accueil_at")
+  /// Admin qui a accueilli ; nul = accueil par la migration de l'existant.
+  accueilPar        String?   @map("accueil_par") @db.Uuid
 
   profile              Profile?
   profileAnswers       ProfileAnswer[]
@@ -82,6 +88,16 @@ model User {
   squareReactions    SquareReaction[]  @relation("SquareReactionsMade")
   photoModerations   PhotoModeration[] @relation("PhotoModerationOwner")
   pushSubscriptions  PushSubscription[] @relation("PushSubscriptions")
+
+  // Spec 014 — Le Passage.
+  avatar              Avatar?
+  passageRencontresA  PassageRencontre[] @relation("PassageRencontresA")
+  passageRencontresB  PassageRencontre[] @relation("PassageRencontresB")
+  passageMessages     PassageMessage[]   @relation("PassageMessagesEcrits")
+  passagePoucesDonnes PassagePouce[]     @relation("PassagePoucesDonnes")
+  passagePoucesRecus  PassagePouce[]     @relation("PassagePoucesRecus")
+  passageEcartsFaits  PassageEcart[]     @relation("PassageEcartsFaits")
+  passageEcartsRecus  PassageEcart[]     @relation("PassageEcartsRecus")
 
   @@index([isBanned, lastActive])
   @@index([lastSeenAt])
@@ -307,6 +323,11 @@ model SiteConfig {
   // qu'on ne l'allume pas » — son vide vaut « tout activé ». Vide ici = tout ce
   // qui est coupé par défaut le reste.
   featuresEnabled  String[] @default([])
+  // Spec 014 (R9) — toujours sans @map : colonnes en camelCase.
+  // Messages échangés avant qu'un pouce soit possible (bornes 1–50).
+  passageSeuilPouce      Int @default(5)
+  // Cooptations comptées par donneur sur 7 jours glissants (bornes 0–20).
+  passageQuotaCooptation Int @default(3)
   updatedAt     DateTime @updatedAt
   updatedBy     String?  @db.Uuid
   updatedByUser User?    @relation("SiteConfigUpdatedBy", fields: [updatedBy], references: [id], onDelete: SetNull)
@@ -438,6 +459,10 @@ model Report {
   /// Réponses publiées du profil signalé, copiées au signalement (spec 009) :
   /// la preuve ne s'efface pas si la personne modifie ou supprime ensuite.
   answersSnapshot Json?
+  /// Spec 014 (R8) : les 20 derniers mots de la rencontre du Passage, copiés
+  /// au signalement (`[{ deMoi, texte, createdAt }]`, sans identifiant). La
+  /// preuve survit à la purge des messages à 30 jours.
+  passageSnapshot Json?
 
   reporter User  @relation("ReportsMade", fields: [reporterId], references: [id], onDelete: Cascade)
   reported User  @relation("ReportsReceived", fields: [reportedId], references: [id], onDelete: Cascade)
@@ -870,4 +895,103 @@ model JournalPost {
 
   @@index([statut, publieeAt(sort: Desc)])
   @@map("journal_posts")
+}
+
+// ─── Spec 014 — Le Passage ───────────────────────────────────────────────────
+
+/// Avatar du Passage (R7) : une config d'index validée par liste blanche, au
+/// plus 256 octets, jamais une image. Table à part plutôt qu'une colonne de
+/// `profiles`, pour qu'aucune route de profil existante ne la sérialise.
+model Avatar {
+  userId    String   @id @map("user_id") @db.Uuid
+  config    Json
+  /// Version du catalogue qui donne le sens des index.
+  version   Int      @default(1)
+  /// Phrase de rue facultative (80 caractères), validée comme la bio.
+  phrase    String?  @db.VarChar(80)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("avatars")
+}
+
+/// Une rencontre du Passage, unique par paire ordonnée (`userA < userB`,
+/// contrainte CHECK posée par la migration). Le non-lu se dérive :
+/// `dernierMessageAt > luParX`. L'auteur d'un mot marque la rencontre lue
+/// pour lui-même à l'envoi, d'où l'inutilité d'un « dernier auteur ».
+model PassageRencontre {
+  id               String    @id @default(uuid()) @db.Uuid
+  userA            String    @map("user_a") @db.Uuid
+  userB            String    @map("user_b") @db.Uuid
+  createdAt        DateTime  @default(now()) @map("created_at")
+  dernierMessageAt DateTime? @map("dernier_message_at")
+  luParA           DateTime? @map("lu_par_a")
+  luParB           DateTime? @map("lu_par_b")
+  /// Compteur serveur (seuil du pouce). Jamais renvoyé à un membre.
+  nbMessages       Int       @default(0) @map("nb_messages")
+  aEcritA          Boolean   @default(false) @map("a_ecrit_a")
+  aEcritB          Boolean   @default(false) @map("a_ecrit_b")
+
+  a        User             @relation("PassageRencontresA", fields: [userA], references: [id], onDelete: Cascade)
+  b        User             @relation("PassageRencontresB", fields: [userB], references: [id], onDelete: Cascade)
+  messages PassageMessage[]
+  pouces   PassagePouce[]
+
+  // L'unique sert aussi d'index sur `userA` (colonne de tête).
+  @@unique([userA, userB])
+  @@index([userB])
+  @@map("passage_rencontres")
+}
+
+/// Un mot du Passage : en clair (FR-025), conservé 30 jours (`messagesPassage`).
+model PassageMessage {
+  id          String   @id @default(uuid()) @db.Uuid
+  rencontreId String   @map("rencontre_id") @db.Uuid
+  auteurId    String   @map("auteur_id") @db.Uuid
+  texte       String   @db.VarChar(280)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  rencontre PassageRencontre @relation(fields: [rencontreId], references: [id], onDelete: Cascade)
+  auteur    User             @relation("PassageMessagesEcrits", fields: [auteurId], references: [id], onDelete: Cascade)
+
+  @@index([rencontreId, createdAt])
+  @@index([createdAt])
+  @@index([auteurId])
+  @@map("passage_messages")
+}
+
+/// Pouce « Cette rencontre m'a fait du bien » (R9). Privé : lu par l'admin
+/// seulement. `motif` dit pourquoi il ne compte pas comme cooptation.
+model PassagePouce {
+  id          String   @id @default(uuid()) @db.Uuid
+  rencontreId String   @map("rencontre_id") @db.Uuid
+  donneurId   String   @map("donneur_id") @db.Uuid
+  receveurId  String   @map("receveur_id") @db.Uuid
+  cooptation  Boolean
+  motif       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  rencontre PassageRencontre @relation(fields: [rencontreId], references: [id], onDelete: Cascade)
+  donneur   User             @relation("PassagePoucesDonnes", fields: [donneurId], references: [id], onDelete: Cascade)
+  receveur  User             @relation("PassagePoucesRecus", fields: [receveurId], references: [id], onDelete: Cascade)
+
+  @@unique([rencontreId, donneurId])
+  @@index([receveurId])
+  @@index([donneurId, createdAt])
+  @@map("passage_pouces")
+}
+
+/// « Ne plus croiser » : réciproque à la lecture, sans durée, jamais notifié.
+model PassageEcart {
+  auteurId  String   @map("auteur_id") @db.Uuid
+  cibleId   String   @map("cible_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at")
+
+  auteur User @relation("PassageEcartsFaits", fields: [auteurId], references: [id], onDelete: Cascade)
+  cible  User @relation("PassageEcartsRecus", fields: [cibleId], references: [id], onDelete: Cascade)
+
+  @@id([auteurId, cibleId])
+  @@index([cibleId])
+  @@map("passage_ecarts")
 }
