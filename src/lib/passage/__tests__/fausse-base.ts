@@ -166,3 +166,51 @@ export function creerBase(donnees: Partial<Record<string, Ligne[]>> = {}) {
   };
   return base;
 }
+
+// ── Fabriques de lignes factices (aucune donnée réelle) ─────────────────────
+
+export const idFactice = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+export const ilYaJours = (n: number) => new Date(Date.now() - n * 86_400_000);
+
+/** Paire ordonnée comme le fait la base : `userA < userB`. */
+export function pairePassage(a: string, b: string): { userA: string; userB: string } {
+  return a < b ? { userA: a, userB: b } : { userA: b, userB: a };
+}
+
+/** Un membre complet (compte, profil, avatar), compatible et actif par défaut. */
+export function membreFactice(
+  n: number,
+  nom: string,
+  surcharge: Ligne = {},
+  profil: { genderIdentity?: string | null; searchGenders?: string[]; lat?: number; lng?: number } = {},
+): Ligne {
+  const id = idFactice(n);
+  return {
+    id,
+    displayName: nom,
+    emailVerified: new Date(),
+    isBanned: false,
+    retraitAt: null,
+    squareBannedUntil: null,
+    lastSeenAt: ilYaJours(1),
+    accueilAt: new Date(),
+    profile: {
+      userId: id,
+      genderIdentity: profil.genderIdentity ?? 'femme',
+      searchGenders: profil.searchGenders ?? [],
+      lastKnownLat: profil.lat ?? 48.86,
+      lastKnownLng: profil.lng ?? 2.35,
+    },
+    avatar: { userId: id, config: { v: 1, mo: 1 }, phrase: null },
+    ...surcharge,
+  };
+}
+
+/** Dispose des membres dans les tables `user`, `profile` et `avatar`. */
+export function tablesDeMembres(membres: Ligne[]): Record<'user' | 'profile' | 'avatar', Ligne[]> {
+  return {
+    user: membres,
+    profile: membres.map((m) => m.profile as Ligne),
+    avatar: membres.filter((m) => m.avatar).map((m) => m.avatar as Ligne),
+  };
+}
