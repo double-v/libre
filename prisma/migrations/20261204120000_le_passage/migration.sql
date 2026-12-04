@@ -117,6 +117,9 @@ ALTER TABLE "passage_ecarts" ADD CONSTRAINT "passage_ecarts_cible_id_fkey"
 UPDATE "users" SET "accueil_at" = now()
 WHERE "createdAt" < now() - interval '30 days' AND "accueil_at" IS NULL;
 
--- 10. La Place devient le Passage (R10) : l'interrupteur garde son état.
-UPDATE "site_config" SET "featuresDisabled" = array_replace("featuresDisabled", 'square', 'passage');
-UPDATE "site_config" SET "featuresEnabled" = array_replace("featuresEnabled", 'square', 'passage');
+-- 10. Interrupteurs : on ne réécrit RIEN. Cette migration s'applique sur la
+--     base partagée dès la prévisualisation, alors que `main` lit encore
+--     `square` : réécrire `square` en `passage` rallumerait La Place en
+--     production avant le merge, puis livrerait le Passage éteint. La valeur
+--     `square` reste dans la liste, ignorée par le nouveau code (`FEATURES`
+--     ne la connaît plus) ; `passage`, absent, naît allumé.

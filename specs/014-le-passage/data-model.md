@@ -26,7 +26,7 @@ Elle ne touche que les lignes encore nulles, ce qui la rend idempotente.
 | `passageSeuilPouce` | `Int` | 5 | 1–50 |
 | `passageQuotaCooptation` | `Int` | 3 | 0–20 (par 7 jours glissants) |
 
-Migration de la fonctionnalité : `UPDATE site_config SET "featuresDisabled" = array_replace("featuresDisabled", 'square', 'passage')`, et la même chose pour `featuresEnabled`.
+Interrupteurs : **aucune réécriture**. La migration s'applique dès la prévisualisation, quand `main` lit encore `square` (coupé en production) : réécrire la valeur rallumerait La Place avant le merge, puis livrerait le Passage éteint. `square` reste dans la liste, ignoré par le nouveau code, et `passage` naît allumé.
 
 ### `reports`
 

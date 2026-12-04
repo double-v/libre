@@ -90,7 +90,7 @@ Chaque décision suit le format : décision, raison, alternatives écartées. Le
 - **Décision** :
   - **Retiré** : les pages, routes membres, composants et outils admin de La Place (thèmes, présages, reset, SSE, réactions, signalements de messages), plus le `setInterval` de `SquareThemeBanner`.
   - **Gardé** : `BannedWord` et son admin, déplacés de « La Place » vers « Modération › Mots bannis ».
-  - **Feature** : `square` devient `passage`. La migration réécrit la valeur dans `SiteConfig.featuresDisabled` (`array_replace`).
+  - **Feature** : `square` devient `passage` dans le code. La migration **ne réécrit pas** `SiteConfig` : La Place est coupée en production, et la réécriture rallumerait La Place avant le merge puis livrerait le Passage éteint. `square` reste, ignoré.
   - **Redirections** : le proxy renvoie `/square` vers `/passage`.
   - **Navigation** : dans `APP_SECTIONS`, La Place devient Le Passage (`/passage`).
   - **Confiance** : `src/lib/trust/compute-level.ts` ne compte plus `squareReaction`.

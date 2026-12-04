@@ -16,6 +16,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
 import { getDb } from '@/lib/db';
+import { featuresDepuisConfig } from '@/lib/features';
 
 const SQL = readFileSync(
   path.resolve(__dirname, '../../prisma/migrations/20261204120000_le_passage/migration.sql'),
@@ -30,7 +31,8 @@ const UPDATES = SQL.split('\n')
   .map((s) => s.trim())
   .filter((s) => s.startsWith('UPDATE'));
 const UPDATE_ACCUEIL = UPDATES.find((s) => s.includes('"users"'))!;
-const UPDATES_FEATURES = UPDATES.filter((s) => s.includes('"site_config"'));
+const UPDATES_SITE_CONFIG = UPDATES.filter((s) => s.includes('"site_config"'));
+const SQL_SANS_COMMENTAIRES = SQL.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n');
 
 class Annuler extends Error {}
 
@@ -61,7 +63,6 @@ describe('migration le_passage', () => {
   it('trouve les instructions à tester dans le fichier', () => {
     expect(UPDATE_ACCUEIL).toMatch(/interval '30 days'/);
     expect(UPDATE_ACCUEIL).toMatch(/"accueil_at" IS NULL/);
-    expect(UPDATES_FEATURES).toHaveLength(2);
   });
 
   it('accueille un compte de 40 jours, laisse candidat un compte de 10 jours, et se rejoue sans rien changer', async () => {
@@ -108,21 +109,12 @@ describe('migration le_passage', () => {
     await getDb().passageRencontre.delete({ where: { id: ok.id } });
   });
 
-  it('l’interrupteur `square` coupé devient `passage` coupé, le reste intact', async () => {
-    await expect(
-      getDb().$transaction(async (tx) => {
-        await tx.siteConfig.upsert({
-          where: { id: 'singleton' },
-          update: { featuresDisabled: ['checkin', 'square'], featuresEnabled: ['journal_comments'] },
-          create: { id: 'singleton', featuresDisabled: ['checkin', 'square'], featuresEnabled: ['journal_comments'] },
-        });
-        for (const s of UPDATES_FEATURES) await tx.$executeRawUnsafe(s);
-        const c = await tx.siteConfig.findUniqueOrThrow({ where: { id: 'singleton' }, select: { featuresDisabled: true, featuresEnabled: true } });
-        expect(c.featuresDisabled).toEqual(['checkin', 'passage']);
-        expect(c.featuresEnabled).toEqual(['journal_comments']);
-        throw new Annuler();
-      }),
-    ).rejects.toBeInstanceOf(Annuler);
+  it('la migration ne touche à aucun interrupteur : `square` coupé reste coupé pour `main`, `passage` naît allumé', () => {
+    // La migration s'applique dès la prévisualisation, quand `main` lit encore
+    // `square`. Toute réécriture de `site_config` rallumerait La Place en prod.
+    expect(UPDATES_SITE_CONFIG).toEqual([]);
+    expect(SQL_SANS_COMMENTAIRES).not.toMatch(/UPDATE\s+"site_config"|array_replace/i);
+    expect(featuresDepuisConfig(['checkin', 'square'], []).passage).toBe(true);
   });
 
   it('les réglages du pouce ont leurs défauts (5 et 3) dans des colonnes camelCase', async () => {
