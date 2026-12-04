@@ -7,6 +7,7 @@ import { rateLimit, limits, rateLimitHeaders } from '@/lib/rate-limit';
 import { verifyAdmin } from '@/lib/admin';
 import { canSeeOriginal } from '@/lib/photo-sensitivity';
 import { photoUrl } from '@/lib/photos';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ key: string }> }) {
   try {
@@ -53,6 +54,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return NextResponse.redirect(await getPhotoSignedUrl(decodedKey), {
         headers: { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' },
       });
+    }
+
+    // Spec 014 (sas) : les photos d'autrui sont fermées aux candidats (le
+    // Passage ne montre que des avatars) ; les siennes restent lisibles, et
+    // l'équipe garde l'accès quel que soit son propre statut.
+    if (ownerId !== session.user.id) {
+      const refusAccueil = await exigerAccueil(session.user.id);
+      if (refusAccueil && !(await verifyAdmin())) return refusAccueil;
     }
 
     // La clé doit réellement appartenir au profil du propriétaire — sans ça,

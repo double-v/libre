@@ -8,6 +8,7 @@ import { canSeePractices, hasDeclaredIntention } from '@/lib/profile-visibility'
 import { veiledPhotoKeys } from '@/lib/photo-veil';
 import { rateLimit, limits } from '@/lib/rate-limit';
 import { visiblePourAutrui } from '@/lib/fraude/visibilite';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 const PAGE_SIZE = 20;
 const ONLINE_THRESHOLD_MS = 15 * 60 * 1000;
@@ -82,6 +83,9 @@ export async function GET(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const rl = await rateLimit(`discover:${session.user.id}`, limits.discover.limit, limits.discover.windowMs);
     if (!rl.success) {

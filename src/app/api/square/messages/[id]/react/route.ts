@@ -7,6 +7,7 @@ import { broadcastReaction } from '@/lib/square/store';
 import { squareReactionSchema } from '@/lib/square/validators';
 import type { SquareReaction } from '@/lib/square/store';
 import { gardeFeature } from '@/lib/features-server';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 const ALLOWED_REACTION_EMOJIS = ['❤️', '😂', '🔥', '👋', '💯', '✨', '🤔', '😢'] as const;
 
@@ -36,6 +37,9 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
   }
+  // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+  const refusAccueil = await exigerAccueil(session.user.id);
+  if (refusAccueil) return refusAccueil;
 
   const userId = session.user.id;
   const { id: messageId } = await params;

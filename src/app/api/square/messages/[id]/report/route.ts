@@ -5,6 +5,7 @@ import { getDb } from '@/lib/db';
 import { rateLimit, limits } from '@/lib/rate-limit';
 import { squareReportSchema } from '@/lib/square/validators';
 import { gardeFeature } from '@/lib/features-server';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export async function POST(
   request: NextRequest,
@@ -17,6 +18,9 @@ export async function POST(
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+  const refusAccueil = await exigerAccueil(session.user.id);
+  if (refusAccueil) return refusAccueil;
 
   const userId = session.user.id;
   const { id: messageId } = await params;

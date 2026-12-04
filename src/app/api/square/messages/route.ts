@@ -11,6 +11,7 @@ import { squareMessageSchema } from '@/lib/square/validators';
 import type { SquareMessage } from '@/lib/square/store';
 import { gardeFeature } from '@/lib/features-server';
 import { compteEstAdmin, compteEstBanni, selectStatutCompte } from '@/lib/admin-role';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export async function GET() {
   // Interrupteur admin (#418)
@@ -43,6 +44,9 @@ export async function POST(request: NextRequest) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+  // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+  const refusAccueil = await exigerAccueil(session.user.id);
+  if (refusAccueil) return refusAccueil;
 
   const userId = session.user.id;
 

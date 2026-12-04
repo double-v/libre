@@ -15,6 +15,9 @@ let session: { user: { id: string; role?: string } } | null;
 let compte: Compte;
 const publies: Record<string, unknown>[] = [];
 
+// Spec 014 : le sas est éprouvé ailleurs (candidats-gardes, passage-sas) ;
+// ici, le lecteur est un compte accueilli.
+vi.mock('@/lib/passage/acces', () => ({ __esModule: true, exigerAccueil: async () => null }));
 vi.mock('next-auth', () => ({ __esModule: true, default: vi.fn(), getServerSession: vi.fn(async () => session) }));
 vi.mock('@/lib/db', () => ({
   __esModule: true,

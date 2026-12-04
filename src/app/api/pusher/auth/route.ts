@@ -4,6 +4,7 @@ import { getDb } from '@/lib/db';
 import { authOptions } from '@/lib/auth';
 import { pusher } from '@/lib/pusher';
 import { rateLimit, limits } from '@/lib/rate-limit';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 const PUSHER_MAX_SOCKET_ID = 200;
 const PUSHER_MAX_CHANNEL_NAME = 200;
@@ -34,6 +35,11 @@ export async function POST(request: Request) {
 
     // Allow private-chat- and private-user- channels
     if (channelName.startsWith('private-chat-')) {
+      // Spec 014 (sas) : le canal d'une conversation est fermé aux candidats,
+      // comme les Messages ; leur propre canal `private-user-…` reste ouvert.
+      const refusAccueil = await exigerAccueil(session.user.id);
+      if (refusAccueil) return new NextResponse('Forbidden', { status: 403 });
+
       const conversationId = channelName.replace('private-chat-', '');
 
       // Verify user is a participant in this conversation

@@ -16,6 +16,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { cancelCheckinSchema } from '@/lib/trust/checkin-validators';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 
@@ -28,6 +29,9 @@ export async function POST(
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const { id } = await params;
     if (!UUID_RE.test(id)) {

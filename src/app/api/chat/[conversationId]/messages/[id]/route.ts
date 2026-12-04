@@ -4,6 +4,7 @@ import { getDb } from '@/lib/db';
 import { authOptions } from '@/lib/auth';
 import { pusher, getPusherChannel } from '@/lib/pusher';
 import { verifyParticipant } from '@/lib/chat-access';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 // ---------------------------------------------------------------------------
 // DELETE /api/chat/[conversationId]/messages/[id]
@@ -24,6 +25,9 @@ export async function DELETE(
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const { conversationId, id } = await params;
     const userId = session.user.id;

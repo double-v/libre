@@ -2,6 +2,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getMessages, addConnection } from '@/lib/square/store';
 import { gardeFeature } from '@/lib/features-server';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,6 +14,9 @@ export async function GET() {
   if (!session?.user?.id) {
     return new Response('Unauthorized', { status: 401 });
   }
+  // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+  const refusAccueil = await exigerAccueil(session.user.id);
+  if (refusAccueil) return refusAccueil;
 
   const initialMessages = await getMessages();
 

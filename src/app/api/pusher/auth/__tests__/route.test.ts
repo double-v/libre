@@ -19,6 +19,9 @@ const mockAuthorizeChannel = vi.fn();
 const mockConversationFindUnique = vi.fn();
 const mockRateLimit = vi.fn();
 
+// Spec 014 : le sas est éprouvé ailleurs (candidats-gardes, passage-sas) ;
+// ici, le lecteur est un compte accueilli.
+vi.mock('@/lib/passage/acces', () => ({ __esModule: true, exigerAccueil: async () => null }));
 vi.mock('next-auth', () => ({
   __esModule: true,
   getServerSession: (...args: unknown[]) => mockGetServerSession(...args),

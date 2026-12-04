@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { searchGifs, type GiphyGif } from '@/lib/giphy';
 import { rateLimit, limits } from '@/lib/rate-limit';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,6 +13,9 @@ export async function GET(request: NextRequest) {
   if (!session?.user?.id) {
     return NextResponse.json({ error: 'Non autorisé' }, { status: 401 });
   }
+  // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+  const refusAccueil = await exigerAccueil(session.user.id);
+  if (refusAccueil) return refusAccueil;
 
   // Rate-limit per user: 30 searches/min is plenty for a UX picker
   const userId = session.user.id;

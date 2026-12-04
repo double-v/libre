@@ -9,6 +9,7 @@ import { verifyParticipant } from '@/lib/chat-access';
 import { hadUnreadBefore } from '@/lib/chat-unread';
 import { sendPushToUser, buildPayload } from '@/lib/push/server';
 import { refusSiRetrait } from '@/lib/fraude/retrait';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 // Pagination par curseur (#200) — évite de charger/déchiffrer tout le fil.
 const DEFAULT_PAGE_SIZE = 50;
@@ -26,6 +27,9 @@ export async function GET(
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const { conversationId } = await params;
     const userId = session.user.id;
@@ -99,6 +103,9 @@ export async function POST(
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const rl = await rateLimit(`message:${session.user.id}`, limits.message.limit, limits.message.windowMs);
     if (!rl.success) {

@@ -12,6 +12,9 @@ import { randomUUID } from 'crypto';
 const SENTINEL = 'SENTINELLE-REPONSE';
 
 const mockGetServerSession = vi.fn();
+// Spec 014 : le sas est éprouvé ailleurs (candidats-gardes, passage-sas) ;
+// ici, le lecteur est un compte accueilli.
+vi.mock('@/lib/passage/acces', () => ({ __esModule: true, exigerAccueil: async () => null }));
 vi.mock('next-auth', () => ({
   __esModule: true,
   default: vi.fn(),

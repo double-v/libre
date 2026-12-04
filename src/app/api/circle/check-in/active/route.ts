@@ -21,6 +21,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { expireOverdueCheckins } from '@/lib/trust/expire';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export async function GET() {
   try {
@@ -28,6 +29,9 @@ export async function GET() {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const db = getDb();
     const now = new Date();

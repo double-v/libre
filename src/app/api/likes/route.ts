@@ -7,6 +7,7 @@ import { likeSchema } from '@/lib/validators';
 import { pusher, getUserChannel } from '@/lib/pusher';
 import { sendPushToUser, buildPayload } from '@/lib/push/server';
 import { refusSiRetrait } from '@/lib/fraude/retrait';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 const DAILY_LIKE_LIMIT = 50;
 
@@ -16,6 +17,9 @@ export async function POST(request: Request) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const body = await request.json();
     const parsed = likeSchema.safeParse(body);
