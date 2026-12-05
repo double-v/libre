@@ -190,6 +190,7 @@ export const LIBELLES_ACTION: Record<string, string> = {
   PROFILE_REVIEW_VERIFICATION: 'Mis en retrait jusqu’au selfie',
   PROFILE_REVIEW_BANNI: 'Banni après examen des indices',
   SQUARE_BAN: 'Exclu de La Place',
+  ACCUEIL: 'Accueilli : Libre lui est ouvert',
 };
 
 /**

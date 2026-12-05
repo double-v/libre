@@ -59,14 +59,16 @@ export function buildPayload(kind: PushKind, ctx: { conversationId?: string } & 
     // verrouillé ne doit rien dire de plus que « un mot est arrivé ».
     case 'passage-mot':
       return { kind, title: 'Un mot au Passage', body: 'Quelqu’un t’a laissé un mot au Passage.', url: '/passage', tag: 'passage-mot' };
+    // Spec 014, FR-033/FR-034 : ni le statut de candidat, ni qui a accueilli,
+    // ni les pouces. L'écran verrouillé dit seulement que la porte s'ouvre.
     case 'accueil':
-      return { kind, title: 'À faire', body: 'À faire', url: '/', tag: 'accueil' };
+      return { kind, title: 'Libre s’ouvre à toi.', body: 'Ouvre Libre pour découvrir les autres membres.', url: '/discover', tag: 'accueil' };
   }
 }
 
 const DAY = 24 * 3600;
 /** Un message ou un match n'a plus de sens après un jour ; une file admin attend. */
-const TTL: Record<PushKind, number> = { message: DAY, match: DAY, 'admin-report': 7 * DAY, 'admin-feedback': 7 * DAY, 'feedback-reply': 7 * DAY, verification: 7 * DAY, 'passage-mot': 2 * DAY, accueil: DAY };
+const TTL: Record<PushKind, number> = { message: DAY, match: DAY, 'admin-report': 7 * DAY, 'admin-feedback': 7 * DAY, 'feedback-reply': 7 * DAY, verification: 7 * DAY, 'passage-mot': 2 * DAY, accueil: 7 * DAY };
 
 interface StoredSubscription {
   id: string;

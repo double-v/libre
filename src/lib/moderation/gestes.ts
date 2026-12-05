@@ -56,6 +56,35 @@ export async function deciderProfil(adminId: string, userId: string, decision: D
   });
 }
 
+/**
+ * Accueillir un candidat (spec 014, US3, FR-033, menace P4).
+ *
+ * L'écriture est conditionnée à `accueil_at IS NULL` : un second clic, ou
+ * deux modérateurs qui accueillent en même temps, ne posent la date qu'une
+ * fois, et un seul journal `ACCUEIL` s'écrit, dans la même transaction que
+ * l'écriture qui a gagné. Les perdants l'apprennent (`deja`) sans erreur :
+ * le résultat qu'ils voulaient est atteint.
+ *
+ * Aucun pouce n'est exigé : l'accueil reste une décision humaine (FR-032).
+ * L'accueil n'a pas de retour en arrière dans ce lot.
+ */
+export async function accueillir(adminId: string, userId: string): Promise<'introuvable' | 'deja' | null> {
+  if (!estUuid(userId)) return 'introuvable';
+  const db = getDb();
+  const gagne = await db.$transaction(async (tx) => {
+    const { count } = await tx.user.updateMany({
+      where: { id: userId, accueilAt: null },
+      data: { accueilAt: new Date(), accueilPar: adminId },
+    });
+    if (count !== 1) return false;
+    await tx.moderationLog.create({ data: { adminId, targetUserId: userId, action: 'ACCUEIL', reason: null } });
+    return true;
+  });
+  if (gagne) return null;
+  const existe = await db.user.findUnique({ where: { id: userId }, select: { id: true } });
+  return existe ? 'deja' : 'introuvable';
+}
+
 export type RefusDoublon = 'introuvable' | 'confirme' | 'actif' | 'pas_lies';
 
 /**
