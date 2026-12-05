@@ -116,6 +116,16 @@ describe('un lien rompu ferme la rencontre (US1-5)', () => {
   });
 
   it.each([
+    ['l’autre ne cherche plus mon genre', membreFactice(2, 'Autre', {}, { searchGenders: ['homme'] }), membreFactice(900, 'Moi')],
+    ['je ne cherche plus le sien', membreFactice(2, 'Autre'), membreFactice(900, 'Moi', {}, { searchGenders: ['homme'] })],
+  ])('%s (réciprocité, spec 008) : 404, la rencontre se ferme comme la scène', async (_nom, autre, moi) => {
+    monter({}, tablesDeMembres([moi, autre, membreFactice(3, 'Tiers')]));
+    const r = await lire();
+    expect(r.status).toBe(404);
+    expect(await r.json()).toEqual({ error: 'introuvable' });
+  });
+
+  it.each([
     ['banni', { isBanned: true }],
     ['en retrait', { retraitAt: new Date() }],
   ])('l’autre est %s : 404, ses mots ne restent pas lisibles', async (_nom, surcharge) => {

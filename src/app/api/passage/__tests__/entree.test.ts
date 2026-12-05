@@ -211,6 +211,19 @@ describe('GET /api/passage', () => {
     expect(json.moi.boiteLevee).toBe(true);
   });
 
+  it('un mot d’un membre devenu incompatible ne laisse pas la boîte levée (pastille impossible à baisser)', async () => {
+    const { userA, userB, moiEstA } = paire(ME, id(8));
+    monter({
+      passageRencontre: [{
+        id: id(700), userA, userB, dernierMessageAt: jours(1), nbMessages: 1,
+        luParA: null, luParB: null, aEcritA: !moiEstA, aEcritB: moiEstA,
+      }],
+    });
+    const json = await (await GET()).json();
+    expect(json.rencontresNonLues).toEqual([]);
+    expect(json.moi.boiteLevee).toBe(false);
+  });
+
   it('sans mot en attente, la boîte reste baissée', async () => {
     const json = await (await GET()).json();
     expect(json.moi.boiteLevee).toBe(false);
