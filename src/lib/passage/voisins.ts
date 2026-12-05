@@ -101,8 +101,8 @@ export function avatarParDefaut(userId: string): AvatarConfig {
 
 /**
  * Le lecteur : son statut, sa réciprocité, sa position et son avatar. Un
- * avatar absent est tiré au hasard puis enregistré (upsert à `update` vide :
- * deux entrées simultanées gardent la première ligne).
+ * avatar absent est tiré au hasard puis enregistré ; deux entrées simultanées
+ * gardent la première ligne.
  */
 export async function lireMoi(userId: string): Promise<Moi | null> {
   const db = getDb();
@@ -113,12 +113,15 @@ export async function lireMoi(userId: string): Promise<Moi | null> {
   if (!u) return null;
   let avatar = u.avatar;
   if (!avatar) {
-    avatar = await db.avatar.upsert({
-      where: { userId },
-      create: { userId, config: tirerAvatar() as unknown as Prisma.InputJsonValue, version: VERSION_CATALOGUE },
-      update: {},
-      select: { config: true, phrase: true },
+    // `INSERT … ON CONFLICT DO NOTHING`, puis relecture : la première entrée
+    // gagne, les autres lisent sa ligne. Un `upsert` Prisma ne le garantit
+    // pas : sous concurrence, la seconde entrée levait P2002 et le Passage
+    // répondait 500 (vu en E2E, prouvé par `passage-premiere-entree`).
+    await db.avatar.createMany({
+      data: [{ userId, config: tirerAvatar() as unknown as Prisma.InputJsonValue, version: VERSION_CATALOGUE }],
+      skipDuplicates: true,
     });
+    avatar = await db.avatar.findUniqueOrThrow({ where: { userId }, select: { config: true, phrase: true } });
   }
   return {
     id: u.id,

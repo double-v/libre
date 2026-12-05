@@ -13,6 +13,10 @@ import { randomUUID } from 'node:crypto';
 
 export type Ligne = Record<string, unknown>;
 type Args = { where?: Ligne; select?: Ligne; include?: Ligne; orderBy?: Ligne | Ligne[]; take?: number; data?: Ligne; create?: Ligne; update?: Ligne };
+/** `createMany` : des lignes, et le `ON CONFLICT DO NOTHING` de PostgreSQL. */
+type ArgsMany = { data: Ligne[]; skipDuplicates?: boolean };
+/** Les clés uniques qu'un `createMany` respecte ici : l'identifiant, ou le membre pour une table 1-1 (avatar). */
+const CLES_UNIQUES = ['id', 'userId'] as const;
 
 const CLES_COMPOSEES: Record<string, string[]> = {
   userA_userB: ['userA', 'userB'],
@@ -112,10 +116,28 @@ export function creerTable(lignes: Ligne[], defauts: () => Ligne = () => ({})) {
       const l = lignes.find((x) => correspond(x, args.where));
       return l ? façonner(l, args) : null;
     },
+    findUniqueOrThrow: async (args: Args = {}) => {
+      const l = lignes.find((x) => correspond(x, args.where));
+      if (!l) throw new Error('fausse-base : findUniqueOrThrow sans ligne');
+      return façonner(l, args);
+    },
     create: async (args: Args) => {
       const l: Ligne = { id: randomUUID(), createdAt: new Date(), ...defauts(), ...args.data };
       lignes.push(l);
       return façonner(l, args);
+    },
+    createMany: async (args: ArgsMany) => {
+      let count = 0;
+      for (const data of args.data) {
+        const doublon = lignes.some((x) => CLES_UNIQUES.some((k) => data[k] !== undefined && x[k] === data[k]));
+        if (doublon) {
+          if (args.skipDuplicates) continue;
+          throw new Error('fausse-base : doublon sans skipDuplicates');
+        }
+        lignes.push({ id: randomUUID(), createdAt: new Date(), ...defauts(), ...data });
+        count++;
+      }
+      return { count };
     },
     update: async (args: Args) => {
       const l = lignes.find((x) => correspond(x, args.where));
