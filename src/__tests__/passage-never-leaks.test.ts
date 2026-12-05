@@ -217,6 +217,16 @@ describe('aucune route du Passage ne laisse fuir un champ privé', () => {
     expect(texte).not.toContain(AUTRE);
   });
 
+  it('POST /api/passage/ecarts : 204 sans corps', async () => {
+    const { POST } = await import('@/app/api/passage/ecarts/route');
+    const res = await POST(new NextRequest('http://x/api/passage/ecarts', {
+      method: 'POST', body: JSON.stringify({ voisinId: AUTRE }), headers: { 'Content-Type': 'application/json' },
+    }));
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe('');
+    expect(base.passageEcart.lignes).toHaveLength(1); // positif : l'écart est écrit
+  });
+
   it('GET /api/passage/rencontres/[id]', async () => {
     const { GET } = await import('@/app/api/passage/rencontres/[id]/route');
     const res = await GET(new NextRequest(`http://x/api/passage/rencontres/${RENCONTRE}`), { params: Promise.resolve({ id: RENCONTRE }) });

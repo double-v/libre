@@ -18,6 +18,7 @@ const CLES_COMPOSEES: Record<string, string[]> = {
   userA_userB: ['userA', 'userB'],
   rencontreId_donneurId: ['rencontreId', 'donneurId'],
   blockerId_blockedId: ['blockerId', 'blockedId'],
+  auteurId_cibleId: ['auteurId', 'cibleId'],
 };
 
 const estObjet = (v: unknown): v is Ligne => v !== null && typeof v === 'object' && !(v instanceof Date) && !Array.isArray(v);
