@@ -48,8 +48,8 @@ describe('MembreRow, candidat', () => {
   });
 
   it.each([
-    ['fait', 'Accueilli'],
-    ['deja', 'Déjà accueilli'],
+    ['fait', 'Accès ouvert'],
+    ['deja', 'Accès déjà ouvert'],
   ] as const)('état %s : plus de bouton, l’étiquette « %s »', (etat, texte) => {
     render(<MembreRow m={candidat()} courant={false} onOuvrir={() => {}} maintenant={MAINTENANT} accueil={{ etat, onAccueillir: () => {} }} />);
     expect(screen.queryByRole('button', { name: /^Accueillir/ })).toBeNull();

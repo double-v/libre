@@ -47,7 +47,7 @@ export const REPERES: Record<TypeCas, string> = {
   reponse: 'Un moyen de contact, même écrit en toutes lettres, n’a pas sa place dans une réponse.',
   indice: 'Un indice ne suffit jamais pour sanctionner. Le selfie lève le doute sans rien retirer au membre.',
   relecture: 'Relis le profil corrigé : s’il respecte les règles, rends-le visible.',
-  candidat: 'Accueille quand le profil te semble sincère. Les pouces éclairent la décision sans la prendre : un candidat sans pouce peut être accueilli.',
+  candidat: 'Accueille quand le profil te semble sincère. Les pouces éclairent la décision sans la prendre : une candidature sans pouce peut être accueillie.',
 };
 
 const REPERE_ARGENT = 'Une demande d’argent à quelqu’un rencontré sur Libre suffit pour bannir, même au premier signalement.';
@@ -200,7 +200,7 @@ export const LIBELLES_ACTION: Record<string, string> = {
   PROFILE_REVIEW_VERIFICATION: 'Mis en retrait jusqu’au selfie',
   PROFILE_REVIEW_BANNI: 'Banni après examen des indices',
   SQUARE_BAN: 'Exclu de La Place',
-  ACCUEIL: 'Accueilli : Libre lui est ouvert',
+  ACCUEIL: 'Accueil : tout Libre lui est ouvert',
 };
 
 /**

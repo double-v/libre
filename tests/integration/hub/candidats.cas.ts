@@ -183,6 +183,6 @@ describe('file des candidats (T042)', () => {
     const f = await fiche(ids['Cb-candidat-recent']);
     expect(f.corps.membre.accueilAt).not.toBeNull();
     expect(f.corps.cas).toEqual([]);
-    expect(f.corps.historique.map((h: { action: string; libelle: string }) => [h.action, h.libelle])).toContainEqual(['ACCUEIL', 'Accueilli : Libre lui est ouvert']);
+    expect(f.corps.historique.map((h: { action: string; libelle: string }) => [h.action, h.libelle])).toContainEqual(['ACCUEIL', 'Accueil : tout Libre lui est ouvert']);
   });
 });

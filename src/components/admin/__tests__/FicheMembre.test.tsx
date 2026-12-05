@@ -248,11 +248,11 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
     const { onChange } = await ouvrir();
     const carte = screen.getByRole('article');
     expect(within(carte).getByRole('heading', { name: 'En attente d’accueil' })).toBeInTheDocument();
-    expect(within(carte).getByText(/un candidat sans pouce peut être accueilli/)).toBeInTheDocument();
+    expect(within(carte).getByText(/une candidature sans pouce peut être accueillie/)).toBeInTheDocument();
     await user.click(within(carte).getByRole('button', { name: 'Accueillir' }));
     expect(ecritures).toEqual([{ url: `/api/admin/membres/${ID}/accueil`, method: 'POST', corps: {} }]);
     expect(onChange).toHaveBeenCalled();
-    expect(toasts).toEqual(['Julien_84 : accueilli, Libre lui est ouvert.']);
+    expect(toasts).toEqual(['Julien_84 : tout Libre lui est ouvert.']);
   });
 
   it('déjà accueilli par quelqu’un d’autre : la fiche le dit, sans erreur', async () => {
@@ -261,7 +261,7 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
     const user = userEvent.setup();
     await ouvrir();
     await user.click(within(screen.getByRole('article')).getByRole('button', { name: 'Accueillir' }));
-    expect(toasts).toEqual(['Julien_84 était déjà accueilli : rien n’a changé.']);
+    expect(toasts).toEqual(['Julien_84 avait déjà accès à tout Libre : rien n’a changé.']);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -278,7 +278,7 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
       ['Parmi eux, de membres vérifiés', '1'],
       ['Pouces donnés', '1'],
     ]);
-    expect(within(bloc).getByText(/Candidat : il n’a accès qu’au Passage et à son profil/)).toBeInTheDocument();
+    expect(within(bloc).getByText(/Candidature : seuls le Passage et son profil lui sont ouverts/)).toBeInTheDocument();
   });
 
   it('un membre accueilli n’a plus le geste, et le bloc dit depuis quand', async () => {
@@ -286,7 +286,7 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
     await ouvrir();
     expect(screen.queryByRole('button', { name: 'Accueillir' })).toBeNull();
     const bloc = screen.getByRole('heading', { name: 'Passage' }).closest('section')!;
-    expect(within(bloc).getByText(/^Accueilli /)).toBeInTheDocument();
+    expect(within(bloc).getByText(/^Accueil /)).toBeInTheDocument();
   });
 
   it('un membre accueilli sans activité au Passage n’a pas de bloc', async () => {

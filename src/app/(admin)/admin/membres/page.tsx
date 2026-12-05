@@ -181,7 +181,7 @@ function Hub() {
       if (!res.ok) throw new Error();
       const d: { deja?: boolean } = await res.json();
       setAccueils((a) => ({ ...a, [m.id]: d.deja ? 'deja' : 'fait' }));
-      toast(d.deja ? `${m.pseudo} était déjà accueilli : rien n’a changé.` : `${m.pseudo} : accueilli, Libre lui est ouvert.`);
+      toast(d.deja ? `${m.pseudo} avait déjà accès à tout Libre : rien n’a changé.` : `${m.pseudo} : tout Libre lui est ouvert.`);
       // Un cas de moins : la puce et « À traiter » suivent sans recharger la liste.
       if (!d.deja) setCompteurs((c) => (c ? { ...c, candidats: Math.max(0, c.candidats - 1), atraiter: Math.max(0, c.atraiter - 1) } : c));
       if (m.id === membre) setVersionFiche((v) => v + 1);

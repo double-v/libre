@@ -173,7 +173,7 @@ export default function FicheMembre({
   // résultat voulu est atteint ; ce n'est pas une erreur.
   const accueillir = () =>
     agir(`/api/admin/membres/${uid}/accueil`, { method: 'POST', body: '{}' }, (corps) =>
-      (corps as { deja?: boolean } | null)?.deja ? `${pseudo} était déjà accueilli : rien n’a changé.` : `${pseudo} : accueilli, Libre lui est ouvert.`);
+      (corps as { deja?: boolean } | null)?.deja ? `${pseudo} avait déjà accès à tout Libre : rien n’a changé.` : `${pseudo} : tout Libre lui est ouvert.`);
   const candidat = fiche.cas.some((c) => c.type === 'candidat');
   const p = fiche.passage;
   const passageActif = p.rencontres + p.motsEcrits + p.poucesRecus.cooptation + p.poucesRecus.autres + p.poucesDonnes > 0;
@@ -393,8 +393,8 @@ export default function FicheMembre({
               </dl>
               <span className="text-xs text-muted">
                 {m.accueilAt
-                  ? `Accueilli ${ilYa(m.accueilAt, maintenant)}.`
-                  : 'Candidat : il n’a accès qu’au Passage et à son profil tant que l’équipe ne l’a pas accueilli.'}
+                  ? `Accueil ${ilYa(m.accueilAt, maintenant)}.`
+                  : 'Candidature : seuls le Passage et son profil lui sont ouverts, jusqu’à l’accueil par l’équipe.'}
               </span>
             </Panneau>
           )}

@@ -139,7 +139,7 @@ export default function MembreRow({
     {accueil && (candidat || fini) && (
       <span className="grid shrink-0 place-items-center pr-3.5">
         {fini ? (
-          <CaseTag variant="ok">{accueil.etat === 'deja' ? 'Déjà accueilli' : 'Accueilli'}</CaseTag>
+          <CaseTag variant="ok">{accueil.etat === 'deja' ? 'Accès déjà ouvert' : 'Accès ouvert'}</CaseTag>
         ) : (
           <Button
             pill
