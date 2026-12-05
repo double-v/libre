@@ -208,7 +208,7 @@ export function membreFactice(
   n: number,
   nom: string,
   surcharge: Ligne = {},
-  profil: { genderIdentity?: string | null; searchGenders?: string[]; lat?: number; lng?: number } = {},
+  profil: { genderIdentity?: string | null; searchGenders?: string[]; lat?: number; lng?: number; invisibleMode?: boolean } = {},
 ): Ligne {
   const id = idFactice(n);
   return {
@@ -226,6 +226,7 @@ export function membreFactice(
       searchGenders: profil.searchGenders ?? [],
       lastKnownLat: profil.lat ?? 48.86,
       lastKnownLng: profil.lng ?? 2.35,
+      invisibleMode: profil.invisibleMode ?? false,
     },
     avatar: { userId: id, config: { v: 2, mo: 1 }, version: 2, phrase: null },
     ...surcharge,

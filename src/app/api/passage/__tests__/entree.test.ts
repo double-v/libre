@@ -44,6 +44,7 @@ function membre(n: number, nom: string, surcharge: Ligne = {}, p: Reglages = {})
     searchGenders: p.searchGenders ?? [],
     lastKnownLat: p.lat ?? 48.86,
     lastKnownLng: p.lng ?? 2.35,
+    invisibleMode: false,
     cityLabel: 'SENTINELLE-VILLE',
     positionSource: 'city',
     onboardingStep: 3,
@@ -271,6 +272,13 @@ describe('GET /api/passage', () => {
       exclure(2, jours(1));
       expect(pseudos(await (await GET()).json())).toContain('Voisin-Proche');
     });
+  });
+
+  it('un voisin en mode invisible n’apparaît pas : les Paramètres le lui promettent', async () => {
+    expect(pseudos(await (await GET()).json())).toContain('Voisin-Proche');
+    const profil = (donnees.profile as Ligne[]).find((p) => p.userId === id(2))!;
+    profil.invisibleMode = true;
+    expect(pseudos(await (await GET()).json())).not.toContain('Voisin-Proche');
   });
 
   it('au plus 60 voisins par visite', async () => {

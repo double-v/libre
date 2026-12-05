@@ -43,14 +43,19 @@ function depuis(): Date {
   return d;
 }
 
-/** Filtre commun : actif, visible, e-mail confirmé, avec un profil. */
+/**
+ * Filtre commun : actif, visible, e-mail confirmé, avec un profil hors du mode
+ * invisible. Les Paramètres promettent à qui l'active de ne plus apparaître
+ * « ni dans les passages proches » : il vaut pour la rue, `croiser` et l'envoi
+ * d'un mot, qui passent tous par ce filtre.
+ */
 export function whereVoisin(moi: string): Prisma.UserWhereInput {
   return {
     id: { not: moi },
     emailVerified: { not: null },
     lastSeenAt: { gte: depuis() },
     ...visiblePourAutrui,
-    profile: { isNot: null },
+    profile: { is: { invisibleMode: false } },
     AND: [horsExclusion()],
   };
 }

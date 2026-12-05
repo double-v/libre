@@ -49,6 +49,7 @@ const ECARTANT = id(9);
 const RETIRE = id(10);
 const CANDIDAT = id(11);
 const ME_CHERCHE_PAS = id(12);
+const INVISIBLE = id(13);
 const INCONNU = id(999);
 
 function monter(moi: Ligne = {}) {
@@ -66,6 +67,7 @@ function monter(moi: Ligne = {}) {
     membreFactice(10, 'Retire', { retraitAt: new Date() }),
     membreFactice(11, 'Candidat', { accueilAt: null }),
     membreFactice(12, 'Homme', {}, { genderIdentity: 'homme' }),
+    membreFactice(13, 'Invisible', {}, { invisibleMode: true }),
   ];
   base = creerBase({
     ...tablesDeMembres(membres),
@@ -150,6 +152,8 @@ describe('une 404 identique dans tous les autres cas (P13)', () => {
     ['inactif depuis plus de 30 jours', () => jetonDe(INACTIF)],
     ['banni', () => jetonDe(BANNI)],
     ['retiré', () => jetonDe(RETIRE)],
+    // « Vous n'apparaîtrez plus … ni dans les passages proches » (Paramètres).
+    ['en mode invisible', () => jetonDe(INVISIBLE)],
   ];
 
   let reference: Empreinte;
