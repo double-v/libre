@@ -14,6 +14,7 @@ import { checkContent } from '@/lib/moderation/mots-bannis';
 import { contientUnContact } from '@/lib/contact';
 import { peutCroiser } from '@/lib/passage/voisins';
 import { ajouterMessage, nonLue, rencontreEntre, trouverOuCreer } from '@/lib/passage/rencontres';
+import { estExclu } from '@/lib/passage/exclusion';
 
 /** FR-021 : un mot du Passage tient en 280 caractères. */
 export const LONGUEUR_MAX = 280;
@@ -69,7 +70,7 @@ export async function POST(request: Request) {
     const compte = await db.user.findUnique({ where: { id: moi }, select: { accueilAt: true, squareBannedUntil: true } });
     if (!compte) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     // L'exclusion du Passage reprend la colonne de l'ancienne exclusion de La Place.
-    if (compte.squareBannedUntil && compte.squareBannedUntil > new Date()) return NextResponse.json({ error: 'exclu' }, { status: 403 });
+    if (estExclu(compte.squareBannedUntil)) return NextResponse.json({ error: 'exclu' }, { status: 403 });
 
     if (!(await peutCroiser(moi, voisinId))) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 

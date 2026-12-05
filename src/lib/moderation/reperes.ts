@@ -200,6 +200,8 @@ export const LIBELLES_ACTION: Record<string, string> = {
   PROFILE_REVIEW_VERIFICATION: 'Mis en retrait jusqu’au selfie',
   PROFILE_REVIEW_BANNI: 'Banni après examen des indices',
   SQUARE_BAN: 'Exclu de La Place',
+  // Spec 014 : même colonne (`squareBannedUntil`), nouveau nom de geste.
+  PASSAGE_EXCLUSION: 'Exclu du Passage',
   ACCUEIL: 'Accueil : tout Libre lui est ouvert',
   SET_PASSAGE_REGLAGES: 'Réglages du Passage modifiés',
 };

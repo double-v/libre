@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/db';
 import type { Prisma } from '@/generated/client/client';
+import { estExclu, horsExclusion } from './exclusion';
 import { visiblePourAutrui } from '@/lib/fraude/visibilite';
 import { clePaire, seCroisent, type Croiseur, type Liens } from './reciprocite';
 import { palierEntre, repartir, type Palier, type Position, type Quartier } from './quartiers';
@@ -25,6 +26,8 @@ export type Moi = {
   id: string;
   /** Vrai tant que l'équipe n'a pas accueilli le compte. Ne sort que vers soi. */
   candidat: boolean;
+  /** Exclu du Passage par la modération : n'entre pas. Ne sort jamais. */
+  exclu: boolean;
   croiseur: Croiseur;
   position: Position;
   avatar: AvatarConfig;
@@ -45,6 +48,7 @@ export function whereVoisin(moi: string): Prisma.UserWhereInput {
     lastSeenAt: { gte: depuis() },
     ...visiblePourAutrui,
     profile: { isNot: null },
+    AND: [horsExclusion()],
   };
 }
 
@@ -101,7 +105,7 @@ export async function lireMoi(userId: string): Promise<Moi | null> {
   const db = getDb();
   const u = await db.user.findUnique({
     where: { id: userId },
-    select: { id: true, accueilAt: true, profile: { select: SELECT_PROFIL }, avatar: { select: { config: true, phrase: true } } },
+    select: { id: true, accueilAt: true, squareBannedUntil: true, profile: { select: SELECT_PROFIL }, avatar: { select: { config: true, phrase: true } } },
   });
   if (!u) return null;
   let avatar = u.avatar;
@@ -116,6 +120,7 @@ export async function lireMoi(userId: string): Promise<Moi | null> {
   return {
     id: u.id,
     candidat: !u.accueilAt,
+    exclu: estExclu(u.squareBannedUntil),
     croiseur: { id: u.id, genderIdentity: u.profile?.genderIdentity, searchGenders: u.profile?.searchGenders },
     position: positionDe(u.profile),
     avatar: avatar.config as unknown as AvatarConfig,

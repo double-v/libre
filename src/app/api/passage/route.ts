@@ -27,6 +27,8 @@ export async function GET() {
 
     const moi = await lireMoi(userId);
     if (!moi) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Exclu du Passage : même code que l'envoi de messages, aucune donnée lue de plus.
+    if (moi.exclu) return NextResponse.json({ error: 'exclu' }, { status: 403 });
 
     const [liens, rencontres, nonLuesIds, reglages] = await Promise.all([
       chargerLiens(userId),

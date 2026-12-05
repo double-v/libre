@@ -53,7 +53,7 @@ export const REGLES_RETENTION = [
   { id: 'retraitsSansSelfie', donnees: 'Compte masqué pour vérification, jamais vérifié (compte entier)', duree: '90 jours après la mise en retrait, sauf selfie en cours d’examen', jours: 90, depuis: 'mise en retrait' },
   // Spec 014 : les mots du Passage ne sont pas chiffrés de bout en bout ;
   // un signalement en garde sa propre copie (`Report.passageSnapshot`).
-  { id: 'messagesPassage', donnees: 'Mots échangés au Passage (non chiffrés de bout en bout)', duree: '30 jours', jours: 30, depuis: 'création' },
+  { id: 'messagesPassage', donnees: 'Mots échangés au Passage (conservés en clair)', duree: '30 jours', jours: 30, depuis: 'création' },
   { id: 'rencontresPassage', donnees: 'Rencontres du Passage et leurs pouces', duree: '1 an après le dernier mot', jours: 365, depuis: 'dernier mot' },
   { id: 'consentTrace', donnees: 'Trace technique du consentement (adresse IP, navigateur)', duree: '3 ans — le consentement lui-même est conservé', jours: 3 * 365, depuis: 'création' },
 ] as const satisfies readonly RegleRetention[];
