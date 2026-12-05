@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { unreadConversationIds } from '@/lib/chat-unread';
 import { nonLues as passageNonLues } from '@/lib/passage/rencontres';
+import { getDb } from '@/lib/db';
 
 /**
  * GET /api/chat/unread — conversations avec au moins un message non lu (#389).
@@ -28,7 +29,18 @@ export async function GET() {
     } catch (err) {
       console.error('chat.unread.passage_failed', err instanceof Error ? err.message.slice(0, 80) : 'inconnu');
     }
-    return NextResponse.json({ conversationIds, passage }, { status: 200 });
+    // Spec 014, US3-3 : son propre statut d'accueil, pour que la barre ne
+    // propose au candidat que le Passage et son profil. Donnée du compte
+    // lui-même, jamais d'autrui. Une panne laisse `false` : la barre complète
+    // s'affiche, et le proxy comme `exigerAccueil` restent la barrière.
+    let candidat = false;
+    try {
+      const compte = await getDb().user.findUnique({ where: { id: session.user.id }, select: { accueilAt: true } });
+      candidat = compte !== null && compte.accueilAt === null;
+    } catch (err) {
+      console.error('chat.unread.accueil_failed', err instanceof Error ? err.message.slice(0, 80) : 'inconnu');
+    }
+    return NextResponse.json({ conversationIds, passage, candidat }, { status: 200 });
   } catch (error) {
     console.error('Unread list error:', error);
     return NextResponse.json(

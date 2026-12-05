@@ -75,3 +75,41 @@ export const MOTIFS_SIGNALEMENT = Object.freeze([
   { value: 'minor', label: 'Cette personne semble avoir moins de 18 ans' },
   { value: 'other', label: 'Autre chose' },
 ] as const);
+
+/**
+ * L'accueil du candidat (spec 014, US3) : ce qu'il peut faire tout de suite,
+ * et ce qui vient ensuite. Sans délai ni chiffre (US3-3), sans accord de
+ * genre : « après ton accueil », jamais « une fois accueilli·e ».
+ */
+export const ACCUEIL_CANDIDAT = Object.freeze({
+  titre: 'Bienvenue au Passage.',
+  texte:
+    'Ici, tout commence par une promenade : laisse un mot aux personnes que tu croises, et compose ton avatar. Le reste de Libre s’ouvre ensuite : l’équipe accueille chaque nouvelle arrivée, à la main. Tu peux remplir ton profil dès maintenant.',
+});
+
+/**
+ * La phrase douce d'une section fermée au candidat (`/passage?ferme=<section>`,
+ * posé par le proxy). Découvrir n'en a pas : c'est la page d'arrivée par
+ * défaut (connexion, fin du parcours d'accueil), pas un choix du membre, et
+ * l'accueil du candidat dit déjà ce qui s'ouvre ensuite.
+ */
+const PHRASES_FERMEES: Readonly<Record<string, string>> = Object.freeze({
+  messages: 'La messagerie s’ouvre après ton accueil par l’équipe. En attendant, c’est ici, au Passage, qu’on se parle.',
+  crossings: 'Les Croisements s’ouvrent après ton accueil par l’équipe. En attendant, c’est ici, au Passage, qu’on se croise.',
+});
+// Une conversation et l'ancienne page des matches mènent à la messagerie.
+const ALIAS_FERMEES: Readonly<Record<string, string>> = Object.freeze({ chat: 'messages', matches: 'messages' });
+const SANS_PHRASE: ReadonlySet<string> = new Set(['', 'discover', 'nearby']);
+const PHRASE_FERMEE_GENERALE = 'Cette partie de Libre s’ouvre après ton accueil par l’équipe. En attendant, tout commence ici, au Passage.';
+
+/**
+ * La phrase pour une section fermée, ou `null`. La valeur de l'URL ne
+ * s'affiche jamais telle quelle : une section inconnue reçoit la phrase
+ * générale.
+ */
+export function phraseSectionFermee(section: string | null | undefined): string | null {
+  if (section === null || section === undefined) return null;
+  const cle = Object.hasOwn(ALIAS_FERMEES, section) ? ALIAS_FERMEES[section] : section;
+  if (SANS_PHRASE.has(cle)) return null;
+  return Object.hasOwn(PHRASES_FERMEES, cle) ? PHRASES_FERMEES[cle] : PHRASE_FERMEE_GENERALE;
+}

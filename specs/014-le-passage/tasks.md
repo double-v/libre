@@ -159,8 +159,8 @@
 - [x] T043 [US3] Ajouter le filtre `candidats` dans `src/lib/moderation/cas.ts` (`FILTRES`, `Compteurs`) et `src/lib/moderation/membres.ts` (`filtreSql`, colonnes agrégées). Ajouter le compteur au « à traiter » de `AdminNav`. Rendre T042 vert
 - [x] T044 [US3] Ajouter le geste `accueillir` dans `src/lib/moderation/gestes.ts` (UPDATE conditionnel), la route `src/app/api/admin/membres/[id]/accueil/route.ts`, `ACCUEIL` dans `LIBELLES_ACTION` (`src/lib/moderation/reperes.ts`) et le `PushKind` `accueil` (« Libre s'ouvre à toi. », `/discover`). Rendre T041 vert, et étendre `admin-routes-gardees`
 - [x] T045 [US3] 🖼 Hub admin : un bouton « Accueillir » dans `src/components/admin/FicheMembre.tsx` et `MembreRow.tsx` pour un candidat, et un bloc « Passage » dans la fiche (rencontres, mots, pouces, indice de sociabilité quand US5 sera livrée)
-- [ ] T046 [US3] 🖼 `src/components/passage/PassageAccueilCandidat.tsx` : la phrase d'accueil du candidat (phrases complètes, sans délai ni chiffre) et la phrase douce de `?ferme=<section>`. La barre de navigation candidat ne montre que Le Passage et Profil (`src/app/(main)/layout.tsx`, `SiteNav.tsx`)
-- [ ] T047 [US3] Ordre de l'inscription : un candidat connecté qui arrive sur `/discover` est renvoyé vers `/passage`, qui envoie vers `/bienvenue` si `mustOnboard`. Vérifier la fin de `/bienvenue` (`src/app/(main)/bienvenue/page.tsx`). Écrire le test de bout en bout `tests/e2e/passage-candidat.spec.ts`
+- [x] T046 [US3] 🖼 `src/components/passage/PassageAccueilCandidat.tsx` : la phrase d'accueil du candidat (phrases complètes, sans délai ni chiffre) et la phrase douce de `?ferme=<section>`. La barre de navigation candidat ne montre que Le Passage et Profil (`src/app/(main)/layout.tsx`, `SiteNav.tsx`)
+- [x] T047 [US3] Ordre de l'inscription : un candidat connecté qui arrive sur `/discover` est renvoyé vers `/passage`, qui envoie vers `/bienvenue` si `mustOnboard`. Vérifier la fin de `/bienvenue` (`src/app/(main)/bienvenue/page.tsx`). Écrire le test de bout en bout `tests/e2e/passage-candidat.spec.ts`
 
 ---
 
@@ -226,7 +226,7 @@
 **Goal** : interrupteur, navigation, retrait de La Place.
 **Independent Test** : quickstart Q10 et Q11.
 
-- [ ] T069 [US7] Navigation : dans `src/components/ui/AppSections.tsx`, La Place devient Le Passage (`/passage`, `feature:'passage'`, icône existante, `NotificationDot` si `hasUnreadPassage`). Mettre à jour les tests `src/app/(main)/__tests__/layout.test.tsx` et `src/components/ui/__tests__`
+- [x] T069 [US7] Navigation : dans `src/components/ui/AppSections.tsx`, La Place devient Le Passage (`/passage`, `feature:'passage'`, icône existante, `NotificationDot` si `hasUnreadPassage`). Mettre à jour les tests `src/app/(main)/__tests__/layout.test.tsx` et `src/components/ui/__tests__`
 - [ ] T070 [US7] Passage coupé : la phrase d'attente du candidat (US7-2) est dans `COPY_EN_PAUSE` et la page `/en-pause` traite `f=passage`. Ajouter le cas au test `tests/e2e/passage-candidat.spec.ts`
 - [ ] T071 [US7] Retirer La Place côté membre : `src/app/(main)/square/**`, `src/app/api/square/**` (stream SSE compris), les composants `src/components/Square*.tsx`, et `src/lib/square/{store,reset,reset-clock,themes,themes-server}.ts` avec leurs tests. Retirer aussi `squareReaction` de `src/lib/trust/compute-level.ts`. Corriger les références restantes : `circle/contacts`, `trust/how-it-works`, `register`, `useUnread`
 - [ ] T072 [US7] Retirer La Place côté admin : `src/app/(admin)/admin/square/**`, `api/admin/square/{reports,themes,system-message}`, `AdminSquareThemes`, `AdminSquareReports`. **Déplacer** les mots bannis vers `/admin/outils` sous « Mots bannis » (`api/admin/mots-bannis/**`, `AdminMotsBannis`). Mettre à jour le lien dans `src/app/(admin)/admin/outils/page.tsx`

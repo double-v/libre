@@ -74,13 +74,40 @@ function PersonSection(p: { active?: boolean } & SVGProps<SVGSVGElement>) {
 export const APP_SECTIONS: readonly AppSection[] = [
   { href: '/discover', label: 'Découvrir', Icon: HeartSection },
   { href: '/messages', label: 'Messages', Icon: ChatSection },
-  { href: '/square', label: 'La Place', Icon: PeopleSection, feature: 'passage' },
+  { href: '/passage', label: 'Le Passage', Icon: PeopleSection, feature: 'passage' },
   { href: '/profile', label: 'Profil', Icon: PersonSection },
 ];
 
-/** Les sections à montrer, une fois les interrupteurs appliqués (#418). */
-export function sectionsVisibles(features: Features): readonly AppSection[] {
-  return APP_SECTIONS.filter((s) => !s.feature || features[s.feature]);
+/**
+ * Les sections ouvertes à un candidat (spec 014, US3-3) : le Passage et son
+ * profil. Le reste est fermé côté serveur ; la barre ne propose pas une porte
+ * qui renverrait aussitôt au Passage.
+ */
+const SECTIONS_CANDIDAT: ReadonlySet<string> = new Set(['/passage', '/profile']);
+
+/**
+ * Les sections à montrer, une fois les interrupteurs appliqués (#418) et le
+ * statut d'accueil pris en compte (spec 014). `candidat` faux par défaut : un
+ * statut inconnu montre la barre complète, et le proxy reste la barrière.
+ */
+export function sectionsVisibles(features: Features, candidat = false): readonly AppSection[] {
+  return APP_SECTIONS.filter((s) => (!s.feature || features[s.feature]) && (!candidat || SECTIONS_CANDIDAT.has(s.href)));
+}
+
+/** Ce qui allume une pastille de section : une présence, jamais un nombre (spec 003). */
+export interface PastillesSections {
+  messages: boolean;
+  passage: boolean;
+}
+
+/**
+ * Le libellé de la pastille d'une section, ou `null` si elle reste éteinte.
+ * Une seule décision pour la tab bar et la barre du haut.
+ */
+export function pastilleDe(href: string, p: PastillesSections): string | null {
+  if (href === '/messages' && p.messages) return 'Nouveaux messages';
+  if (href === '/passage' && p.passage) return 'Un mot t’attend au Passage';
+  return null;
 }
 
 /**

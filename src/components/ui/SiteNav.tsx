@@ -7,7 +7,7 @@ import { useSession } from 'next-auth/react';
 import ThemeToggle from './ThemeToggle';
 import SiteShell, { type ShellWidth } from './SiteShell';
 import HeartMark from './HeartMark';
-import { sectionsVisibles, isSectionActive } from './AppSections';
+import { sectionsVisibles, isSectionActive, pastilleDe } from './AppSections';
 import { useFeatures } from '@/hooks/useFeatures';
 import { DEFAUTS, type Features } from '@/lib/features';
 import NotificationDot from './NotificationDot';
@@ -57,6 +57,10 @@ export interface SiteNavViewProps {
   showSections?: boolean;
   /** Pastille sur la section Messages (#389) — résolue par le wrapper via `useUnread`. */
   hasUnreadMessages?: boolean;
+  /** Pastille sur la section Le Passage : un mot attend (spec 014) — résolue via `useUnread`. */
+  hasUnreadPassage?: boolean;
+  /** Compte candidat (spec 014, US3-3) : seules les sections Le Passage et Profil — résolu via `useUnread`. */
+  candidat?: boolean;
   /** Interrupteurs admin (#418) — résolus par le wrapper via `useFeatures`. Défaut : tout activé. */
   features?: Features;
   /** Pastille sur l'accès Administration (#391) — résolue par le wrapper via `useAdminQueues`. Sans effet si `!isAdmin`. */
@@ -101,6 +105,8 @@ export function SiteNavView({
   banner,
   showSections = false,
   hasUnreadMessages = false,
+  hasUnreadPassage = false,
+  candidat = false,
   hasAdminPending = false,
   hasFeedbackReply = false,
   hasVerificationRefus = false,
@@ -115,14 +121,16 @@ export function SiteNavView({
       <nav aria-label="Navigation principale">
         <SiteShell width={width} className="flex items-center justify-between gap-2 py-2">
           <div className="flex items-center gap-7">
-            <Brand href={authed ? '/discover' : '/'} />
+            {/* Un candidat (spec 014) rentre au Passage : Découvrir le renverrait aussitôt. */}
+            <Brand href={authed ? (candidat ? '/passage' : '/discover') : '/'} />
 
             {/* Sections adossées à la marque (#347) — masquées sous `md`, où la
                 bottom tab bar prend le relais. */}
             {authed && showSections && (
               <div className="hidden items-center gap-0.5 md:flex">
-                {sectionsVisibles(features).map(({ href, label, Icon }) => {
+                {sectionsVisibles(features, candidat).map(({ href, label, Icon }) => {
                   const active = isSectionActive(href, pathname);
+                  const pastille = pastilleDe(href, { messages: hasUnreadMessages, passage: hasUnreadPassage });
                   return (
                     <Link
                       key={href}
@@ -139,9 +147,7 @@ export function SiteNavView({
                       >
                         <span className="relative">
                           <Icon active={active} width={18} height={18} />
-                          {href === '/messages' && hasUnreadMessages && (
-                            <NotificationDot aria-label="Nouveaux messages" />
-                          )}
+                          {pastille && <NotificationDot aria-label={pastille} />}
                         </span>
                         {label}
                       </span>
@@ -212,7 +218,7 @@ export default function SiteNav({
 }: Partial<SiteNavViewProps> = {}) {
   const { data: session, status } = useSession();
   const currentPath = usePathname();
-  const { hasUnread } = useUnread();
+  const { hasUnread, hasUnreadPassage, candidat } = useUnread();
   const features = useFeatures();
   const resolvedVariant: SiteNavVariant = variant ?? (status === 'authenticated' ? 'authed' : 'guest');
   const resolvedIsAdmin = isAdmin ?? session?.user?.role?.toUpperCase() === 'ADMIN';
@@ -229,6 +235,8 @@ export default function SiteNav({
       banner={banner}
       showSections={showSections}
       hasUnreadMessages={hasUnread}
+      hasUnreadPassage={hasUnreadPassage}
+      candidat={candidat}
       features={features}
       hasAdminPending={hasAdminPending}
       hasFeedbackReply={hasFeedbackReply}

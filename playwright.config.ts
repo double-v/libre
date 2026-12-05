@@ -37,6 +37,12 @@ export default defineConfig({
       testMatch: /admin-.*\.spec\.ts/,
       use: { ...devices['Desktop Chrome'] },
     },
+    // Le Passage (spec 014) : sessions factices, base jetable (tests/e2e/passage-aide.ts).
+    {
+      name: 'passage',
+      testMatch: /passage-.*\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'] },
+    },
     // Mobile view
     {
       name: 'mobile',
@@ -45,9 +51,13 @@ export default defineConfig({
       dependencies: ['setup'],
     },
   ],
-  webServer: {
-    command: 'npm run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-  },
+  // `E2E_BASE_URL` vise une app déjà servie sur une base jetable (E2E du bureau
+  // et du Passage) : on n'en démarre pas une seconde, qui lirait le `.env`.
+  webServer: process.env.E2E_BASE_URL
+    ? undefined
+    : {
+        command: 'npm run dev',
+        url: 'http://localhost:3000',
+        reuseExistingServer: !process.env.CI,
+      },
 });

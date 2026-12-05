@@ -16,6 +16,9 @@ vi.mock('@/lib/chat-unread', () => ({ __esModule: true, unreadConversationIds: m
 const mockPassage = vi.fn();
 vi.mock('@/lib/passage/rencontres', () => ({ __esModule: true, nonLues: mockPassage }));
 
+const mockFindUnique = vi.fn();
+vi.mock('@/lib/db', () => ({ __esModule: true, getDb: () => ({ user: { findUnique: mockFindUnique } }) }));
+
 const { GET } = await import('../route');
 
 describe('GET /api/chat/unread', () => {
@@ -24,6 +27,7 @@ describe('GET /api/chat/unread', () => {
     mockGetServerSession.mockResolvedValue({ user: { id: 'me' } });
     mockUnread.mockResolvedValue(['c1', 'c2']);
     mockPassage.mockResolvedValue([]);
+    mockFindUnique.mockResolvedValue({ accueilAt: new Date('2026-01-01') });
   });
 
   it('401 sans session, sans toucher la base', async () => {
@@ -37,7 +41,7 @@ describe('GET /api/chat/unread', () => {
     const res = await GET();
     expect(res.status).toBe(200);
     expect(mockUnread).toHaveBeenCalledWith('me');
-    await expect(res.json()).resolves.toEqual({ conversationIds: ['c1', 'c2'], passage: false });
+    await expect(res.json()).resolves.toEqual({ conversationIds: ['c1', 'c2'], passage: false, candidat: false });
   });
 
   it('passage : vrai quand au moins une rencontre du Passage est non lue, sans en dire le nombre (spec 014)', async () => {
@@ -57,14 +61,44 @@ describe('GET /api/chat/unread', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = await GET();
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({ conversationIds: ['c1', 'c2'], passage: false });
+    await expect(res.json()).resolves.toEqual({ conversationIds: ['c1', 'c2'], passage: false, candidat: false });
     err.mockRestore();
   });
 
   it("n'expose aucun compte", async () => {
     const json = await (await GET()).json();
-    expect(Object.keys(json)).toEqual(['conversationIds', 'passage']);
+    expect(Object.keys(json)).toEqual(['conversationIds', 'passage', 'candidat']);
     expect(typeof json.passage).toBe('boolean');
+  });
+
+  describe('candidat (spec 014, US3-3) : son propre statut, pour la barre de navigation', () => {
+    it('vrai pour un compte à accueilAt nul, lu en base sur la personne connectée', async () => {
+      mockFindUnique.mockResolvedValue({ accueilAt: null });
+      const json = await (await GET()).json();
+      expect(mockFindUnique).toHaveBeenCalledWith({ where: { id: 'me' }, select: { accueilAt: true } });
+      expect(json.candidat).toBe(true);
+    });
+
+    it('faux pour un compte accueilli, sans jamais exposer la date', async () => {
+      const json = await (await GET()).json();
+      expect(json.candidat).toBe(false);
+      expect(JSON.stringify(json)).not.toContain('2026');
+    });
+
+    it('une panne de lecture laisse la barre complète et garde les non-lus', async () => {
+      mockFindUnique.mockRejectedValue(new Error('db down'));
+      const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const res = await GET();
+      expect(res.status).toBe(200);
+      await expect(res.json()).resolves.toEqual({ conversationIds: ['c1', 'c2'], passage: false, candidat: false });
+      expect(String(err.mock.calls[0]?.[0])).toBe('chat.unread.accueil_failed');
+      err.mockRestore();
+    });
+
+    it('compte introuvable : pas candidat (la session sera refusée ailleurs)', async () => {
+      mockFindUnique.mockResolvedValue(null);
+      expect((await (await GET()).json()).candidat).toBe(false);
+    });
   });
 
   it('500 propre si la base échoue', async () => {

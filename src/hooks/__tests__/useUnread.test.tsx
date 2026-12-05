@@ -122,6 +122,17 @@ describe('useUnread', () => {
     expect(fakeChannel.unbind).toHaveBeenCalledWith('passage', expect.any(Function));
   });
 
+  it('candidat suit la réponse, ne se pose que sur `true` et se resynchronise après un accueil (spec 014)', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ conversationIds: [], candidat: true }) }));
+    const { result } = renderHook(() => useUnread(), { wrapper });
+    await waitFor(() => expect(result.current.candidat).toBe(true));
+    // Accueilli entre-temps : le retour au premier plan rouvre la barre complète.
+    fetchMock.mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ conversationIds: [], candidat: 'oui' }) }));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await waitFor(() => expect(result.current.candidat).toBe(false));
+  });
+
   it('hors provider, hasUnreadPassage est faux', () => {
     const { result } = renderHook(() => useUnread());
     expect(result.current.hasUnreadPassage).toBe(false);

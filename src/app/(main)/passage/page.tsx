@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 import SiteShell from '@/components/ui/SiteShell';
@@ -9,6 +9,7 @@ import AvatarAtelier from '@/components/ui/AvatarAtelier';
 import PassageScene from '@/components/passage/PassageScene';
 import PassageRencontre from '@/components/passage/PassageRencontre';
 import PassageChezToi from '@/components/passage/PassageChezToi';
+import PassageAccueilCandidat from '@/components/passage/PassageAccueilCandidat';
 import { usePassage } from '@/hooks/usePassage';
 import { usePassagePresence } from '@/hooks/usePassagePresence';
 import { cielDeLHeure, type Ciel } from '@/lib/passage/scene';
@@ -132,6 +133,12 @@ export default function PassagePage() {
         <h1 className="whitespace-nowrap font-head text-[26px] font-bold leading-tight text-coral md:text-[30px]">Le Passage</h1>
         <p className="text-[15px] text-muted">Pas de photo ici : on se parle d’abord.</p>
       </div>
+
+      {p.moi.candidat && (
+        <Suspense fallback={null}>
+          <PassageAccueilCandidat />
+        </Suspense>
+      )}
 
       <PassageScene
         ciel={ciel}

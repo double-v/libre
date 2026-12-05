@@ -8,7 +8,7 @@ import { useSession } from 'next-auth/react';
 import dynamic from 'next/dynamic';
 import SiteNav from '@/components/ui/SiteNav';
 import { AnnonceProvider, useAnnonce } from '@/components/AnnonceFile';
-import { sectionsVisibles, isSectionActive } from '@/components/ui/AppSections';
+import { sectionsVisibles, isSectionActive, pastilleDe } from '@/components/ui/AppSections';
 import { useFeatures } from '@/hooks/useFeatures';
 import NotificationDot from '@/components/ui/NotificationDot';
 import { UnreadProvider, useUnread } from '@/hooks/useUnread';
@@ -104,7 +104,7 @@ function MainShell({ children }: { children: React.ReactNode }) {
   // tab bar) — la page du chat se contente de remplir `main`.
   const pleinEcran = pathname.startsWith('/chat/');
   const { data: session } = useSession();
-  const { hasUnread } = useUnread();
+  const { hasUnread, hasUnreadPassage, candidat } = useUnread();
   const features = useFeatures();
 
   // Sync cross-appareils du skin (cf. #224) : si aucun choix local n'existe
@@ -164,8 +164,9 @@ function MainShell({ children }: { children: React.ReactNode }) {
       {!estTunnel && (
       <nav role="navigation" aria-label="Navigation des sections" className="fixed bottom-0 left-0 right-0 z-50 border-t border-hairline bg-surface pb-safe md:hidden">
         <div className="mx-auto flex min-h-14 max-w-lg items-center justify-around">
-          {sectionsVisibles(features).map(({ href, label, Icon }) => {
+          {sectionsVisibles(features, candidat).map(({ href, label, Icon }) => {
             const isActive = isSectionActive(href, pathname);
+            const pastille = pastilleDe(href, { messages: hasUnread, passage: hasUnreadPassage });
             return (
               <Link
                 key={href}
@@ -179,9 +180,7 @@ function MainShell({ children }: { children: React.ReactNode }) {
               >
                 <span className="relative">
                   <Icon active={isActive} width={20} height={20} />
-                  {href === '/messages' && hasUnread && (
-                    <NotificationDot aria-label="Nouveaux messages" />
-                  )}
+                  {pastille && <NotificationDot aria-label={pastille} />}
                 </span>
                 {label}
               </Link>
