@@ -85,12 +85,21 @@ export async function ajouterMessage(rencontreId: string, auteurId: string, text
 
 /**
  * Relit une rencontre pour `moi` et la marque lue de son côté. `null` si `moi`
- * n'en est pas membre : l'appelant répond 404, jamais 403.
+ * n'en est pas membre, ou si le lien est rompu (blocage ou écart dans un sens
+ * ou dans l'autre, autre membre banni ou en retrait) : les mots déjà déposés
+ * ne restent pas lisibles (US1-5). L'appelant répond 404, jamais 403.
  */
 export async function lire(rencontreId: string, moi: string) {
   const db = getDb();
   const r = await db.passageRencontre.findUnique({ where: { id: rencontreId }, select: SELECT_RENCONTRE });
   if (!r || (r.userA !== moi && r.userB !== moi)) return null;
+  const autre = r.userA === moi ? r.userB : r.userA;
+  const [liens, autreVisible] = await Promise.all([
+    chargerLiens(moi),
+    db.user.findFirst({ where: { id: autre, ...visiblePourAutrui }, select: { id: true } }),
+  ]);
+  const rompu = [clePaire(moi, autre), clePaire(autre, moi)].some((k) => liens.blocages.has(k) || liens.ecarts.has(k));
+  if (rompu || !autreVisible) return null;
   const recents = await db.passageMessage.findMany({
     where: { rencontreId },
     orderBy: { createdAt: 'desc' },

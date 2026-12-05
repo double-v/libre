@@ -99,6 +99,32 @@ describe('accès', () => {
   });
 });
 
+describe('un lien rompu ferme la rencontre (US1-5)', () => {
+  const cas: Array<[string, Partial<Record<string, Ligne[]>>]> = [
+    ['je l’ai bloqué', { block: [{ blockerId: ME, blockedId: AUTRE }] }],
+    ['il m’a bloqué', { block: [{ blockerId: AUTRE, blockedId: ME }] }],
+    ['j’ai choisi de ne plus le croiser', { passageEcart: [{ auteurId: ME, cibleId: AUTRE }] }],
+    ['il a choisi de ne plus me croiser', { passageEcart: [{ auteurId: AUTRE, cibleId: ME }] }],
+  ];
+  it.each(cas)('%s : 404 « introuvable », mots illisibles, rien de marqué lu', async (_nom, extra) => {
+    monter({}, extra);
+    const r = await lire();
+    expect(r.status).toBe(404);
+    expect(await r.json()).toEqual({ error: 'introuvable' });
+    expect(donnees.passageRencontre[0].luParA).toBeNull();
+    expect(donnees.passageRencontre[0].luParB).toBeNull();
+  });
+
+  it.each([
+    ['banni', { isBanned: true }],
+    ['en retrait', { retraitAt: new Date() }],
+  ])('l’autre est %s : 404, ses mots ne restent pas lisibles', async (_nom, surcharge) => {
+    monter({}, tablesDeMembres([membreFactice(900, 'Moi'), membreFactice(2, 'Autre', surcharge), membreFactice(3, 'Tiers')]));
+    const r = await lire();
+    expect(r.status).toBe(404);
+  });
+});
+
 describe('lecture', () => {
   it('renvoie les messages du plus ancien au plus récent, avec deMoi et sans identifiant d’auteur', async () => {
     const json = await (await lire()).json();
