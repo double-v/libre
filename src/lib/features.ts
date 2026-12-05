@@ -29,8 +29,9 @@ export const COPY_FEATURES: Record<Feature, { libelle: string; effet: string }> 
     libelle: 'Croisements',
     effet: 'Coupé : l’onglet disparaît de Découvrir, la page et l’API répondent « en pause ». La position continue d’être enregistrée.',
   },
-  // Spec 014 : le Passage remplace La Place. La migration a réécrit `square`
-  // en `passage` dans les listes stockées : l'état de l'interrupteur survit.
+  // Spec 014 : le Passage remplace La Place. La migration ne réécrit rien
+  // (étape 10) : `square` reste stocké et ignoré, et `passage`, absent de la
+  // liste, naît allumé au merge, quel que soit l'état de La Place.
   passage: {
     libelle: 'Le Passage',
     effet: 'Coupé : l’onglet disparaît de la barre du bas, la page et l’API répondent « en pause ». Les candidats voient une phrase d’attente, et la file d’accueil reste utilisable ici.',
@@ -51,7 +52,7 @@ export const COPY_FEATURES: Record<Feature, { libelle: string; effet: string }> 
 export const COPY_EN_PAUSE = Object.freeze({
   membre: 'Cette partie de Libre est en pause pour le moment.',
   candidat:
-    'Le Passage est en pause pour le moment. Ton inscription est bien enregistrée, et l’équipe t’accueillera bientôt. En attendant, tu peux remplir ton profil.',
+    'Le Passage est en pause pour le moment. Ton inscription est bien enregistrée. En attendant, tu peux remplir ton profil.',
 });
 
 export function estFeature(valeur: unknown): valeur is Feature {

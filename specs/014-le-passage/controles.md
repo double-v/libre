@@ -15,7 +15,7 @@ relevée le 2026-12-05. Elle renvoie 40 lignes :
 - **14 lignes** de commentaires ou de garde, toutes justifiées :
   - `src/proxy.ts` : la redirection des anciens liens `/square` vers `/passage` (R10, Q11) ;
   - `src/lib/moderation/reperes.ts` : le libellé `SQUARE_BAN`, pour lire les anciennes entrées du journal ;
-  - `src/lib/features.ts` : la migration qui a réécrit `square` en `passage` dans les interrupteurs ;
+  - `src/lib/features.ts` : l'interrupteur `square`, resté stocké et ignoré (la migration ne le réécrit pas en `passage`) ;
   - `src/app/globals.css` : la règle `.panel-flush p`, dont le commentaire cite un constat historique ;
   - les mots bannis (`mots-bannis.ts`, sa page admin, son test), venus de l'ancienne admin de La Place ;
   - la page de la confiance et son test, qui vérifie que La Place n'y figure plus ;

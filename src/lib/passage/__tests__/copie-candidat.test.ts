@@ -5,9 +5,11 @@
  */
 import { describe, it, expect } from 'vitest';
 import { ACCUEIL_CANDIDAT, phraseSectionFermee } from '../copie';
+import { COPY_EN_PAUSE } from '@/lib/features';
 
 const SECTIONS = ['messages', 'chat', 'matches', 'crossings', 'inconnue'];
-const toutes = [ACCUEIL_CANDIDAT.titre, ACCUEIL_CANDIDAT.texte, ...SECTIONS.map((s) => phraseSectionFermee(s) ?? '')];
+// La page « en pause » d'un candidat aussi (FR-039, revue V20) : aucun délai d'accueil.
+const toutes = [ACCUEIL_CANDIDAT.titre, ACCUEIL_CANDIDAT.texte, COPY_EN_PAUSE.candidat, ...SECTIONS.map((s) => phraseSectionFermee(s) ?? '')];
 
 describe('copie du candidat', () => {
   it('aucun chiffre, aucun délai, aucun rang', () => {
