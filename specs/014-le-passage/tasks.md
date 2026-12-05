@@ -198,6 +198,7 @@
 - [x] T059 [US5] Implémenter `src/lib/passage/sociabilite.ts` (indice dérivé en trois niveaux de mots, jamais stocké), branché dans `src/lib/moderation/fiche.ts`. Étendre la garde de fichiers de `city-label-never-leaks` : aucune route hors `/api/admin` n'importe `sociabilite`
 - [x] T060 [US5] Réglages : route `src/app/api/admin/passage/reglages/route.ts` (bornes, journal `SET_PASSAGE_REGLAGES`) et composant `src/components/admin/PassageReglages.tsx` sur `/admin/features`. Écrire son test de route
 - [ ] T061 [US5] 🖼 Le geste « Cette rencontre m'a fait du bien » dans `PassageRencontre.tsx` : visible si `peutDonnerPouce`, confirmation sans chiffre. Étendre `src/__tests__/no-unread-count.test.ts` aux motifs `pouce`
+  - Garde `no-unread-count` étendue (nombre de pouces, cooptation, sociabilité ; auto-test qui mord). **Reste** : le geste dans `PassageRencontre.tsx`, avec T035 (le panneau n'existe pas encore).
 
 ---
 
