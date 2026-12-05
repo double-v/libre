@@ -34,6 +34,7 @@ const routes: { nom: string; feature: string; appel: () => Promise<Response> }[]
   { nom: 'GET /api/passage', feature: 'passage', appel: async () => (await import('@/app/api/passage/route')).GET() },
   { nom: 'POST /api/passage/messages', feature: 'passage', appel: async () => (await import('@/app/api/passage/messages/route')).POST(req('POST')) },
   { nom: 'GET /api/passage/rencontres/[id]', feature: 'passage', appel: async () => (await import('@/app/api/passage/rencontres/[id]/route')).GET(req(), params) },
+  { nom: 'PUT /api/passage/avatar', feature: 'passage', appel: async () => (await import('@/app/api/passage/avatar/route')).PUT(req('PUT')) },
   { nom: 'GET /api/geoloc/crossings', feature: 'crossings', appel: async () => (await import('@/app/api/geoloc/crossings/route')).GET() },
   { nom: 'POST /api/circle/check-in', feature: 'checkin', appel: async () => (await import('@/app/api/circle/check-in/route')).POST(req('POST')) },
 ];

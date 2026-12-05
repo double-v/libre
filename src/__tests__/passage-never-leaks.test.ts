@@ -155,6 +155,17 @@ describe('aucune route du Passage ne laisse fuir un champ privé', () => {
     expect(fuites(JSON.stringify({ effets }))).toEqual([]);
   });
 
+  it('PUT /api/passage/avatar', async () => {
+    const { PUT } = await import('@/app/api/passage/avatar/route');
+    const res = await PUT(new NextRequest('http://x/api/passage/avatar', {
+      method: 'PUT', body: JSON.stringify({ config: { v: 2, mo: 2, al: 1 }, phrase: TEXTE }), headers: { 'Content-Type': 'application/json' },
+    }));
+    expect(res.status).toBe(200);
+    const texte = await res.text();
+    expect(texte).toContain(TEXTE); // positif : la réponse n'est pas vide
+    expect(fuites(texte)).toEqual([]);
+  });
+
   it('GET /api/passage/rencontres/[id]', async () => {
     const { GET } = await import('@/app/api/passage/rencontres/[id]/route');
     const res = await GET(new NextRequest(`http://x/api/passage/rencontres/${RENCONTRE}`), { params: Promise.resolve({ id: RENCONTRE }) });
