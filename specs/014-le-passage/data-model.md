@@ -42,10 +42,23 @@ Interrupteurs : **aucune réécriture**. La migration s'applique dès la prévis
 |---|---|---|
 | `userId` | `String @id @db.Uuid` | FK `users`, cascade |
 | `config` | `Json` | validée par liste blanche (R7), 256 octets au plus une fois sérialisée |
-| `version` | `Int` | version du catalogue |
+| `version` | `Int` | version du catalogue qui donne le sens des index, écrite à chaque enregistrement (2 aujourd'hui ; le `@default(1)` du schéma n'est jamais utilisé) |
+| `phrase` | `String? @db.VarChar(80)` | phrase de rue facultative, 80 caractères au plus ; refusée si elle contient un contact (`contientUnContact(…, 'texte')`) ou un mot banni (`checkContent`) ; `null` l'efface |
 | `updatedAt` | `DateTime @updatedAt` | |
 
-Un membre sans ligne reçoit un avatar tiré au hasard, enregistré à sa première entrée dans le Passage.
+Un membre sans ligne reçoit un avatar tiré au hasard, enregistré à sa première entrée dans le Passage. Il le modifie par `PUT /api/passage/avatar` : une config ou une phrase refusée ne change rien à la ligne.
+
+#### Catalogue v2 (direction « Affiche »)
+
+`src/lib/passage/avatar/catalogue.ts`, `VERSION_CATALOGUE = 2`. La config est un objet d'index courts, zéros et listes vides omis : `{ v: 2, mo: 2, mq: [0, 3], al: 1 }`. Ordre du format d'échange, à ne jamais réordonner : `mo, ta, ag, mb, pe, ch, cc, ye, bo, pi, mq, mc, pd, ha, ba, c1, c2, c3, mf, co, lu, ac, pn, al, ob`.
+
+Écarts avec la version 1 (Figurine), qui n'a jamais été publiée ni enregistrée en production, donc sans table de correspondance :
+
+- **retiré** : les yeux « Grands » (`ye` passe de 5 à 4 options) ;
+- **renommés** : « Jeunesse » devient « Jeune adulte », « Joues rosies » devient « Fard à joues » ;
+- **ajoutés** : l'allure `al` (bras le long du corps, mains dans les poches, bras croisés, main sur la hanche, mains dans le dos), l'objet en main `ob` (rien, livre, tasse, fleurs, parapluie) et le haut « Manteau long » (`ha`, en fin de liste).
+
+Une version 1 est refusée par le validateur (`avatar_invalide`) et dessinée par défaut. Les yeux, la bouche et le maquillage des yeux restent dans la config bien que le rendu Affiche ne les dessine pas.
 
 ### `passage_rencontres`
 

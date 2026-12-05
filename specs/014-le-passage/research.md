@@ -58,7 +58,7 @@ Chaque décision suit le format : décision, raison, alternatives écartées. Le
 ## R7 — Avatars : catalogue partagé, liste blanche, rendu SVG client
 
 - **Décision** :
-  - **Catalogue** : `src/lib/passage/avatar/catalogue.ts` énumère les options (index courts, version `v`). La direction est **Figurine**, reprise de `getlibre/014-avatars`.
+  - **Catalogue** : `src/lib/passage/avatar/catalogue.ts` énumère les options (index courts, version `v`). La direction est **Affiche** (décision de l'opérateur, catalogue v2), reprise de `getlibre/014-avatars-adultes` ; Figurine, Croquis et Découpage sont écartés.
   - **Validation** : un validateur zod strict (`.strict()`, entiers bornés par la taille de chaque énumération, au plus 256 octets sérialisés) en est dérivé.
   - **Rendu** : `src/components/ui/Avatar.tsx` dessine le SVG à partir de la config.
   - **Garde** : un test vérifie la liste d'exclusions de FR-014, par une recherche de libellés interdits dans le catalogue (« kippa », « turban », « foulard », « drapeau », « brassard », « cagoule », « uniforme », « brosse »…).

@@ -20,8 +20,8 @@
 ## Phase 1: Setup
 
 - [x] T001 Préparer le worktree : `cp -al` de `node_modules` depuis le checkout principal (pas de symlink), copier `.env`, `npx prisma generate`, et vérifier que `npx vitest run` passe en l'état (baseline consignée dans le scratchpad)
-- [ ] T002 [P] Proposer dans `DESIGN.md` les composants `Avatar`, `AvatarAtelier`, `PassageScene`, `PassageRencontre`, `PorteBoite`, `PassageAccueilCandidat` et les familles de tokens `--av-*` (peaux, cheveux, tissus, maquillage, encre) et `--passage-*` (ciel jour/soir/nuit × mode, sol, silhouettes, halo), d'après `getlibre/014-avatars` (Figurine) et `getlibre/014-le-passage`
-- [ ] T003 [P] Ajouter ces tokens dans `src/app/globals.css` (`@theme inline`, variantes `.dark`). Ils sont dérivés par `color-mix` des tokens existants quand c'est possible ; les teintes de peau sont des valeurs nommées
+- [x] T002 [P] Proposer dans `DESIGN.md` les composants `Avatar`, `AvatarAtelier`, `PassageScene`, `PassageRencontre`, `PorteBoite`, `PassageAccueilCandidat` et les familles de tokens `--av-*` (peaux, cheveux, tissus, maquillage, encre, ombre) et `--passage-*` (ciel jour/soir/nuit × mode, sol, silhouettes, halo, perron), d'après `getlibre/014-avatars-adultes` (direction **Affiche**, décision de l'opérateur) et `getlibre/014-le-passage`. Le perron de nuit est corrigé (bord ≥ 3:1 contre le sol)
+- [x] T003 [P] Ajouter ces tokens dans `src/app/globals.css` (`@theme inline`, variantes `.dark`). Ils sont dérivés par `color-mix` des tokens existants quand c'est possible ; les teintes de peau sont des valeurs nommées
 
 ---
 
@@ -79,8 +79,8 @@
 
   **Rouge attendu.**
 - [x] T017 [P] Implémenter `src/lib/passage/quartiers.ts` (grille, paliers, mélange, échantillon) d'après R5. Rendre T016 vert
-- [x] T018 [P] Test `src/lib/passage/avatar/__tests__/avatar.test.ts` : la validation stricte refuse un champ en trop, un index hors borne, une chaîne à la place d'un entier et plus de 256 octets ; le tirage ne met jamais de pin's et couvre toute la gamme. Ajouter aussi le test de garde `src/__tests__/avatar-catalogue-exclusions.test.ts` : aucun libellé du catalogue ne correspond à la liste d'exclusions de FR-014, et aucune option n'est nommée par genre. **Rouge attendu.**
-- [x] T019 Implémenter `src/lib/passage/avatar/{catalogue,valider,tirage}.ts` : le catalogue Figurine est repris de `/home/w/protos-staging/getlibre-014-avatars/index.html`, versionné `v:1` et figé. Rendre T018 vert
+- [x] T018 [P] Test `src/lib/passage/avatar/__tests__/avatar.test.ts` : la validation stricte refuse un champ en trop, un index hors borne, une chaîne à la place d'un entier et plus de 256 octets ; le tirage ne met jamais de pin's et couvre toute la gamme. Ajouter aussi le test de garde `src/__tests__/avatar-catalogue-exclusions.test.ts` : aucun libellé du catalogue ne correspond à la liste d'exclusions de FR-014, et aucune option n'est nommée par genre. **Rouge attendu.** Mis à jour pour la v2 (#571) : gestes et objets détournables dans les exclusions, une option interdite ajoutée au vrai catalogue fait échouer la garde, le tirage ne lie rien au genre
+- [x] T019 Implémenter `src/lib/passage/avatar/{catalogue,valider,tirage}.ts` : le catalogue Figurine est repris de `/home/w/protos-staging/getlibre-014-avatars/index.html`, versionné `v:1` et figé. Rendre T018 vert. **Mis à jour (#571)** : catalogue v2 du prototype adulte (direction Affiche) — yeux « Grands » retirés, « Jeune adulte », « Fard à joues », allure `al`, objet en main `ob`, manteau long ; la v1, jamais publiée, est refusée
 - [x] T020 [P] Implémenter `src/lib/passage/reglages.ts` : lecture de `passageSeuilPouce` et `passageQuotaCooptation`, avec un cache de 15 s et un repli sur 5 et 3
 
 **Checkpoint** : schéma, sas, réciprocité, quartiers et avatars sont prêts. Les stories peuvent commencer.
@@ -134,10 +134,10 @@
 **Goal** : un atelier sans genre ni cliché ; l'avatar enregistré est vu tel quel par les autres.
 **Independent Test** : tirage à l'entrée, modification, puis l'avatar retrouvé sur un autre appareil.
 
-- [ ] T037 [P] [US2] Test de route `src/app/api/passage/__tests__/avatar.test.ts` : une config valide est enregistrée ; une config forgée donne `avatar_invalide` et l'avatar ne change pas ; une phrase avec un contact ou un mot banni donne `phrase_refusee` ; le limiteur `passageAvatar` s'applique.
-- [ ] T038 [US2] Route `src/app/api/passage/avatar/route.ts` (PUT) et limiteur `passageAvatar`. Rendre T037 vert
-- [ ] T039 [P] [US2] 🖼 `src/components/ui/Avatar.tsx` : rendu SVG Figurine depuis la config (index seulement), au repos, en marche, assoupi ou éveillé, avec respiration et clignement, figé en mouvement réduit. Test de composant `src/components/ui/__tests__/Avatar.test.tsx` : une config inconnue donne un rendu par défaut sans planter, et aucune chaîne n'est injectée
-- [ ] T040 [US2] 🖼 `src/components/ui/AvatarAtelier.tsx` : onglets Corps, Peau, Cheveux, Visage, Tenue, Couvre-chef, Accessoires, Pin's, Déplacement ; « Tirer au hasard » ; aucun libellé genré ; aperçu animé ; enregistrement par `PUT`
+- [x] T037 [P] [US2] Test de route `src/app/api/passage/__tests__/avatar.test.ts` : une config valide est enregistrée ; une config forgée donne `avatar_invalide` et l'avatar ne change pas ; une phrase avec un contact ou un mot banni donne `phrase_refusee` ; le limiteur `passageAvatar` s'applique.
+- [x] T038 [US2] Route `src/app/api/passage/avatar/route.ts` (PUT) et limiteur `passageAvatar`. Rendre T037 vert
+- [x] T039 [P] [US2] 🖼 `src/components/ui/Avatar.tsx` : rendu SVG **Affiche** (géométrie dans `src/lib/passage/avatar/affiche.ts`) depuis la config (index seulement), debout, en marche, sur le perron éveillé ou assoupi, avec respiration, figé en mouvement réduit ; taches de rousseur sous la ligne des yeux. Test de composant `src/components/ui/__tests__/Avatar.test.tsx` : une config inconnue donne un rendu par défaut sans planter, et aucune chaîne n'est injectée
+- [x] T040 [US2] 🖼 `src/components/ui/AvatarAtelier.tsx` : onglets du prototype adulte (Corps, Allure, Peau, Cheveux, Visage, Tenue, Accessoires, Pin's ; le couvre-chef est dans Accessoires, le déplacement dans Corps) ; « Tirer au hasard » ; aucun libellé genré ; aperçu animé (trois poses, trois tailles) ; phrase de rue ; enregistrement par `PUT`. Test `src/components/ui/__tests__/AvatarAtelier.test.tsx`
 
 ---
 
