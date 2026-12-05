@@ -812,6 +812,7 @@ La rationalisation CSS passe par cette couche. **Aucun composant ne devrait êtr
 | `PassageScene` | jour, soir, nuit × clair, sombre ; mouvement réduit | — | La rue du Passage (spec 014, US1) |
 | `PassageRencontre` | ouvert, fermé ; voisin là ou assoupi | panneau (≥ 900 px), feuille (< 900 px) | Le panneau de rencontre (spec 014) |
 | `PorteBoite` | vide, levée (mot en attente) | — | La boîte aux lettres devant la porte (spec 014) |
+| `PassageChezToi` | boîte vide, mots en attente, mot hors de la rue | panneau (≥ 900 px), feuille (< 900 px) | Ce qu'on trouve en ouvrant sa porte : la boîte à mots et l'atelier (spec 014) |
 | `PassageAccueilCandidat` | — | — | L'accueil d'un candidat dans le Passage (spec 014) |
 | `Modal` | open, closed | centered, bottom-sheet | Dialog, confirm, profile-modal |
 | `EmptyState` | — | error, no-data, no-results, no-crossings | Tous les états vides "Nothing here" |
@@ -922,6 +923,18 @@ consomment **uniquement** les familles `--passage-*` et `--av-*` ci-dessous.
   quand un mot attend, sans aucun nombre (règle de `NotificationDot`).
 - **`PassageAccueilCandidat`** : la phrase d'accueil d'un candidat et le
   chemin vers son atelier.
+- **`PassageChezToi`** : le panneau ouvert depuis sa porte, même coque que
+  `PassageRencontre`. La boîte liste les personnes qui ont laissé un mot,
+  **sans les compter** ; un mot dont l'auteur n'est pas dans la rue servie se
+  dit en une phrase, sans nom. Puis l'atelier de son avatar, et la mention
+  FR-025.
+- **Interface par-dessus la scène** (HUD, flèches, étiquette, pastille de
+  présence) : surface translucide de l'app (`--surface` à 84 %, filet
+  `--content` à 12 %, flou), posée en classes `ps-*` dans `globals.css`. Elle
+  ne crée aucun token ; le décor, lui, ne lit que `--passage-*` et `--av-*`.
+- **Mouvement réduit** : la rue passe de plan fixe en plan fixe (arrêts : à
+  côté de chaque voisin, devant sa boîte, à l'entrée de chaque quartier) ;
+  aucune animation ni transition dans la scène.
 
 #### Tokens `--av-*` (avatars)
 

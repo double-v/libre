@@ -120,10 +120,14 @@
 - [x] T030 [US1] Étendre `GET /api/chat/unread` (`src/app/api/chat/unread/route.ts`) avec `passage: boolean`, et `src/hooks/useUnread.tsx` avec un `hasUnreadPassage`, resynchronisé sur l'événement `passage` du canal utilisateur. Étendre son test
 - [x] T031 [US1] Ajouter le `PushKind` `passage-mot` dans `src/lib/push/server.ts` (« Quelqu'un t'a laissé un mot au Passage. », `/passage`, TTL) et étendre le test de whitelist de la charge utile
 - [x] T032 [US1] Ajouter les routes du Passage au tableau de `src/__tests__/features-gardes.test.ts`. Rendre T024 vert
-- [ ] T033 [US1] 🖼 Page `src/app/(main)/passage/{page,layout}.tsx` : `mustOnboard` renvoie vers `/bienvenue`, la page fait un seul fetch d'entrée et ne lance aucun `setInterval`
-- [ ] T034 [US1] 🖼 `src/components/passage/PassageScene.tsx` et `PassageQuartier.tsx` : défilement horizontal dans un cadre, ← → (≥ 44 px, appui maintenu), clavier, glisser, panneaux de quartier, ciel selon l'heure, assoupis (perron, volets le jour), traces, mouvement réduit par plans fixes
-- [ ] T035 [US1] 🖼 `src/components/passage/PorteBoite.tsx` (« Ta porte », drapeau levé sans chiffre) et `PassageRencontre.tsx` (panneau en feuille sur mobile et en carte sur ordinateur, 280 caractères, ligne fixe de transparence FR-025, « Signaler », « Ne plus croiser »)
-- [ ] T036 [US1] 🖼 `src/hooks/usePassage.ts` : état d'entrée, envoi, lecture, mise à jour sur l'événement `passage`, sans sondage
+- [x] T033 [US1] 🖼 Page `src/app/(main)/passage/{page,layout}.tsx` : `mustOnboard` renvoie vers `/bienvenue`, la page fait un seul fetch d'entrée et ne lance aucun `setInterval`
+- [x] T034 [US1] 🖼 `src/components/passage/PassageScene.tsx` et `PassageQuartier.tsx` : défilement horizontal dans un cadre, ← → (≥ 44 px, appui maintenu), clavier, glisser, panneaux de quartier, ciel selon l'heure, assoupis (perron, volets le jour), traces, mouvement réduit par plans fixes
+- [x] T035 [US1] 🖼 `src/components/passage/PorteBoite.tsx` (« Ta porte », drapeau levé sans chiffre) et `PassageRencontre.tsx` (panneau en feuille sur mobile et en carte sur ordinateur, 280 caractères, ligne fixe de transparence FR-025, « Signaler », « Ne plus croiser »)
+- [x] T036 [US1] 🖼 `src/hooks/usePassage.ts` : état d'entrée, envoi, lecture, mise à jour sur l'événement `passage`, sans sondage
+  - Écart au contrat, tracé dans `contracts/api.md` : l'entrée renvoie `moi.parcours` (booléen dérivé de `mustOnboard`), pour que la page renvoie vers `/bienvenue` sans second appel. L'étape ne sort jamais.
+  - Un premier mot d'un voisin arrive par l'événement `passage` sans que la rue sache de qui : l'entrée est relue **une fois**, et seuls les identifiants de rencontre sont repris (la rue ne se réordonne pas).
+  - Ajouts d'interface : `PassageChezToi` (boîte à mots et atelier, ajouté à `DESIGN.md`), `src/lib/passage/scene.ts` (géométrie pure, testée), `src/lib/passage/copie.ts` (refus en phrases complètes).
+  - Pixels vus le 2026-12-05 sur base Docker factice (375×812 et 1280×800, ciel du soir) : aucun scroll horizontal, aucune requête sans geste.
 
 **Checkpoint** : le Passage asynchrone fonctionne seul, à vérifier sur l'app servie avec Q3, Q4 et Q13.
 
@@ -171,8 +175,8 @@
 - [x] T051 [US4] Étendre `src/app/api/pusher/auth/route.ts` (`authorizeChannel` avec presence_data). Rendre T050 vert
 - [x] T052 [P] [US4] Test hostile `src/app/api/passage/__tests__/croiser.test.ts` : un jeton forgé, un jeton expiré, un voisin incompatible, bloqué ou écarté, et soi-même donnent tous une 404 identique (statut et corps, comparés octet à octet) ; un voisin compatible donne `{voisinId, palier}`. **Rouge attendu.**
 - [x] T053 [US4] Route `src/app/api/passage/croiser/route.ts` avec le limiteur `passageCroiser`. Rendre T052 vert
-- [ ] T054 [US4] 🖼 `src/hooks/usePassagePresence.ts` : abonnement à `presence-passage` par `subscribeChannel`, `member_added` qui appelle `croiser` puis réveille l'avatar, `member_removed` qui le rendort, repli silencieux sans Pusher. Pastille « Quelqu'un est là, plus loin → » dans `PassageScene`
-  - Hook livré et testé (16 tests, rouge prouvé, mutations tuées). **Reste** : brancher `eveilles` dans la scène et la pastille, avec T034 (la scène n'existe pas encore).
+- [x] T054 [US4] 🖼 `src/hooks/usePassagePresence.ts` : abonnement à `presence-passage` par `subscribeChannel`, `member_added` qui appelle `croiser` puis réveille l'avatar, `member_removed` qui le rendort, repli silencieux sans Pusher. Pastille « Quelqu'un est là, plus loin → » dans `PassageScene`
+  - Hook livré et testé (16 tests, rouge prouvé, mutations tuées). Branché dans `PassageScene` avec T034 : un voisin présent se tient debout, fenêtre allumée ; la pastille « Quelqu’un est là, plus loin » ne dit jamais combien.
 
 ---
 
@@ -197,8 +201,8 @@
 - [x] T058 [US5] Route `src/app/api/passage/pouces/route.ts`. Rendre T057 vert. Ajouter la route à `features-gardes` et à `passage-never-leaks`
 - [x] T059 [US5] Implémenter `src/lib/passage/sociabilite.ts` (indice dérivé en trois niveaux de mots, jamais stocké), branché dans `src/lib/moderation/fiche.ts`. Étendre la garde de fichiers de `city-label-never-leaks` : aucune route hors `/api/admin` n'importe `sociabilite`
 - [x] T060 [US5] Réglages : route `src/app/api/admin/passage/reglages/route.ts` (bornes, journal `SET_PASSAGE_REGLAGES`) et composant `src/components/admin/PassageReglages.tsx` sur `/admin/features`. Écrire son test de route
-- [ ] T061 [US5] 🖼 Le geste « Cette rencontre m'a fait du bien » dans `PassageRencontre.tsx` : visible si `peutDonnerPouce`, confirmation sans chiffre. Étendre `src/__tests__/no-unread-count.test.ts` aux motifs `pouce`
-  - Garde `no-unread-count` étendue (nombre de pouces, cooptation, sociabilité ; auto-test qui mord). **Reste** : le geste dans `PassageRencontre.tsx`, avec T035 (le panneau n'existe pas encore).
+- [x] T061 [US5] 🖼 Le geste « Cette rencontre m'a fait du bien » dans `PassageRencontre.tsx` : visible si `peutDonnerPouce`, confirmation sans chiffre. Étendre `src/__tests__/no-unread-count.test.ts` aux motifs `pouce`
+  - Garde `no-unread-count` étendue (nombre de pouces, cooptation, sociabilité ; auto-test qui mord). Geste livré avec T035 : `donnerPouce` du hook, `deja_donne` vaut donné, confirmation « C’est noté, merci » sans nombre.
 
 ---
 

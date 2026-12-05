@@ -1697,3 +1697,113 @@ input::placeholder, textarea::placeholder {
 @media (prefers-reduced-motion: reduce) {
   .av, .av * { animation: none !important; }
 }
+
+/* ── La scène du Passage (spec 014, US1, DESIGN.md § PassageScene) ──
+   La rue en parallaxe. Le décor ne lit que les familles --passage-* (posées
+   par data-ciel) et --av-* ; l'interface par-dessus (HUD, flèches, étiquettes)
+   reprend les tokens de l'app. Les positions (caméra, marche) sont posées en
+   transform par la boucle de la scène : rien ici ne dépend d'un réseau. Le HUD
+   est une surface translucide de l'app, lisible sur les trois ciels. */
+.ps-scene {
+  --ps-hauteur: clamp(430px, 62vh, 540px);
+  --ps-av: 132px;
+  --ps-pieds: 56px;
+  --ps-trottoir: 104px;
+  --ps-hud: color-mix(in srgb, var(--surface) 84%, transparent);
+  --ps-hud-bord: color-mix(in srgb, var(--content) 12%, transparent);
+  position: relative;
+  height: var(--ps-hauteur);
+  overflow: hidden;
+  border-radius: var(--rad-card);
+  background: linear-gradient(180deg, var(--passage-ciel-haut) 0%, var(--passage-ciel-bas) 58%, var(--passage-horizon) 100%);
+  box-shadow: var(--elev-soft);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+}
+@media (min-width: 900px) { .ps-scene { --ps-av: 150px; --ps-hauteur: clamp(460px, 64vh, 540px); } }
+@media (max-width: 480px) { .ps-scene { border-radius: 22px; } }
+.ps-scene:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+/* Le rythme global des paragraphes (p { margin-bottom }) n'a pas cours dans la scène : ses panneaux espacent par `gap`. */
+.ps-scene p { margin-bottom: 0; }
+
+.ps-couche { position: absolute; left: 0; bottom: var(--ps-trottoir); will-change: transform; pointer-events: none; }
+.ps-couche svg { display: block; }
+.ps-astre { position: absolute; right: 14%; top: 13%; width: 54px; height: 54px; border-radius: 50%; background: var(--passage-astre);
+  box-shadow: 0 0 60px 18px color-mix(in srgb, var(--passage-astre) 55%, transparent); pointer-events: none; }
+[data-ciel='nuit'] .ps-astre { width: 38px; height: 38px; top: 11%; background: transparent; box-shadow: inset -11px -4px 0 0 var(--passage-astre); }
+.ps-etoile { position: absolute; border-radius: 50%; background: var(--passage-astre); opacity: 0; pointer-events: none; }
+[data-ciel='nuit'] .ps-etoile { opacity: 0.75; animation: ps-scintille var(--dur, 3s) ease-in-out infinite; }
+.ps-nuage { position: absolute; border-radius: 999px; background: color-mix(in srgb, var(--passage-astre) 55%, transparent); filter: blur(1.5px); pointer-events: none; }
+[data-ciel='nuit'] .ps-nuage { display: none; }
+
+.ps-monde { position: absolute; left: 0; top: 0; bottom: 0; will-change: transform; }
+.ps-sol { position: absolute; left: 0; bottom: 0; height: var(--ps-trottoir); }
+.ps-trottoir { position: absolute; left: 0; right: 0; top: 0; height: 70px;
+  background:
+    repeating-linear-gradient(90deg, var(--passage-sol-joint) 0 2px, transparent 2px 54px),
+    linear-gradient(180deg, var(--passage-sol-joint) 0 2px, transparent 2px),
+    var(--passage-sol); }
+.ps-bordure { position: absolute; left: 0; right: 0; top: 66px; height: 6px; background: var(--passage-bordure); }
+.ps-chaussee { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; background: color-mix(in srgb, var(--passage-bordure) 70%, var(--passage-lampe)); }
+.ps-facades { position: absolute; left: 0; bottom: var(--ps-trottoir); pointer-events: none; overflow: visible; }
+
+.ps-lampe { position: absolute; bottom: 84px; width: 40px; height: 190px; pointer-events: none; }
+.ps-lampe::after { content: ""; position: absolute; left: 50%; bottom: -34px; width: 190px; height: 46px; transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, var(--passage-halo), transparent 70%); }
+
+.ps-plaque { position: absolute; bottom: 70px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.ps-plaque span:first-child { font-family: var(--head-font); font-weight: 700; font-size: 15px; line-height: 1; padding: 9px 14px 7px; border-radius: 12px;
+  background: var(--passage-fenetre-allumee); color: var(--coral-dark); border: 2.4px solid var(--av-encre); white-space: nowrap; box-shadow: 0 3px 0 var(--av-encre); }
+.ps-plaque span:last-child { width: 6px; height: 64px; background: var(--passage-lampe); border-radius: 3px; margin-top: -2px; }
+
+.ps-trace { position: absolute; pointer-events: none; color: color-mix(in srgb, var(--coral) 55%, var(--passage-fenetre)); opacity: 0.85; }
+.ps-mot { position: absolute; bottom: 40px; width: 30px; height: 24px; pointer-events: none; z-index: 6; }
+.ps-mot-pour-toi::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--av-or) 55%, transparent), transparent 70%); animation: ps-lueur 2.4s ease-in-out infinite; }
+.ps-etiq { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); white-space: nowrap; font-family: var(--head-font); font-weight: 700; font-size: 13px; line-height: 1;
+  padding: 6px 9px 4px; border-radius: 999px; background: var(--coral); color: var(--av-clair); }
+
+/* Les membres de la rue. Le pied de la figurine est à 98 % de son cadre. */
+.ps-membre { position: absolute; left: 0; bottom: calc(var(--ps-pieds) - var(--ps-av) * 0.02); width: calc(var(--ps-av) * 0.65); height: var(--ps-av); z-index: 5; pointer-events: none; will-change: transform; }
+.ps-membre .ps-flip { width: 100%; height: 100%; transition: transform var(--motion-base, 240ms) var(--ease-out-soft); }
+.ps-membre.ps-gauche .ps-flip { transform: scaleX(-1); }
+.ps-membre svg.av { width: 100%; height: 100%; display: block; overflow: visible; }
+.ps-membre.ps-eveil::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 190%; height: 40%; transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 88%, color-mix(in srgb, var(--av-or) 55%, transparent), color-mix(in srgb, var(--coral) 16%, transparent) 45%, transparent 70%);
+  animation: ps-halo 3.2s ease-in-out infinite; z-index: -1; }
+.ps-membre.ps-moi { z-index: 8; }
+.ps-repere { position: absolute; left: 50%; top: -8%; transform: translateX(-50%); width: 26px; height: 26px; border-radius: 50%; background: var(--coral);
+  display: grid; place-items: center; color: var(--av-clair); animation: ps-repere 2.4s ease-in-out infinite; }
+.ps-songe { position: absolute; left: 66%; top: 22%; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ps-hud); border: 1px solid var(--ps-hud-bord); color: var(--muted); animation: ps-songe 4s ease-in-out var(--d, 0s) infinite; }
+.ps-porte-voisin { position: absolute; bottom: calc(var(--ps-trottoir) - 2px); width: 120px; height: 150px; pointer-events: none; }
+
+.ps-boite { position: absolute; bottom: 52px; width: 44px; height: 70px; pointer-events: none; z-index: 6; }
+.ps-boite-levee::before { content: ""; position: absolute; left: -22px; top: -16px; width: 88px; height: 70px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--av-or) 60%, transparent), transparent 70%); animation: ps-lueur 2.4s ease-in-out infinite; }
+.ps-boite .ps-drapeau { transform-origin: 39.5px 26px; transform: rotate(90deg); transition: transform var(--motion-slow, 400ms) var(--ease-celebrate); }
+.ps-boite-levee .ps-drapeau { transform: rotate(0deg); }
+
+/* Le HUD. */
+.ps-hud { background: var(--ps-hud); border: 1px solid var(--ps-hud-bord); backdrop-filter: blur(6px); color: var(--content); }
+.ps-fleche { touch-action: none; }
+.ps-fleche[data-appui='true'] { background: var(--coral); color: var(--av-clair); transform: scale(0.95); }
+.ps-etiquette { position: absolute; z-index: 21; width: max-content; max-width: 230px; transform: translateX(-50%); pointer-events: none; }
+.ps-etiquette::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg);
+  background: var(--surface); border-right: 1px solid var(--ps-hud-bord); border-bottom: 1px solid var(--ps-hud-bord); }
+.ps-lueur-eveil { animation: ps-lueur 2s ease-in-out infinite; }
+.ps-apparait { animation: ps-apparait var(--motion-base, 240ms) var(--ease-out-soft); }
+
+@keyframes ps-scintille { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.85; } }
+@keyframes ps-lueur { 0%, 100% { opacity: 0.55; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes ps-halo { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes ps-repere { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+@keyframes ps-songe { 0%, 100% { transform: translateY(0); opacity: 0.95; } 50% { transform: translateY(-4px); opacity: 0.7; } }
+@keyframes ps-apparait { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ps-monte { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ps-panneau { animation: ps-monte var(--motion-base, 240ms) var(--ease-out-soft); }
+/* Mouvement réduit : la rue passe de plan fixe en plan fixe ; rien ne clignote ni ne flotte. */
+@media (prefers-reduced-motion: reduce) {
+  .ps-scene *, .ps-scene *::before, .ps-scene *::after { animation: none !important; transition: none !important; }
+}

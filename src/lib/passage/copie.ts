@@ -1,0 +1,77 @@
+/**
+ * La copie du Passage côté membre (spec 014, FR-044) : les refus du serveur
+ * traduits en phrases complètes, et les quelques phrases fixes de la scène.
+ *
+ * Les routes ne renvoient qu'un code (`{ error: '<code>' }`) : la phrase vit
+ * ici, en un seul endroit, pour que la scène, le panneau et la boîte parlent
+ * de la même voix. Aucune phrase ne promet ce que le code ne fait pas, et
+ * aucune ne contient de chiffre qui renseignerait sur les autres.
+ */
+
+/** Ce que l'interface sait d'un refus : le code, et le motif d'un message refusé. */
+export type Refus = { code: string; motif?: string; statut: number };
+
+const PHRASES_MESSAGE: Readonly<Record<string, string>> = Object.freeze({
+  mot: 'Ton mot contient une expression que le Passage n’accepte pas. Reformule-le, puis renvoie-le.',
+  contact:
+    'Ton mot semble contenir un moyen de te joindre ailleurs (numéro, adresse, lien ou réseau). Au Passage, on se parle d’abord ici.',
+  longueur: 'Ton mot dépasse 280 caractères. Raccourcis-le un peu, puis renvoie-le.',
+});
+
+const PHRASES: Readonly<Record<string, string>> = Object.freeze({
+  exclu: 'Ton accès au Passage est suspendu pour le moment. Tu peux toujours écrire à l’équipe depuis les paramètres.',
+  introuvable: 'Cette personne n’est plus dans ton Passage. Ton geste n’a pas été transmis.',
+  rate_limited: 'Tu as fait beaucoup de gestes en peu de temps. Attends un moment avant de recommencer.',
+  trop_tot: 'Ce geste s’ouvre quand vous avez échangé un peu plus, chacun de votre côté.',
+  deja_donne: 'Tu as déjà fait ce geste pour cette rencontre.',
+});
+
+const PHRASE_PAR_DEFAUT = 'Ton geste n’a pas pu aboutir. Vérifie ta connexion, puis réessaie.';
+
+/** La phrase à montrer pour un refus. Un code inconnu donne la phrase générale, jamais le code brut. */
+export function phraseDuRefus(refus: Refus | null | undefined): string {
+  if (!refus) return PHRASE_PAR_DEFAUT;
+  if (refus.code === 'message_refuse') return PHRASES_MESSAGE[refus.motif ?? ''] ?? PHRASES_MESSAGE.mot;
+  if (refus.statut === 429) return PHRASES.rate_limited;
+  return PHRASES[refus.code] ?? PHRASE_PAR_DEFAUT;
+}
+
+/** Lit le refus d'une réponse non `ok`, sans jamais lever : un corps illisible reste un refus. */
+export async function lireRefus(res: Response): Promise<Refus> {
+  try {
+    const corps = (await res.json()) as { error?: unknown; motif?: unknown } | null;
+    return {
+      code: typeof corps?.error === 'string' ? corps.error : '',
+      motif: typeof corps?.motif === 'string' ? corps.motif : undefined,
+      statut: res.status,
+    };
+  } catch {
+    return { code: '', statut: res.status };
+  }
+}
+
+/** Les noms des quartiers, dans l'ordre de la rue. Aucun ne dit de distance chiffrée. */
+export const NOMS_QUARTIERS = Object.freeze({
+  tout_pres: 'Tout près',
+  ville: 'Dans ta ville',
+  departement: 'Ton département',
+  region: 'Ta région',
+  plus_loin: 'Plus loin',
+} as const);
+
+/** La légende sous la scène. */
+export const LEGENDE_PASSAGE =
+  'Plus tu avances, plus les personnes croisées habitent loin de toi. Celles qui se reposent restent au Passage : laisse-leur un mot, elles le trouveront en revenant.';
+
+/** Le Passage vide : jamais d'écran d'erreur, une invitation. */
+export const PASSAGE_VIDE =
+  'Le Passage est calme pour l’instant. Reviens un peu plus tard : de nouvelles personnes s’y promènent chaque jour.';
+
+/** Les motifs de signalement proposés au Passage (les valeurs sont celles de `reportSchema`). */
+export const MOTIFS_SIGNALEMENT = Object.freeze([
+  { value: 'harassment', label: 'Des propos blessants ou insistants' },
+  { value: 'scam', label: 'Une demande d’argent ou de contact ailleurs' },
+  { value: 'inappropriate', label: 'Un avatar, un pseudo ou un mot choquant' },
+  { value: 'minor', label: 'Cette personne semble avoir moins de 18 ans' },
+  { value: 'other', label: 'Autre chose' },
+] as const);
