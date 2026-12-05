@@ -247,7 +247,7 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
     const user = userEvent.setup();
     const { onChange } = await ouvrir();
     const carte = screen.getByRole('article');
-    expect(within(carte).getByRole('heading', { name: 'Candidat' })).toBeInTheDocument();
+    expect(within(carte).getByRole('heading', { name: 'En attente d’accueil' })).toBeInTheDocument();
     expect(within(carte).getByText(/un candidat sans pouce peut être accueilli/)).toBeInTheDocument();
     await user.click(within(carte).getByRole('button', { name: 'Accueillir' }));
     expect(ecritures).toEqual([{ url: `/api/admin/membres/${ID}/accueil`, method: 'POST', corps: {} }]);
@@ -275,7 +275,7 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
       ['Mots écrits', '4'],
       ['Pouces de cooptation', '1'],
       ['Autres pouces', '2'],
-      ['Pouces de membres vérifiés', '1'],
+      ['Parmi eux, de membres vérifiés', '1'],
       ['Pouces donnés', '1'],
     ]);
     expect(within(bloc).getByText(/Candidat : il n’a accès qu’au Passage et à son profil/)).toBeInTheDocument();

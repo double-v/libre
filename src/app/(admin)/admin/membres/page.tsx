@@ -4,11 +4,12 @@ import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import AnalyseRattrapage from '@/components/admin/AnalyseRattrapage';
 import FicheMembre, { Vide } from '@/components/admin/FicheMembre';
-import MembreRow from '@/components/admin/MembreRow';
+import MembreRow, { type EtatAccueil } from '@/components/admin/MembreRow';
 import Button from '@/components/ui/Button';
 import CountChip from '@/components/ui/CountChip';
 import { FILTRES, FILTRES_TRAVAIL, TRIS, estFiltre, estTri, estUuid, type Compteurs, type Filtre, type Tri } from '@/lib/moderation/cas';
 import type { MembreListe } from '@/lib/moderation/membres';
+import { toast } from '@/lib/toast';
 
 /**
  * Hub Membres (spec 012, US3 ; DESIGN.md « Hub Membres »).
@@ -48,6 +49,10 @@ function Hub() {
   const zone = useRef<HTMLDivElement>(null);
   const [ombre, setOmbre] = useState(false);
   const [maintenant, setMaintenant] = useState(() => new Date());
+  // Spec 014 : l'accueil depuis la liste. La ligne reste en place avec son
+  // résultat (« Accueilli ») jusqu'au prochain chargement de la liste.
+  const [accueils, setAccueils] = useState<Record<string, EtatAccueil>>({});
+  const [versionFiche, setVersionFiche] = useState(0);
 
   const allerA = useCallback(
     (changes: Record<string, string | null>) => {
@@ -85,6 +90,7 @@ function Hub() {
         setMembres(d.membres);
         setCurseur(d.curseur);
         setCompteurs(d.compteurs);
+        setAccueils({});
         setMaintenant(new Date());
         setEtat('pret');
       } catch {
@@ -167,6 +173,23 @@ function Hub() {
     if (zone.current) zone.current.scrollTop = 0;
   }, [filtre, tri, q]);
   const recharger = useCallback(() => setVersion((v) => v + 1), []);
+
+  const accueillir = useCallback(async (m: MembreListe) => {
+    setAccueils((a) => ({ ...a, [m.id]: 'en_cours' }));
+    try {
+      const res = await fetch(`/api/admin/membres/${m.id}/accueil`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+      if (!res.ok) throw new Error();
+      const d: { deja?: boolean } = await res.json();
+      setAccueils((a) => ({ ...a, [m.id]: d.deja ? 'deja' : 'fait' }));
+      toast(d.deja ? `${m.pseudo} était déjà accueilli : rien n’a changé.` : `${m.pseudo} : accueilli, Libre lui est ouvert.`);
+      // Un cas de moins : la puce et « À traiter » suivent sans recharger la liste.
+      if (!d.deja) setCompteurs((c) => (c ? { ...c, candidats: Math.max(0, c.candidats - 1), atraiter: Math.max(0, c.atraiter - 1) } : c));
+      if (m.id === membre) setVersionFiche((v) => v + 1);
+    } catch {
+      setAccueils((a) => ({ ...a, [m.id]: 'pret' }));
+      toast('L’accueil n’a pas abouti. Recharge la liste et réessaie.', { tone: 'error' });
+    }
+  }, [membre]);
 
   const compte = etat === 'pret' && membres.length > 0
     ? curseur ? `${membres.length} affichés, d’autres suivent` : `${membres.length} membre${membres.length > 1 ? 's' : ''}`
@@ -254,7 +277,17 @@ function Hub() {
           ) : (
             <>
               {membres.map((m) => (
-                <MembreRow key={m.id} m={m} courant={m.id === membre} onOuvrir={ouvrir} maintenant={maintenant} />
+                <MembreRow
+                  key={m.id}
+                  m={m}
+                  courant={m.id === membre}
+                  onOuvrir={ouvrir}
+                  maintenant={maintenant}
+                  // Le geste n'est dans la ligne que dans la file des candidats :
+                  // dans « À traiter », un bouton vert par candidat détournerait
+                  // l'œil des signalements. La fiche le porte partout.
+                  accueil={filtre === 'candidats' ? { etat: accueils[m.id] ?? 'pret', onAccueillir: () => void accueillir(m) } : undefined}
+                />
               ))}
               {curseur ? (
                 <div ref={sentinelle} className="grid justify-items-center gap-2 px-4 pb-5 pt-3.5 text-center text-xs text-muted">
@@ -272,7 +305,7 @@ function Hub() {
 
       <div className={`min-h-0 min-w-0 overflow-y-auto overscroll-contain ${membre ? '' : 'max-[899.98px]:hidden'}`}>
         {membre ? (
-          <FicheMembre key={membre} id={membre} onRetour={() => allerA({ membre: null })} onChange={recharger} onOuvrir={ouvrir} />
+          <FicheMembre key={`${membre}:${versionFiche}`} id={membre} onRetour={() => allerA({ membre: null })} onChange={recharger} onOuvrir={ouvrir} />
         ) : (
           <Vide titre="Choisis un membre" texte="Sa fiche s’affiche ici." />
         )}

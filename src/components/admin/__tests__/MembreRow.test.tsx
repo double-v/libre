@@ -56,14 +56,30 @@ describe('MembreRow, candidat', () => {
     expect(screen.getByText(texte)).toBeInTheDocument();
   });
 
+  it('dans la file des candidats, l’étiquette « Candidat » est tue : toutes les lignes le sont', () => {
+    const { unmount } = render(<MembreRow m={candidat()} courant={false} onOuvrir={() => {}} maintenant={MAINTENANT} accueil={{ etat: 'pret', onAccueillir: () => {} }} />);
+    expect(screen.queryByText('Candidat')).toBeNull();
+    unmount();
+    render(<MembreRow m={candidat()} courant={false} onOuvrir={() => {}} maintenant={MAINTENANT} />);
+    expect(screen.getByText('Candidat')).toBeInTheDocument();
+  });
+
   it('un membre qui n’est pas candidat n’a pas le geste', () => {
     render(<MembreRow m={candidat({ cas: [] })} courant={false} onOuvrir={() => {}} maintenant={MAINTENANT} accueil={{ etat: 'pret', onAccueillir: () => {} }} />);
     expect(screen.queryByRole('button', { name: /^Accueillir/ })).toBeNull();
   });
 
-  it('les agrégats du Passage s’affichent dans la file des candidats', () => {
+  it('les agrégats du Passage s’affichent dans la file des candidats, pouces de cooptation et de vérifiés en étiquettes', () => {
     render(<MembreRow m={candidat()} courant={false} onOuvrir={() => {}} maintenant={MAINTENANT} accueil={{ etat: 'pret', onAccueillir: () => {} }} />);
-    expect(screen.getByText('3 rencontres · 4 mots écrits · 3 pouces (1 de cooptation, 1 de membre vérifié)')).toBeInTheDocument();
+    expect(screen.getByText('3 rencontres · 4 mots · 3 pouces')).toBeInTheDocument();
+    expect(screen.getByText('Cooptation ×1')).toBeInTheDocument();
+    expect(screen.getByText('Vérifiés ×1')).toBeInTheDocument();
+  });
+
+  it('sans pouce de cooptation ni de vérifié, pas d’étiquette de pouce', () => {
+    render(<MembreRow m={candidat({ pouces: { cooptation: 0, verifies: 0, autres: 2 } })} courant={false} onOuvrir={() => {}} maintenant={MAINTENANT} />);
+    expect(screen.queryByText(/^Cooptation/)).toBeNull();
+    expect(screen.queryByText(/^Vérifiés/)).toBeNull();
   });
 
   it('hors de la file des candidats, pas de ligne d’agrégats', () => {
@@ -74,10 +90,9 @@ describe('MembreRow, candidat', () => {
 
 describe('resumePassage', () => {
   it.each([
-    [0, 0, { cooptation: 0, verifies: 0, autres: 0 }, 'Aucune rencontre · aucun mot écrit · aucun pouce'],
-    [1, 1, { cooptation: 0, verifies: 0, autres: 1 }, '1 rencontre · 1 mot écrit · 1 pouce'],
-    [2, 9, { cooptation: 2, verifies: 0, autres: 0 }, '2 rencontres · 9 mots écrits · 2 pouces (2 de cooptation)'],
-    [2, 9, { cooptation: 0, verifies: 2, autres: 2 }, '2 rencontres · 9 mots écrits · 2 pouces (2 de membres vérifiés)'],
+    [0, 0, { cooptation: 0, verifies: 0, autres: 0 }, 'Aucune rencontre · aucun mot · aucun pouce'],
+    [1, 1, { cooptation: 0, verifies: 0, autres: 1 }, '1 rencontre · 1 mot · 1 pouce'],
+    [2, 9, { cooptation: 2, verifies: 1, autres: 1 }, '2 rencontres · 9 mots · 3 pouces'],
   ])('%i rencontres, %i mots, %o → « %s »', (r, mots, pouces, attendu) => {
     expect(resumePassage(r, mots, pouces)).toBe(attendu);
   });

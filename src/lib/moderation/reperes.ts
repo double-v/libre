@@ -66,7 +66,8 @@ export type CodeGeste =
   | 'garder' | 'voiler' | 'lever_voile' | 'retirer_photo'
   | 'retirer_reponse'
   | 'rien' | 'inviter' | 'supprimer_doublon'
-  | 'mettre_en_retrait' | 'rendre_visible' | 'debannir' | 'supprimer';
+  | 'mettre_en_retrait' | 'rendre_visible' | 'debannir' | 'supprimer'
+  | 'accueillir';
 
 export interface Geste {
   libelle: string;
@@ -159,6 +160,14 @@ export const GESTES: Record<CodeGeste, Geste> = {
     libelle: 'Débannir',
     confirme: false,
     membreVerra: 'Il peut de nouveau se connecter et retrouve son compte tel qu’il était.',
+  },
+  // Spec 014, US3 : sans feuille de confirmation, comme valider un selfie.
+  // Le geste ouvre, il ne retire rien ; l'écriture conditionnelle le rend
+  // idempotent.
+  accueillir: {
+    libelle: 'Accueillir',
+    confirme: false,
+    membreVerra: 'Tout Libre lui est ouvert : Découvrir, Messages et les profils. S’il a activé les notifications, il reçoit « Libre s’ouvre à toi. »',
   },
   supprimer: {
     libelle: 'Supprimer le compte…',
