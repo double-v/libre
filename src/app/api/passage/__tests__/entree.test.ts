@@ -56,7 +56,7 @@ function membre(n: number, nom: string, surcharge: Ligne = {}, p: Reglages = {})
     lastSeenAt: jours(1),
     accueilAt: new Date(),
     profile,
-    avatar: { userId: id(n), config: { v: 1, mo: 1 }, phrase: `Phrase de ${nom}` },
+    avatar: { userId: id(n), config: { v: 2, mo: 1 }, phrase: `Phrase de ${nom}` },
     ...surcharge,
   };
 }
@@ -160,10 +160,10 @@ describe('GET /api/passage', () => {
   });
 
   it('ne retire pas l’avatar d’un membre qui en a déjà un', async () => {
-    const existant = { userId: ME, config: { v: 1, mo: 2 }, phrase: 'Ma phrase' };
+    const existant = { userId: ME, config: { v: 2, mo: 2 }, phrase: 'Ma phrase' };
     monter({ avatar: [existant] });
     const json = await (await GET()).json();
-    expect(json.moi.avatar).toEqual({ v: 1, mo: 2 });
+    expect(json.moi.avatar).toEqual({ v: 2, mo: 2 });
     expect(json.moi.phrase).toBe('Ma phrase');
     expect(donnees.avatar.filter((a) => a.userId === ME)).toHaveLength(1);
   });

@@ -201,7 +201,7 @@ export function membreFactice(
       lastKnownLat: profil.lat ?? 48.86,
       lastKnownLng: profil.lng ?? 2.35,
     },
-    avatar: { userId: id, config: { v: 1, mo: 1 }, phrase: null },
+    avatar: { userId: id, config: { v: 2, mo: 1 }, version: 2, phrase: null },
     ...surcharge,
   };
 }

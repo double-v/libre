@@ -1,17 +1,27 @@
 /**
- * Catalogue des avatars du Passage (spec 014, R7) — direction « Figurine ».
+ * Catalogue des avatars du Passage (spec 014, R7) — direction « Affiche ».
  *
- * Repris du prototype validé (`getlibre/014-avatars`), après sa passe
- * anti-détournement : aucune coiffe religieuse, aucun drapeau, rien de
+ * Repris du prototype adulte validé (`getlibre/014-avatars-adultes`), après sa
+ * passe anti-détournement : aucune coiffe religieuse, aucun drapeau, rien de
  * détournable (FR-014, garde `avatar-catalogue-exclusions.test.ts`). Aucune
  * option n'est rangée, nommée ni proposée par genre (FR-013) : barbe,
  * maquillage, jupe ou cheveux longs sont libres pour tout le monde.
  *
- * **Version 1, figée.** Une config enregistrée ne contient que des index : ils
- * ne prennent leur sens que par l'ordre des listes ci-dessous. On n'insère,
- * ne retire ni ne réordonne jamais rien dans une version publiée ; une
- * évolution passe par une version 2 et sa table de correspondance (FR-015).
- * Le module est partagé client/serveur : aucune dépendance au serveur.
+ * **Version 2.** Écarts voulus avec la version 1 (Figurine, jamais publiée ni
+ * enregistrée en production, donc sans table de correspondance) :
+ * - retiré : les yeux « Grands », un trait de bébé ;
+ * - renommés : « Jeunesse » devient « Jeune adulte », « Joues rosies »
+ *   devient « Fard à joues » ;
+ * - ajoutés : l'allure (`al`), parce que la gestuelle dit la personnalité
+ *   quand le visage se tait, l'objet tenu en main (`ob`) et le manteau long.
+ *
+ * Une config enregistrée ne contient que des index : ils ne prennent leur sens
+ * que par l'ordre des listes ci-dessous. On n'insère, ne retire ni ne
+ * réordonne jamais rien dans une version publiée ; une évolution passe par une
+ * version 3 et sa table de correspondance (FR-015). Le rendu Affiche ne dessine
+ * ni les yeux, ni la bouche, ni le maquillage des yeux : ces choix restent dans
+ * la config, l'atelier le dit. Le module est partagé client/serveur : aucune
+ * dépendance au serveur.
  */
 
 export type Option = { readonly id: string; readonly nom: string };
@@ -19,7 +29,7 @@ export type Option = { readonly id: string; readonly nom: string };
 const L = (paires: readonly (readonly [string, string])[]): readonly Option[] =>
   Object.freeze(paires.map(([id, nom]) => Object.freeze({ id, nom })));
 
-export const VERSION_CATALOGUE = 1;
+export const VERSION_CATALOGUE = 2;
 export const MAX_PINS = 3;
 
 /** 12 teintes réelles, de la plus foncée à la plus claire, puis 2 imaginaires. Aucune par défaut. */
@@ -34,7 +44,7 @@ function nomPeau(i: number): string {
 export const OPTIONS = Object.freeze({
   mo: L([['fine', 'Fine'], ['mediane', 'Médiane'], ['ronde', 'Ronde'], ['forte', 'Forte']]),
   ta: L([['petite', 'Petite'], ['moyenne', 'Moyenne'], ['grande', 'Grande']]),
-  ag: L([['jeunesse', 'Jeunesse'], ['mur', 'Âge mûr'], ['grand', 'Grand âge']]),
+  ag: L([['jeunesse', 'Jeune adulte'], ['mur', 'Âge mûr'], ['grand', 'Grand âge']]),
   mb: L([['pied', 'À pied'], ['canne', 'Avec une canne'], ['prothese', 'Prothèse de jambe'], ['fauteuil', 'En fauteuil']]),
   pe: L(Array.from({ length: NB_PEAU }, (_, i) => [String(i), nomPeau(i)] as const)),
   ch: L([
@@ -47,18 +57,18 @@ export const OPTIONS = Object.freeze({
     ['noir', 'Noir'], ['brun', 'Brun'], ['chatain', 'Châtain'], ['roux', 'Roux'], ['blondfonce', 'Blond foncé'], ['blond', 'Blond'],
     ['gris', 'Gris'], ['blanc', 'Blanc'], ['corail', 'Corail'], ['prune', 'Prune'], ['menthe', 'Menthe'], ['encre', 'Encre'],
   ]),
-  ye: L([['points', 'Points'], ['grands', 'Grands'], ['amande', 'Amande'], ['rieurs', 'Rieurs'], ['paisibles', 'Paisibles']]),
+  ye: L([['points', 'Points'], ['amande', 'Amande'], ['rieurs', 'Rieurs'], ['paisibles', 'Paisibles']]),
   bo: L([['sourire', 'Sourire'], ['calme', 'Calme'], ['rire', 'Rire']]),
   pi: L([
     ['aucune', 'Aucune'], ['moustache', 'Moustache fine'], ['courte', 'Barbe de quelques jours'], ['barbe', 'Barbe'],
     ['longue', 'Longue barbe'], ['bouc', 'Bouc'],
   ]),
-  mq: L([['levres', 'Rouge à lèvres'], ['paupieres', 'Fard à paupières'], ['liner', 'Trait d’eye-liner'], ['joues', 'Joues rosies']]),
+  mq: L([['levres', 'Rouge à lèvres'], ['paupieres', 'Fard à paupières'], ['liner', 'Trait d’eye-liner'], ['joues', 'Fard à joues']]),
   mc: L([['corail', 'Corail'], ['prune', 'Prune'], ['rose', 'Rose'], ['brique', 'Brique'], ['nude', 'Nude'], ['or', 'Or']]),
   pd: L([['vitiligo', 'Vitiligo'], ['rousseur', 'Taches de rousseur'], ['cicatrice', 'Cicatrice'], ['grain', 'Grain de beauté']]),
   ha: L([
     ['pull', 'Pull'], ['tshirt', 'T-shirt'], ['chemise', 'Chemise'], ['veste', 'Veste'], ['sweat', 'Sweat à capuche'],
-    ['tunique', 'Tunique'], ['robe', 'Robe'], ['salopette', 'Salopette'],
+    ['tunique', 'Tunique'], ['robe', 'Robe'], ['salopette', 'Salopette'], ['manteau', 'Manteau long'],
   ]),
   ba: L([['pantalon', 'Pantalon'], ['short', 'Short'], ['jupe', 'Jupe'], ['jupelongue', 'Jupe longue']]),
   tx: L([
@@ -75,6 +85,11 @@ export const OPTIONS = Object.freeze({
     ['coeur', 'Cœur'], ['etoile', 'Étoile'], ['fleur', 'Fleur'], ['soleil', 'Soleil'], ['feuille', 'Feuille'], ['lune', 'Lune'],
     ['note', 'Note de musique'],
   ]),
+  al: L([
+    ['libre', 'Bras le long du corps'], ['poches', 'Mains dans les poches'], ['croises', 'Bras croisés'],
+    ['hanche', 'Main sur la hanche'], ['dos', 'Mains dans le dos'],
+  ]),
+  ob: L([['aucun', 'Rien'], ['livre', 'Un livre'], ['tasse', 'Une tasse'], ['fleurs', 'Des fleurs'], ['parapluie', 'Un parapluie']]),
 } as const);
 
 export type NomListe = keyof typeof OPTIONS;
@@ -120,6 +135,8 @@ export const CHAMPS: readonly Champ[] = Object.freeze([
   { cle: 'lu', groupe: 'Lunettes', liste: 'lu', max: 1 },
   { cle: 'ac', groupe: 'Accessoires', liste: 'ac', multi: true, max: 5 },
   { cle: 'pn', groupe: 'Pin’s', liste: 'pn', multi: true, max: MAX_PINS },
+  { cle: 'al', groupe: 'Allure', liste: 'al', max: 1 },
+  { cle: 'ob', groupe: 'Dans la main', liste: 'ob', max: 1 },
 ] satisfies Champ[]);
 
 /**

@@ -6,8 +6,8 @@
  * corrélé au genre : barbe, maquillage, jupe ou cheveux longs sont tirés
  * indépendamment. Quelques fréquences reprennent le prototype pour un
  * premier avatar sobre (souvent sans couvre-chef ni lunettes, plus souvent
- * gris ou blancs au grand âge). **Jamais de pin's** : un pin's est un choix,
- * pas un hasard.
+ * gris ou blancs au grand âge, le plus souvent les mains vides). **Jamais de
+ * pin's** : un pin's est un choix, pas un hasard.
  */
 import { OPTIONS, NB_PEAU_REELLES, NB_PEAU, VERSION_CATALOGUE, type AvatarConfig, type NomListe } from './catalogue';
 
@@ -48,6 +48,8 @@ export function tirerAvatar(alea: () => number = aleaSur): AvatarConfig {
     co: sauf0('co', 0.55),
     lu: sauf0('lu', 0.6),
     ac: plusieurs('ac', 0.18),
+    al: un('al'),
+    ob: sauf0('ob', 0.6),
   };
 
   // Forme compacte : zéros et listes vides omis.
