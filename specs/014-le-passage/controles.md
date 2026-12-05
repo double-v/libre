@@ -35,3 +35,34 @@ le script `seed:square`.
 Le facteur de confiance « A réagi sur La Place » (+5) disparaît du calcul.
 Le score maximal passe de 85 à 80, et le palier le plus haut (80) reste
 atteignable.
+
+## T077 : E2E sur l'app servie
+
+Base PostgreSQL 17 jetable, jeu factice `prisma/seed-passage-014.sql`,
+`next dev` sur l'app réelle. Projet Playwright `passage`, un seul worker :
+**20 tests verts, deux passages de suite** sans remise à zéro de la base
+(candidat et sas, Q4 mot, Q5 pouce, Q6 accueil par l'équipe, Q12 mobile et
+bureau aux trois heures du ciel, mouvement réduit).
+
+Deux défauts réels trouvés en route, corrigés dans le lot :
+
+- la première entrée au Passage cassait sous deux appels simultanés
+  (création concurrente de l'avatar, P2002) : la page affichait « Le Passage
+  n'a pas pu s'ouvrir ». Test d'intégration rouge, puis vert ;
+- sous 440 px, le libellé « Mon avatar » recouvrait le dernier point des
+  quartiers (3 points peints sur 6) : il passe en texte pour lecteur d'écran
+  à cette largeur.
+
+## T078 : Q13, pas de sondage
+
+`tests/e2e/passage-reseau.spec.ts`, en temps réel : **5 minutes sans geste,
+0 appel à l'application**, donc aucun appel répété.
+
+À l'entrée, le Passage fait un seul appel qui lui est propre
+(`GET /api/passage`). Les autres viennent de la coque connectée, commune à
+toutes les pages : `/api/features`, `/api/auth/session`,
+`/api/feedback/mine/unread`, `/api/moderation/verify`, `/api/users/skin`,
+`/api/chat/unread`, `/api/users/consent`, `/api/users/profile`. Le serveur
+de dev double certains appels (double montage de React en mode strict).
+Pusher n'est pas configuré sur la base locale : l'auth de présence n'a pas
+pu être comptée, elle reste à observer sur la prévisualisation.
