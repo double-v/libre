@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { getDb } from '@/lib/db';
 import { authOptions } from '@/lib/auth';
 import { rateLimit, limits } from '@/lib/rate-limit';
+import { regle } from '@/lib/retention/regles';
 
 /**
  * RGPD art. 20 — Right to data portability
@@ -206,7 +207,7 @@ export async function GET() {
         poucesDonnes,
         poucesRecus,
         ecartsFaits,
-        note: 'Les mots du Passage ne sont pas chiffrés de bout en bout et sont effacés 30 jours après leur envoi. Seuls tes propres mots figurent ici : ceux des autres personnes leur appartiennent. Pour les pouces reçus, seul leur nombre est indiqué, jamais qui les a donnés.',
+        note: `Les mots du Passage ne sont pas chiffrés : ils sont conservés en clair, puis effacés ${regle('messagesPassage').jours} jours après leur envoi. Seuls tes propres mots figurent ici : ceux des autres personnes leur appartiennent. Pour les pouces reçus, seul leur nombre est indiqué, jamais qui les a donnés.`,
       },
       // Note: messages are E2E encrypted and cannot be exported in readable form
       messageContentDisclaimer: 'Le contenu de vos messages est chiffré (colonne "content" de la table "messages") et n\'est pas encore inclus en clair dans cet export. Ce n\'est pas une impossibilité technique : depuis la mise en place du coffre de clés, le service détient de quoi les déchiffrer. C\'est une limite de l\'export, appelée à être levée. Les identifiants de conversation figurent dans la section "social" ci-dessus.',
