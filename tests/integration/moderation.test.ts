@@ -10,7 +10,7 @@ describe('Moderation APIs (requires server)', () => {
   it('creates a report', async () => {
     // POST /api/moderation/report with { reportedId, reason: 'harassment', description: '...' }
     // Authenticated user
-    // Expect 201, body.report with status "pending"
+    // Expect 201, body { ok: true } : rien de la ligne ni des réponses de la cible
   });
 
   it('rejects invalid report reason', async () => {
