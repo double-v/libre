@@ -242,7 +242,7 @@
 - [x] T077 E2E sur l'app servie (base locale + seed factice) : `tests/e2e/passage-mot.spec.ts` (Q4), `passage-pouce.spec.ts` (Q5), `passage-admin-accueil.spec.ts` (Q6), `passage-mobile.spec.ts` (Q12 : 375×812 et 1280×800, aucun scroll horizontal de page, cibles ≥ 44 px échantillonnées sur plusieurs points, mouvement réduit)
 - [x] T078 Mesure Q13 : le test E2E compte les requêtes vers l'application pendant 5 minutes d'inactivité dans le Passage, au plus 3, sans répétition périodique
 - [x] T079 Les quatre gates locaux (vitest, intégration `BASE_DE_TEST=1`, `tsc --noEmit`, eslint) : sorties redirigées dans le scratchpad, seul le résumé est consigné
-- [ ] T080 Tests de mutation ciblés : retirer `exigerAccueil` d'une route fermée, la condition « un de chaque côté », la grille de 0,1° ou la 404 uniforme de `croiser` fait chaque fois échouer au moins un test. Consigner le résultat dans la PR
+- [x] T080 Tests de mutation ciblés : retirer `exigerAccueil` d'une route fermée, la condition « un de chaque côté », la grille de 0,1° ou la 404 uniforme de `croiser` fait chaque fois échouer au moins un test. Consigner le résultat dans la PR
 - [ ] T081 Trois revues avant la sortie du brouillon : `/code-review high`, `/revue-metier` (la PR écrit des données de membres et change l'accès) et `/security-review`. Corriger les constats `important`
 - [ ] T082 Relecture française de toute la copie livrée (UI, CGU, PR), en phrases complètes et sans jargon
 - [ ] T083 Activer le Passage côté Pusher : vérifier que les canaux de présence sont disponibles dans l'offre et que les **client events restent OFF** (action de l'opérateur dans le tableau de bord, consignée dans la PR)

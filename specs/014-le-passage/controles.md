@@ -82,3 +82,21 @@ L'échec isolé de vitest est le test de performance de l'OCR
 (`lecture-photo.test.ts`, plafond de 60 s), dépassé parce que tsc, eslint et
 un serveur de dev tournaient en même temps. Relancé seul : 4 sur 4. Le lot ne
 touche pas à l'OCR.
+
+## T080 : mutations ciblées
+
+Chaque mutation est appliquée seule, puis le code est restauré. Toutes sont
+attrapées :
+
+| Mutation | Tests qui la tuent |
+|---|---|
+| `exigerAccueil` retiré de `POST /api/likes` | garde `candidats-gardes` : 2 échecs |
+| variante : l'appel reste, son refus est ignoré | intégration `passage-sas` : 1 échec (403 candidat, aucun like écrit) |
+| « un de chaque côté » retiré du seuil du pouce (`seuilAtteint`) | 1 échec sur 78 |
+| grille de 0,1° passée à 0,01° (`MAILLES_PAR_DEGRE`) | 2 échecs sur 242 |
+| `croiser` : une des causes répond 403 au lieu de la 404 uniforme | 12 échecs sur 78 |
+
+La variante n'était pas couverte au départ : la garde statique voit l'appel,
+et les tests unitaires de la route simulent le sas. `passage-sas` vérifiait
+le comportement réel sur trois lectures seulement ; il couvre désormais une
+écriture, `POST /api/likes`, refusée sans rien écrire en base.

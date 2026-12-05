@@ -53,6 +53,10 @@ const appels = {
     (await import('@/app/api/users/[id]/route')).GET(new Request('http://localhost/api/users/x'), { params: Promise.resolve({ id: cible }) }),
 };
 
+/** Une écriture : le refus doit couper la route, pas seulement être calculé. */
+const aimer = async () =>
+  (await import('@/app/api/likes/route')).POST(new Request('http://localhost/api/likes', { method: 'POST', body: JSON.stringify({ likedId: cible }) }));
+
 describe('candidat réel', () => {
   for (const [nom, appel] of Object.entries(appels)) {
     it(`${nom} répond 403 candidat`, async () => {
@@ -61,6 +65,13 @@ describe('candidat réel', () => {
       await expect(r.json()).resolves.toEqual({ error: 'candidat' });
     });
   }
+
+  it('POST /api/likes répond 403 candidat, et aucun like n’est écrit', async () => {
+    const r = await aimer();
+    expect(r.status).toBe(403);
+    await expect(r.json()).resolves.toEqual({ error: 'candidat' });
+    expect(await getDb().like.count({ where: { likerId: candidat } })).toBe(0);
+  });
 });
 
 describe('base coupée pendant la garde', () => {
@@ -93,4 +104,12 @@ describe('le même compte, une fois accueilli', () => {
       expect(r.status).toBe(200);
     });
   }
+
+  // La suite de la route a ses propres refus (vérification, spec 012) :
+  // ici, seul compte que le sas ne réponde plus « candidat ».
+  it('POST /api/likes ne répond plus « candidat »', async () => {
+    const r = await aimer();
+    const corps = await r.json().catch(() => null);
+    expect(corps?.error).not.toBe('candidat');
+  });
 });
