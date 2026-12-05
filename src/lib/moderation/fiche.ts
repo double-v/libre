@@ -9,6 +9,7 @@ import { lireMotif } from '@/lib/verification/motifs';
 import { estUuid } from './gestes';
 import { casDuMembre, lirePassage, statutDe, type PassageFiche, type StatutMembre } from './membres';
 import { ACTIONS_CONSULTATION, LIBELLES_ACTION, MOTIFS_SIGNALEMENT } from './reperes';
+import { sociabilite, signauxDuPassage, type Sociabilite } from '@/lib/passage/sociabilite';
 
 /**
  * Fiche d'un membre (spec 012, US4, contrats/api.md) : tout ce qu'il faut
@@ -38,8 +39,8 @@ export interface FicheMembre {
     accueilAt: string | null;
   };
   cas: CasFiche[];
-  /** Spec 014, FR-032 : agrégats du Passage. L'indice de sociabilité viendra avec l'US5. */
-  passage: PassageFiche;
+  /** Spec 014, FR-032/FR-038 : agrégats du Passage, indice dérivé et signaux du pouce (types non tranchés). */
+  passage: PassageFiche & { sociabilite: Sociabilite; signaux: string[] };
   reponses: Array<{ id: string; cle: string; question: string; texte: string; choix: string[] }>;
   signaux: Array<{ type: string; libelle: string; force: string; date: string; extrait: string | null; legitimePossible: string | null }>;
   photos: Array<{ cle: string; url: string; voile: string | null }>;
@@ -229,7 +230,7 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
       accueilAt: iso(u.accueilAt),
     },
     cas,
-    passage,
+    passage: { ...passage, sociabilite: sociabilite(passage), signaux: signauxDuPassage(recents.map((s) => s.type)) },
     reponses: u.profileAnswers.map((a) => ({
       id: a.id, cle: a.questionKey, question: questionByKey(a.questionKey)?.label ?? a.questionKey, texte: a.text, choix: choiceLabels(a.questionKey, a.choices),
     })),

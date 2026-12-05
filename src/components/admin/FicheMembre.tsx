@@ -17,6 +17,7 @@ import { grouperSignalements, type GroupeSignalements } from '@/lib/moderation/g
 import { duree, ilYa, vuLe } from '@/lib/moderation/temps';
 import { SENSITIVITY_LABELS, SENSITIVITY_LEVELS, type SensitivityLevel } from '@/lib/photo-sensitivity';
 import { toast } from '@/lib/toast';
+import { LIBELLES_SOCIABILITE } from '@/lib/passage/sociabilite';
 import CaseCard from './CaseCard';
 import { Avatar, FiabiliteTag, StatutTag } from './MembreRow';
 
@@ -388,8 +389,9 @@ export default function FicheMembre({
                     <dd className="m-0 text-right font-semibold tabular-nums text-content">{n}</dd>
                   </div>
                 ))}
-                {/* Spec 014, US5 : l'indice de sociabilité (discret, régulier,
-                    chaleureux) prendra place ici, sous les pouces. */}
+                {/* Spec 014, US5 (FR-038) : indice dérivé à la lecture, jamais stocké. */}
+                <dt className="text-muted">Sociabilité</dt>
+                <dd className="m-0 text-right font-semibold text-content">{LIBELLES_SOCIABILITE[p.sociabilite]}</dd>
               </dl>
               <span className="text-xs text-muted">
                 {m.accueilAt

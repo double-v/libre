@@ -21,7 +21,7 @@ const LIE = '4a2b8c1e-1d2a-4c3b-9a8e-7f6d5c4b3a22';
 function base(o: Partial<Fiche> = {}): Fiche {
   return {
     membre: { id: ID, pseudo: 'Julien_84', email: 'julien@exemple.test', inscritAt: '2026-11-10T00:00:00Z', vuLe: '2026-11-12', verifie: false, statut: 'actif', fiabilite: 'douteux', invitation: null, retrait: null, admin: false, accueilAt: '2026-11-01T00:00:00Z' },
-    passage: { rencontres: 0, motsEcrits: 0, poucesRecus: { cooptation: 0, verifies: 0, autres: 0 }, poucesDonnes: 0 },
+    passage: { rencontres: 0, motsEcrits: 0, poucesRecus: { cooptation: 0, verifies: 0, autres: 0 }, poucesDonnes: 0, sociabilite: 'discret', signaux: [] },
     cas: [
       { type: 'report', id: 'rep-2', depuis: '2026-11-11T08:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: '', auteur: 'Odile', enAttente: 3, reponsesAuMoment: [] },
       { type: 'report', id: 'rep-1', depuis: '2026-11-11T00:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: 'Envoie-moi 200 €.', auteur: 'Signaleuse', enAttente: 3, reponsesAuMoment: [] },
@@ -221,7 +221,7 @@ describe('erreurs', () => {
 });
 
 describe('accueil d’un candidat (spec 014, US3)', () => {
-  const PASSAGE = { rencontres: 3, motsEcrits: 4, poucesRecus: { cooptation: 1, verifies: 1, autres: 2 }, poucesDonnes: 1 };
+  const PASSAGE = { rencontres: 3, motsEcrits: 4, poucesRecus: { cooptation: 1, verifies: 1, autres: 2 }, poucesDonnes: 1, sociabilite: 'chaleureux' as const, signaux: [] };
   const candidat = () => base({
     membre: { ...base().membre, accueilAt: null },
     cas: [{ type: 'candidat', id: ID, depuis: '2026-11-10T00:00:00Z' }],
@@ -265,7 +265,7 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('bloc « Passage » : rencontres, mots, pouces reçus répartis, pouces donnés', async () => {
+  it('bloc « Passage » : rencontres, mots, pouces reçus répartis, pouces donnés, sociabilité', async () => {
     fiche = candidat();
     await ouvrir();
     const bloc = screen.getByRole('heading', { name: 'Passage' }).closest('section')!;
@@ -277,6 +277,7 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
       ['Autres pouces', '2'],
       ['Parmi eux, de membres vérifiés', '1'],
       ['Pouces donnés', '1'],
+      ['Sociabilité', 'Chaleureuse'],
     ]);
     expect(within(bloc).getByText(/Candidature : seuls le Passage et son profil lui sont ouverts/)).toBeInTheDocument();
   });

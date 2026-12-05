@@ -159,7 +159,7 @@ describe('file des candidats (T042)', () => {
     expect(apres.atraiter).toBe(apres.verif + apres.report + apres.photo + apres.reponse + apres.indice + apres.candidats);
   });
 
-  it('la fiche porte un bloc Passage : rencontres, mots, pouces reçus et donnés', async () => {
+  it('la fiche porte un bloc Passage : rencontres, mots, pouces reçus et donnés, sociabilité dérivée', async () => {
     const { status, corps } = await fiche(ids['Ca-candidat-ancien']);
     expect(status).toBe(200);
     expect(corps.passage).toEqual({
@@ -167,6 +167,8 @@ describe('file des candidats (T042)', () => {
       motsEcrits: 4,
       poucesRecus: { cooptation: 1, verifies: 1, autres: 2 },
       poucesDonnes: 1,
+      sociabilite: 'chaleureux',
+      signaux: [],
     });
     expect(corps.membre.accueilAt).toBeNull();
     expect(corps.cas.map((c: { type: string }) => c.type)).toEqual(['candidat']);
