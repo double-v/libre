@@ -249,6 +249,22 @@ describe('GET /api/passage', () => {
     expect(json.moi.boiteLevee).toBe(false);
   });
 
+  it('un mot de plus de 30 jours est effacé par la rétention : ni boîte levée, ni mot en attente (revue V5)', async () => {
+    const { userA, userB, moiEstA } = paire(ME, id(2));
+    const vieux = jours(31);
+    monter({
+      passageRencontre: [{
+        id: id(710), userA, userB, dernierMessageAt: vieux, nbMessages: 1,
+        luParA: moiEstA ? null : vieux, luParB: moiEstA ? vieux : null, aEcritA: !moiEstA, aEcritB: moiEstA,
+      }],
+    });
+    const json = await (await GET()).json();
+    const tous = json.quartiers.flatMap((q: { voisins: Ligne[] }) => q.voisins) as Ligne[];
+    expect(tous.find((v) => v.pseudo === 'Voisin-Proche')).toMatchObject({ motEnAttente: false, rencontreId: id(710) });
+    expect(json.rencontresNonLues).toEqual([]);
+    expect(json.moi.boiteLevee).toBe(false);
+  });
+
   it('sans mot en attente, la boîte reste baissée', async () => {
     const json = await (await GET()).json();
     expect(json.moi.boiteLevee).toBe(false);

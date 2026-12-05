@@ -1,5 +1,6 @@
 import { getDb } from '@/lib/db';
 import { visiblePourAutrui } from '@/lib/fraude/visibilite';
+import { seuil } from '@/lib/retention/regles';
 import { seCroisent, type Croiseur } from './reciprocite';
 import { chargerLiens } from './voisins';
 
@@ -54,9 +55,18 @@ export async function trouverOuCreer(a: string, b: string): Promise<Rencontre> {
   });
 }
 
-/** `lecteur` a-t-il du non-lu sur cette rencontre ? */
-export function nonLue(r: Pick<Rencontre, 'userA' | 'dernierMessageAt' | 'luParA' | 'luParB'>, lecteur: string): boolean {
+/**
+ * `lecteur` a-t-il du non-lu sur cette rencontre ? Un dernier mot plus vieux
+ * que la rétention des mots (30 jours) a été effacé, ou va l'être : il n'y a
+ * plus rien à lire, la boîte ne se lève pas sur un fil vide.
+ */
+export function nonLue(
+  r: Pick<Rencontre, 'userA' | 'dernierMessageAt' | 'luParA' | 'luParB'>,
+  lecteur: string,
+  maintenant: Date = new Date(),
+): boolean {
   if (!r.dernierMessageAt) return false;
+  if (r.dernierMessageAt < seuil('messagesPassage', maintenant)) return false;
   const lu = r.userA === lecteur ? r.luParA : r.luParB;
   return !lu || lu < r.dernierMessageAt;
 }
