@@ -16,6 +16,8 @@ export const TYPES_CONTEXTE: ReadonlySet<string> = new Set([
   'inscriptions_groupees',
   'fuseau_incoherent',
   'profil_express',
+  // Spec 014 : deux membres qui ne se donnent des pouces qu'entre eux.
+  'pouces_anneau',
 ]);
 
 export interface SignalDate {

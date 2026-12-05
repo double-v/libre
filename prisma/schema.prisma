@@ -201,7 +201,8 @@ model ProfileSignal {
   /// photo_bannie · photo_recuperee · signalement_faux · signalement_mineur ·
   /// (spec 010) bloque_repetition · retour_banni · lexique_arnaque ·
   /// likes_rafale · verification_refusee · appareil_partage ·
-  /// inscriptions_groupees · fuseau_incoherent · profil_express
+  /// inscriptions_groupees · fuseau_incoherent · profil_express ·
+  /// (spec 014) pouce_empreinte · pouces_anneau
   type        String
   /// faible · fort
   force       String

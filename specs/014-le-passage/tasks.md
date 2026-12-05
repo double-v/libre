@@ -181,14 +181,14 @@
 **Goal** : un pouce après N messages, signal admin, anti-triche.
 **Independent Test** : quickstart Q5, et la fiche admin.
 
-- [ ] T055 [P] [US5] Test `src/lib/passage/__tests__/pouces.test.ts`. La cooptation est vraie seulement si toutes les conditions de R9 sont réunies, et chaque motif est couvert :
+- [x] T055 [P] [US5] Test `src/lib/passage/__tests__/pouces.test.ts`. La cooptation est vraie seulement si toutes les conditions de R9 sont réunies, et chaque motif est couvert :
   - `receveur_accueilli` ;
   - `donneur_non_eligible` (candidat, moins de 14 j, banni, exclu) ;
   - `quota` (3 par 7 j glissants, puis réglable) ;
   - `empreinte_partagee` (même `deviceId`, même `ipHash` de `SignupTrace`).
 
   **Rouge attendu.**
-- [ ] T056 [US5] Implémenter `src/lib/passage/pouces.ts` et ajouter les types `pouce_empreinte` (fort) et `pouces_anneau` (faible, contexte) dans `src/lib/fraude/signaux.ts` et `src/lib/fraude/fiabilite.ts` (`TYPES_CONTEXTE`). Rendre T055 vert
+- [x] T056 [US5] Implémenter `src/lib/passage/pouces.ts` et ajouter les types `pouce_empreinte` (fort) et `pouces_anneau` (faible, contexte) dans `src/lib/fraude/signaux.ts` et `src/lib/fraude/fiabilite.ts` (`TYPES_CONTEXTE`). Rendre T055 vert
 - [ ] T057 [P] [US5] Test d'intégration sur PostgreSQL réel `tests/integration/passage-pouces.test.ts` :
   - le pouce est refusé sous le seuil, et si un seul côté a écrit ;
   - deux pouces concurrents n'en enregistrent qu'un (409 pour le second) ;
