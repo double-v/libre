@@ -41,8 +41,18 @@ export const COPY_FEATURES: Record<Feature, { libelle: string; effet: string }> 
   },
 };
 
-/** Copie membre, unique et douce — jamais « désactivé par l’admin ». */
-export const COPY_EN_PAUSE = 'Cette partie de Libre est en pause pour le moment.';
+/**
+ * Copie membre, unique et douce — jamais « désactivé par l’admin ».
+ *
+ * `candidat` (spec 014, US7-2) : un candidat n'a que le Passage ; s'il est
+ * coupé, la page « en pause » lui dit que son inscription tient toujours,
+ * sans délai chiffré ni accord de genre.
+ */
+export const COPY_EN_PAUSE = Object.freeze({
+  membre: 'Cette partie de Libre est en pause pour le moment.',
+  candidat:
+    'Le Passage est en pause pour le moment. Ton inscription est bien enregistrée, et l’équipe t’accueillera bientôt. En attendant, tu peux remplir ton profil.',
+});
 
 export function estFeature(valeur: unknown): valeur is Feature {
   return typeof valeur === 'string' && (FEATURES as readonly string[]).includes(valeur);

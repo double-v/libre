@@ -1,12 +1,18 @@
 import type { Browser, BrowserContext } from '@playwright/test';
 import { encode } from 'next-auth/jwt';
+import { Pool } from 'pg';
 
 /**
  * E2E du Passage (spec 014). Ils visent une app servie sur une base jetable
  * chargée avec `prisma/seed-passage-014.sql`, jamais Neon :
  *
  *   DATABASE_URL=<base jetable> NEXTAUTH_SECRET=<s> NEXTAUTH_URL=http://localhost:3107 npx next dev -p 3107
- *   E2E_BASE_URL=http://localhost:3107 E2E_NEXTAUTH_SECRET=<s> npx playwright test --project=passage
+ *   E2E_BASE_URL=http://localhost:3107 E2E_NEXTAUTH_SECRET=<s> E2E_DATABASE_URL=<base jetable> \
+ *     npx playwright test --project=passage --workers=1
+ *
+ * `--workers=1` : un test coupe le Passage pour tout le serveur (US7-2), les
+ * autres ne doivent pas tourner pendant ce temps. Sans `E2E_DATABASE_URL`, ce
+ * test-là est sauté.
  *
  * Le jeton de session est fabriqué ici avec le secret du serveur de test, au
  * lieu de passer par `/login` : les comptes factices n'ont pas de mot de
@@ -60,3 +66,31 @@ export const POINTS_PEINTS = `(el) => {
   }
   return n;
 }`;
+
+export const BASE_JETABLE = process.env.E2E_DATABASE_URL ?? '';
+
+/**
+ * Coupe ou rallume le Passage dans la base jetable, puis attend que le cache
+ * des interrupteurs du serveur (15 s) l'ait vu. Refuse une base dont le nom
+ * ne dit pas qu'elle est jetable, comme le seed.
+ */
+export async function couperPassage(coupe: boolean, attendre: () => Promise<boolean>): Promise<void> {
+  const pool = new Pool({ connectionString: BASE_JETABLE });
+  try {
+    const { rows } = await pool.query<{ nom: string }>('SELECT current_database() AS nom');
+    if (!/(test|pixels|e2e|demo|local)/.test(rows[0].nom)) throw new Error(`base « ${rows[0].nom} » non jetable`);
+    await pool.query(
+      `INSERT INTO site_config (id, "featuresDisabled", "updatedAt") VALUES ('singleton', $1, now())
+       ON CONFLICT (id) DO UPDATE SET "featuresDisabled" = $1, "updatedAt" = now()`,
+      [coupe ? ['passage'] : []],
+    );
+  } finally {
+    await pool.end();
+  }
+  const fin = Date.now() + 30_000;
+  while (Date.now() < fin) {
+    if (await attendre()) return;
+    await new Promise((r) => setTimeout(r, 1_000));
+  }
+  throw new Error('le serveur n’a pas vu l’interrupteur en 30 s');
+}

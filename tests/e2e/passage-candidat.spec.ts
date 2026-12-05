@@ -8,7 +8,7 @@
  * d'abord. Mesures sur plusieurs points, jamais le seul centre.
  */
 import { test, expect, type Page } from '@playwright/test';
-import { BUREAU, COMPTE, contexteDe, MOBILE, POINTS_PEINTS, SECRET } from './passage-aide';
+import { BASE_JETABLE, BUREAU, COMPTE, contexteDe, couperPassage, MOBILE, POINTS_PEINTS, SECRET } from './passage-aide';
 
 test.skip(!SECRET, 'E2E_NEXTAUTH_SECRET absent : voir tests/e2e/passage-aide.ts');
 
@@ -95,4 +95,29 @@ test('un compte accueilli n’a ni l’accueil ni la barre réduite', async ({ b
   await expect(barre.getByRole('link', { name: 'Découvrir' })).toBeVisible();
   await expect(barre.getByRole('link', { name: 'Messages' })).toBeVisible();
   await c.close();
+});
+
+test.describe('Passage coupé (US7-2, T070)', () => {
+  test.skip(!BASE_JETABLE, 'E2E_DATABASE_URL absent : ce test coupe le Passage dans la base jetable');
+
+  test('le candidat lit que son inscription tient, et va vers son profil', async ({ browser }) => {
+    const c = await contexteDe(browser, COMPTE.candidate);
+    const coupe = async () => (await c.request.get('/api/passage')).status() === 403;
+    await couperPassage(true, coupe);
+    try {
+      const page = await c.newPage();
+      await page.goto('/discover');
+      await expect(page).toHaveURL(/\/en-pause\?f=passage$/);
+      await expect(page.getByText(/^Le Passage est en pause pour le moment\. Ton inscription est bien enregistrée/)).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByRole('link', { name: 'Remplir mon profil' })).toHaveAttribute('href', '/profile');
+      await expect(page.getByRole('link', { name: 'Retour à Découvrir' })).toHaveCount(0);
+      // La barre du candidat garde son profil, sans Le Passage coupé.
+      const barre = page.getByRole('navigation', { name: 'Navigation des sections' });
+      await expect(barre.getByRole('link', { name: 'Profil' })).toBeVisible();
+      await expect(barre.getByRole('link', { name: 'Le Passage' })).toHaveCount(0);
+    } finally {
+      await couperPassage(false, async () => !(await coupe()));
+      await c.close();
+    }
+  });
 });
