@@ -31,6 +31,8 @@ describe('repères par type de cas', () => {
 const TOUS: CodeGeste[] = [
   'valider', 'refuser', 'sans_suite', 'avertir', 'bannir', 'garder', 'voiler', 'lever_voile', 'retirer_photo',
   'retirer_reponse', 'rien', 'inviter', 'supprimer_doublon', 'mettre_en_retrait', 'rendre_visible', 'debannir', 'supprimer',
+  // Spec 014, US3.
+  'accueillir',
 ];
 
 describe('gestes', () => {
@@ -40,6 +42,11 @@ describe('gestes', () => {
       expect(GESTES[g].libelle.length, g).toBeGreaterThan(2);
       expect(GESTES[g].membreVerra, g).toMatch(PHRASE);
     }
+  });
+
+  it('accueillir : sans feuille, et « Le membre verra » cite la vraie notification (spec 014)', () => {
+    expect(GESTES.accueillir.confirme).toBe(false);
+    expect(GESTES.accueillir.membreVerra).toContain('« Libre s’ouvre à toi. »');
   });
 
   it.each(['bannir', 'supprimer'] as const)('%s exige un motif de la liste fermée et une confirmation (FR-022)', (g) => {

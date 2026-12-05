@@ -146,15 +146,15 @@
 **Goal** : le sas complet, du côté du membre et du côté de l'admin.
 **Independent Test** : quickstart Q1, Q2 et Q6.
 
-- [ ] T041 [P] [US3] Test d'intégration sur PostgreSQL réel `tests/integration/passage-accueil.test.ts` :
+- [x] T041 [P] [US3] Test d'intégration sur PostgreSQL réel `tests/integration/passage-accueil.test.ts` :
   - « Accueillir » pose `accueil_at` et `accueil_par`, puis journalise `ACCUEIL` ;
   - un second appel répond `deja: true` sans second journal ;
   - deux appels concurrents ne donnent qu'un seul journal ;
   - un non-admin reçoit une 404.
-- [ ] T042 [P] [US3] Test `src/lib/moderation/__tests__/candidats.test.ts` : le filtre `candidats` du hub ne liste que les comptes à `accueil_at` nul, à e-mail confirmé et non bannis, avec le volume de rencontres et de mots, les pouces répartis (cooptation, vérifiés, autres) et le niveau de fiabilité.
-- [ ] T043 [US3] Ajouter le filtre `candidats` dans `src/lib/moderation/cas.ts` (`FILTRES`, `Compteurs`) et `src/lib/moderation/membres.ts` (`filtreSql`, colonnes agrégées). Ajouter le compteur au « à traiter » de `AdminNav`. Rendre T042 vert
-- [ ] T044 [US3] Ajouter le geste `accueillir` dans `src/lib/moderation/gestes.ts` (UPDATE conditionnel), la route `src/app/api/admin/membres/[id]/accueil/route.ts`, `ACCUEIL` dans `LIBELLES_ACTION` (`src/lib/moderation/reperes.ts`) et le `PushKind` `accueil` (« Libre s'ouvre à toi. », `/discover`). Rendre T041 vert, et étendre `admin-routes-gardees`
-- [ ] T045 [US3] 🖼 Hub admin : un bouton « Accueillir » dans `src/components/admin/FicheMembre.tsx` et `MembreRow.tsx` pour un candidat, et un bloc « Passage » dans la fiche (rencontres, mots, pouces, indice de sociabilité quand US5 sera livrée)
+- [x] T042 [P] [US3] Test `src/lib/moderation/__tests__/candidats.test.ts` : le filtre `candidats` du hub ne liste que les comptes à `accueil_at` nul, à e-mail confirmé et non bannis, avec le volume de rencontres et de mots, les pouces répartis (cooptation, vérifiés, autres) et le niveau de fiabilité. Les agrégats SQL sont prouvés sur PostgreSQL dans `tests/integration/hub/candidats.cas.ts` ; le fichier unitaire garde la gravité, l'ordre d'urgence et les compteurs.
+- [x] T043 [US3] Ajouter le filtre `candidats` dans `src/lib/moderation/cas.ts` (`FILTRES`, `Compteurs`) et `src/lib/moderation/membres.ts` (`filtreSql`, colonnes agrégées). Ajouter le compteur au « à traiter » de `AdminNav`. Rendre T042 vert
+- [x] T044 [US3] Ajouter le geste `accueillir` dans `src/lib/moderation/gestes.ts` (UPDATE conditionnel), la route `src/app/api/admin/membres/[id]/accueil/route.ts`, `ACCUEIL` dans `LIBELLES_ACTION` (`src/lib/moderation/reperes.ts`) et le `PushKind` `accueil` (« Libre s'ouvre à toi. », `/discover`). Rendre T041 vert, et étendre `admin-routes-gardees`
+- [x] T045 [US3] 🖼 Hub admin : un bouton « Accueillir » dans `src/components/admin/FicheMembre.tsx` et `MembreRow.tsx` pour un candidat, et un bloc « Passage » dans la fiche (rencontres, mots, pouces, indice de sociabilité quand US5 sera livrée)
 - [ ] T046 [US3] 🖼 `src/components/passage/PassageAccueilCandidat.tsx` : la phrase d'accueil du candidat (phrases complètes, sans délai ni chiffre) et la phrase douce de `?ferme=<section>`. La barre de navigation candidat ne montre que Le Passage et Profil (`src/app/(main)/layout.tsx`, `SiteNav.tsx`)
 - [ ] T047 [US3] Ordre de l'inscription : un candidat connecté qui arrive sur `/discover` est renvoyé vers `/passage`, qui envoie vers `/bienvenue` si `mustOnboard`. Vérifier la fin de `/bienvenue` (`src/app/(main)/bienvenue/page.tsx`). Écrire le test de bout en bout `tests/e2e/passage-candidat.spec.ts`
 

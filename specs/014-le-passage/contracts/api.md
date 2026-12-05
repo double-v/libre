@@ -107,6 +107,8 @@ Ajoute `passage: boolean` : au moins une rencontre non lue.
 
 C'est le filtre du hub. Chaque ligne porte l'ancienneté, `rencontres`, `motsEcrits`, `pouces: { cooptation, verifies, autres }` et le niveau de fiabilité.
 
+Le candidat est un **cas** du hub (`candidat`, gravité info) : il compte dans « À traiter » et dans la pastille du bureau, après les signalements et les selfies. `verifies` compte les pouces de membres vérifiés, quelle que soit leur cooptation : une mise en valeur, pas une troisième part (`cooptation + autres` fait le total). Les agrégats ne sont calculés que pour ce filtre.
+
 ### `POST /api/admin/membres/[id]/accueil`
 
 - `UPDATE users SET accueil_at = now(), accueil_par = $admin WHERE id = $id AND accueil_at IS NULL`.
@@ -115,7 +117,7 @@ C'est le filtre du hub. Chaque ligne porte l'ancienneté, `rencontres`, `motsEcr
 
 ### `GET /api/admin/membres/[id]` (fiche étendue)
 
-Ajoute un bloc `passage : { rencontres, motsEcrits, poucesRecus: {cooptation, autres}, poucesDonnes, sociabilite: 'discret'|'regulier'|'chaleureux', signaux }`. L'indice est dérivé à la lecture.
+Ajoute un bloc `passage : { rencontres, motsEcrits, poucesRecus: {cooptation, verifies, autres}, poucesDonnes, sociabilite: 'discret'|'regulier'|'chaleureux', signaux }`, et `membre.accueilAt` (nul pour un candidat). L'indice est dérivé à la lecture ; `sociabilite` et `signaux` arrivent avec l'US5.
 
 ### `PUT /api/admin/passage/reglages`
 
