@@ -73,6 +73,15 @@ export function estAnneau(donneur: string, receveur: string, recus: { recusParDo
   return recusParDonneur.every((id) => id === receveur) && recusParReceveur.every((id) => id === donneur);
 }
 
+/**
+ * Le pouce devient possible (FR-035, P8) : assez de messages, et au moins un
+ * de chaque côté. Une seule définition pour la relecture (`peutDonnerPouce`)
+ * et pour l'écriture du pouce.
+ */
+export function seuilAtteint(r: { nbMessages: number; aEcritA: boolean; aEcritB: boolean }, seuil: number): boolean {
+  return r.nbMessages >= seuil && r.aEcritA && r.aEcritB;
+}
+
 /** Ce qu'il faut savoir des deux comptes pour décider, en quatre lectures sélectives. */
 export async function lireContexteCooptation(donneurId: string, receveurId: string, quota: number, maintenant = new Date()): Promise<ContexteCooptation | null> {
   const db = getDb();

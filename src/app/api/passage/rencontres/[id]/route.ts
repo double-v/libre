@@ -7,6 +7,7 @@ import { gardeFeature } from '@/lib/features-server';
 import { rateLimit, limits } from '@/lib/rate-limit';
 import { lire } from '@/lib/passage/rencontres';
 import { lireReglagesPassage } from '@/lib/passage/reglages';
+import { seuilAtteint } from '@/lib/passage/pouces';
 
 /**
  * GET /api/passage/rencontres/[id] — relire une rencontre.
@@ -43,7 +44,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
     return NextResponse.json({
       messages: messages.map((m) => ({ id: m.id, deMoi: m.auteurId === userId, texte: m.texte, createdAt: m.createdAt })),
-      peutDonnerPouce: !pouceDonne && rencontre.nbMessages >= reglages.seuilPouce && rencontre.aEcritA && rencontre.aEcritB,
+      peutDonnerPouce: !pouceDonne && seuilAtteint(rencontre, reglages.seuilPouce),
       pouceDonne,
     });
   } catch (error) {

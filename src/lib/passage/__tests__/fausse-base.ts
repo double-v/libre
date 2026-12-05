@@ -160,6 +160,8 @@ export function creerBase(donnees: Partial<Record<string, Ligne[]>> = {}) {
     passageRencontre: t('passageRencontre', () => ({ nbMessages: 0, aEcritA: false, aEcritB: false, dernierMessageAt: null, luParA: null, luParB: null })),
     passageMessage: t('passageMessage'),
     passagePouce: t('passagePouce'),
+    signupTrace: t('signupTrace'),
+    profileSignal: t('profileSignal'),
     siteConfig: t('siteConfig'),
     bannedWord: t('bannedWord'),
     $transaction: async (arg: unknown) => (typeof arg === 'function' ? (arg as (tx: unknown) => unknown)(base) : Promise.all(arg as Promise<unknown>[])),

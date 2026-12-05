@@ -182,6 +182,27 @@ describe('aucune route du Passage ne laisse fuir un champ privé', () => {
     }
   });
 
+  it('POST /api/passage/pouces : la réponse ne dit rien du pouce', async () => {
+    const { POST } = await import('@/app/api/passage/pouces/route');
+    const res = await POST(new NextRequest('http://x/api/passage/pouces', {
+      method: 'POST', body: JSON.stringify({ rencontreId: RENCONTRE }), headers: { 'Content-Type': 'application/json' },
+    }));
+    // Le seuil de la base factice (5) n'est pas atteint (3 messages) : refus, lui aussi muet.
+    expect(res.status).toBe(400);
+    expect(JSON.parse(await res.text())).toEqual({ error: 'trop_tot' });
+
+    (base.passageRencontre.lignes[0] as Ligne).nbMessages = 6;
+    const ok = await POST(new NextRequest('http://x/api/passage/pouces', {
+      method: 'POST', body: JSON.stringify({ rencontreId: RENCONTRE }), headers: { 'Content-Type': 'application/json' },
+    }));
+    expect(ok.status).toBe(201);
+    const texte = await ok.text();
+    expect(JSON.parse(texte)).toEqual({ ok: true });
+    expect(base.passagePouce.lignes).toHaveLength(1); // positif : le pouce est écrit
+    expect(fuites(texte)).toEqual([]);
+    expect(texte).not.toMatch(/cooptation|motif|quota/);
+  });
+
   it('GET /api/passage/rencontres/[id]', async () => {
     const { GET } = await import('@/app/api/passage/rencontres/[id]/route');
     const res = await GET(new NextRequest(`http://x/api/passage/rencontres/${RENCONTRE}`), { params: Promise.resolve({ id: RENCONTRE }) });

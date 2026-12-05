@@ -91,15 +91,9 @@ export async function ajouterMessage(rencontreId: string, auteurId: string, text
  */
 export async function lire(rencontreId: string, moi: string) {
   const db = getDb();
-  const r = await db.passageRencontre.findUnique({ where: { id: rencontreId }, select: SELECT_RENCONTRE });
-  if (!r || (r.userA !== moi && r.userB !== moi)) return null;
-  const autre = r.userA === moi ? r.userB : r.userA;
-  const [liens, autreVisible] = await Promise.all([
-    chargerLiens(moi),
-    db.user.findFirst({ where: { id: autre, ...visiblePourAutrui }, select: { id: true } }),
-  ]);
-  const rompu = [clePaire(moi, autre), clePaire(autre, moi)].some((k) => liens.blocages.has(k) || liens.ecarts.has(k));
-  if (rompu || !autreVisible) return null;
+  const acces = await accessible(rencontreId, moi);
+  if (!acces) return null;
+  const r = acces.rencontre;
   const recents = await db.passageMessage.findMany({
     where: { rencontreId },
     orderBy: { createdAt: 'desc' },
@@ -113,6 +107,26 @@ export async function lire(rencontreId: string, moi: string) {
     });
   }
   return { rencontre: r, messages: recents.reverse() };
+}
+
+/**
+ * La rencontre, si `moi` y a encore accès : membre, lien intact (ni blocage
+ * ni écart, dans un sens ou dans l'autre), autre membre visible. Sans effet
+ * de bord ; partagée par la lecture et le pouce, pour qu'on ne puisse pas
+ * donner un pouce sur une rencontre qu'on ne peut plus relire.
+ */
+export async function accessible(rencontreId: string, moi: string): Promise<{ rencontre: Rencontre; autre: string } | null> {
+  const db = getDb();
+  const r = await db.passageRencontre.findUnique({ where: { id: rencontreId }, select: SELECT_RENCONTRE });
+  if (!r || (r.userA !== moi && r.userB !== moi)) return null;
+  const autre = r.userA === moi ? r.userB : r.userA;
+  const [liens, autreVisible] = await Promise.all([
+    chargerLiens(moi),
+    db.user.findFirst({ where: { id: autre, ...visiblePourAutrui }, select: { id: true } }),
+  ]);
+  const rompu = [clePaire(moi, autre), clePaire(autre, moi)].some((k) => liens.blocages.has(k) || liens.ecarts.has(k));
+  if (rompu || !autreVisible) return null;
+  return { rencontre: r, autre };
 }
 
 /** Mes rencontres, avec l'autre membre et le non-lu. Sans filtre de visibilité. */

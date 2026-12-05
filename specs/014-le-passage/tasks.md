@@ -189,12 +189,12 @@
 
   **Rouge attendu.**
 - [x] T056 [US5] Implémenter `src/lib/passage/pouces.ts` et ajouter les types `pouce_empreinte` (fort) et `pouces_anneau` (faible, contexte) dans `src/lib/fraude/signaux.ts` et `src/lib/fraude/fiabilite.ts` (`TYPES_CONTEXTE`). Rendre T055 vert
-- [ ] T057 [P] [US5] Test d'intégration sur PostgreSQL réel `tests/integration/passage-pouces.test.ts` :
+- [x] T057 [P] [US5] Test d'intégration sur PostgreSQL réel `tests/integration/passage-pouces.test.ts` :
   - le pouce est refusé sous le seuil, et si un seul côté a écrit ;
   - deux pouces concurrents n'en enregistrent qu'un (409 pour le second) ;
   - la réponse est identique, que le pouce compte comme cooptation ou non ;
   - un anneau de pouces lève `pouces_anneau`.
-- [ ] T058 [US5] Route `src/app/api/passage/pouces/route.ts`. Rendre T057 vert. Ajouter la route à `features-gardes` et à `passage-never-leaks`
+- [x] T058 [US5] Route `src/app/api/passage/pouces/route.ts`. Rendre T057 vert. Ajouter la route à `features-gardes` et à `passage-never-leaks`
 - [ ] T059 [US5] Implémenter `src/lib/passage/sociabilite.ts` (indice dérivé en trois niveaux de mots, jamais stocké), branché dans `src/lib/moderation/fiche.ts`. Étendre la garde de fichiers de `city-label-never-leaks` : aucune route hors `/api/admin` n'importe `sociabilite`
 - [ ] T060 [US5] Réglages : route `src/app/api/admin/passage/reglages/route.ts` (bornes, journal `SET_PASSAGE_REGLAGES`) et composant `src/components/admin/PassageReglages.tsx` sur `/admin/features`. Écrire son test de route
 - [ ] T061 [US5] 🖼 Le geste « Cette rencontre m'a fait du bien » dans `PassageRencontre.tsx` : visible si `peutDonnerPouce`, confirmation sans chiffre. Étendre `src/__tests__/no-unread-count.test.ts` aux motifs `pouce`
