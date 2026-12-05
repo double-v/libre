@@ -90,9 +90,6 @@ export const OUVERTES_AUX_CANDIDATS: Readonly<Record<string, Ouverture>> = {
   'site-theme': { raison: 'Thème du site, public, sans donnée de membre.' },
   'stats/public': { raison: 'Statistiques publiques agrégées, déjà servies sans session.' },
   version: { raison: 'Numéro de version de l’application, public.' },
-  'square/theme': { raison: 'Thème du jour de La Place, public et sans session ; route retirée avec La Place (T071).' },
-  'square/presage': { raison: 'Présage de La Place, sans session ni donnée de membre ; route retirée avec La Place (T071).' },
-  'square/reset': { raison: 'Remise à zéro de La Place déclenchée par le trafic, sans session ; route retirée avec La Place (T071).' },
 };
 
 /** L'ouverture qui couvre ce chemin, ou `null` si la route doit appeler `exigerAccueil`. */

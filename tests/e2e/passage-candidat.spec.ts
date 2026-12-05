@@ -14,6 +14,17 @@ test.skip(!SECRET, 'E2E_NEXTAUTH_SECRET absent : voir tests/e2e/passage-aide.ts'
 
 const ACCUEIL = 'Bienvenue au Passage.';
 
+/** Vide si la page ne déborde pas ; sinon, le premier élément qui dépasse à droite. */
+const DEBORDE = () => {
+  const largeur = document.documentElement.clientWidth;
+  if (document.documentElement.scrollWidth <= largeur) return '';
+  for (const el of Array.from(document.body.querySelectorAll('*'))) {
+    const r = el.getBoundingClientRect();
+    if (r.right > largeur + 1) return `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 80)} (${Math.round(r.right)} px)`;
+  }
+  return `scrollWidth ${document.documentElement.scrollWidth} px`;
+};
+
 async function accueil(page: Page) {
   const bloc = page.getByRole('region', { name: ACCUEIL });
   await expect(bloc).toBeVisible({ timeout: 60_000 });
@@ -33,8 +44,12 @@ for (const [nom, viewport] of [['mobile', MOBILE], ['bureau', BUREAU]] as const)
       expect(await bloc.evaluate(eval(POINTS_PEINTS))).toBe(6);
       // Aucun chiffre dans l'accueil : ni délai, ni rang, ni pouces.
       expect(await bloc.innerText()).not.toMatch(/\d/);
-      // Pas de défilement horizontal de la page.
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      // Pas de défilement horizontal de la page. Attente bornée : en `next dev`,
+      // la première visite après une recompilation peint avant que le CSS
+      // n'arrive ; un débordement qui dure, lui, échoue en nommant l'élément.
+      await expect
+        .poll(() => page.evaluate(DEBORDE), { timeout: 5_000 })
+        .toBe('');
       await c.close();
     });
 
@@ -97,12 +112,36 @@ test('un compte accueilli n’a ni l’accueil ni la barre réduite', async ({ b
   await c.close();
 });
 
+test('les anciens liens de La Place mènent au Passage, et l’onglet s’appelle Le Passage (Q11)', async ({ browser }) => {
+  const c = await contexteDe(browser, COMPTE.accueillie);
+  const page = await c.newPage();
+  await page.goto('/square');
+  await expect(page).toHaveURL(/\/passage$/);
+  const barre = page.getByRole('navigation', { name: 'Navigation des sections' });
+  await expect(barre.getByRole('link', { name: 'Le Passage' })).toHaveAttribute('aria-current', 'page', { timeout: 60_000 });
+  await expect(page.getByText('La Place')).toHaveCount(0);
+  await c.close();
+});
+
 test.describe('Passage coupé (US7-2, T070)', () => {
   test.skip(!BASE_JETABLE, 'E2E_DATABASE_URL absent : ce test coupe le Passage dans la base jetable');
 
   test('le candidat lit que son inscription tient, et va vers son profil', async ({ browser }) => {
+    // Deux caches de 15 s à traverser, à la coupure puis au rallumage.
+    test.setTimeout(120_000);
     const c = await contexteDe(browser, COMPTE.candidate);
-    const coupe = async () => (await c.request.get('/api/passage')).status() === 403;
+    // Les routes API et le proxy ont chacun leur cache des interrupteurs : on
+    // attend que les deux aient vu le changement.
+    const coupe = async () => {
+      const api = (await c.request.get('/api/passage')).status() === 403;
+      const page = await c.request.get('/passage', { maxRedirects: 0 });
+      return api && (page.headers()['location'] ?? '').includes('/en-pause');
+    };
+    const ouvert = async () => {
+      const api = (await c.request.get('/api/passage')).status() === 200;
+      const page = await c.request.get('/passage', { maxRedirects: 0 });
+      return api && page.status() === 200;
+    };
     await couperPassage(true, coupe);
     try {
       const page = await c.newPage();
@@ -116,7 +155,7 @@ test.describe('Passage coupé (US7-2, T070)', () => {
       await expect(barre.getByRole('link', { name: 'Profil' })).toBeVisible();
       await expect(barre.getByRole('link', { name: 'Le Passage' })).toHaveCount(0);
     } finally {
-      await couperPassage(false, async () => !(await coupe()));
+      await couperPassage(false, ouvert);
       await c.close();
     }
   });

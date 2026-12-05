@@ -1,4 +1,20 @@
+import { z } from 'zod';
 import { getDb } from '@/lib/db';
+
+/** Ajout d'un mot banni depuis `/admin/mots-bannis` (venu de l'ancienne admin de La Place). */
+export const bannedWordCreateSchema = z.object({
+  word: z.string().min(1).max(100),
+  severity: z.enum(['block', 'censor']).default('block'),
+});
+
+/** Import en lot : jusqu'à 500 mots, en remplaçant la liste ou en complétant. */
+export const bannedWordBulkSchema = z.object({
+  words: z.array(z.object({
+    word: z.string().min(1).max(100),
+    severity: z.enum(['block', 'censor']).default('block'),
+  })).min(1).max(500),
+  clearExisting: z.boolean().default(false),
+});
 
 interface BannedWordEntry {
   word: string;

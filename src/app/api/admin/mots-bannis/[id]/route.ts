@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin, isAdminSession } from '@/lib/admin';
 import { getDb } from '@/lib/db';
-import { invalidateBannedWordsCache } from '@/lib/square/moderation';
+import { invalidateBannedWordsCache } from '@/lib/moderation/mots-bannis';
 
 export async function DELETE(
   _request: NextRequest,

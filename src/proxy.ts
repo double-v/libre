@@ -74,7 +74,7 @@ const USER_CHECK_TTL_MS = 30_000;
 // Borne mémoire : ce cache tourne dans un middleware sur CHAQUE navigation. On
 // plafonne le nombre d'entrées (éviction FIFO de la plus ancienne) pour qu'une
 // instance chaude vue par beaucoup d'utilisateurs distincts ne fuie pas la
-// mémoire. Même motif que le cache LRU de src/lib/giphy.ts.
+// mémoire, avec éviction de la plus ancienne entrée.
 const USER_CHECK_MAX_ENTRIES = 10_000;
 
 type UserCheck = { id: string; isBanned: boolean; role: string; lastSeenAt?: Date | null; accueilAt?: Date | null } | null;

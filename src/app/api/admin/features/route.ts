@@ -55,9 +55,9 @@ export async function PUT(request: NextRequest) {
       },
     });
     invaliderFeatures();
-    // La FAQ montre ou masque la section Cercle selon `checkin` (#483), la page
-    // de la confiance la ligne La Place selon `passage` (#509, spec 014) : on les régénère
-    // tout de suite plutôt qu'attendre leur minute d'ISR.
+    // La FAQ montre ou masque la section Cercle selon `checkin` (#483), et la
+    // page de la confiance peut faire suivre un facteur à un interrupteur
+    // (#509) : on les régénère tout de suite plutôt qu'attendre leur minute d'ISR.
     try {
       revalidatePath('/faq');
       revalidatePath('/trust/how-it-works');

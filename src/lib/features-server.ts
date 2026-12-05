@@ -6,7 +6,7 @@ const SINGLETON_ID = 'singleton';
 
 /**
  * Lecture serveur des interrupteurs (#418), avec un cache court : chaque route
- * de La Place ou des croisements passe ici, et un `findUnique` par requête
+ * du Passage ou des croisements passe ici, et un `findUnique` par requête
  * serait la seule charge nouvelle de la fonctionnalité. 15 s de retard sur un
  * geste admin est acceptable pour un coupe-feu — et `invaliderFeatures()`
  * remet le compteur à zéro dans le même processus après une écriture.

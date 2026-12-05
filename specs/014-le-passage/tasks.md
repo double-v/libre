@@ -228,9 +228,9 @@
 
 - [x] T069 [US7] Navigation : dans `src/components/ui/AppSections.tsx`, La Place devient Le Passage (`/passage`, `feature:'passage'`, icône existante, `NotificationDot` si `hasUnreadPassage`). Mettre à jour les tests `src/app/(main)/__tests__/layout.test.tsx` et `src/components/ui/__tests__`
 - [x] T070 [US7] Passage coupé : la phrase d'attente du candidat (US7-2) est dans `COPY_EN_PAUSE` et la page `/en-pause` traite `f=passage`. Ajouter le cas au test `tests/e2e/passage-candidat.spec.ts`
-- [ ] T071 [US7] Retirer La Place côté membre : `src/app/(main)/square/**`, `src/app/api/square/**` (stream SSE compris), les composants `src/components/Square*.tsx`, et `src/lib/square/{store,reset,reset-clock,themes,themes-server}.ts` avec leurs tests. Retirer aussi `squareReaction` de `src/lib/trust/compute-level.ts`. Corriger les références restantes : `circle/contacts`, `trust/how-it-works`, `register`, `useUnread`
-- [ ] T072 [US7] Retirer La Place côté admin : `src/app/(admin)/admin/square/**`, `api/admin/square/{reports,themes,system-message}`, `AdminSquareThemes`, `AdminSquareReports`. **Déplacer** les mots bannis vers `/admin/outils` sous « Mots bannis » (`api/admin/mots-bannis/**`, `AdminMotsBannis`). Mettre à jour le lien dans `src/app/(admin)/admin/outils/page.tsx`
-- [ ] T073 [US7] Contrôle : `grep -rn "square\|La Place" src` ne renvoie plus que la colonne `squareBannedUntil`, les migrations historiques et les commentaires justifiés. Le résultat est consigné dans le corps de la PR
+- [x] T071 [US7] Retirer La Place côté membre : `src/app/(main)/square/**`, `src/app/api/square/**` (stream SSE compris), les composants `src/components/Square*.tsx`, et `src/lib/square/{store,reset,reset-clock,themes,themes-server}.ts` avec leurs tests. Retirer aussi `squareReaction` de `src/lib/trust/compute-level.ts`. Corriger les références restantes : `circle/contacts`, `trust/how-it-works`, `register`, `useUnread`
+- [x] T072 [US7] Retirer La Place côté admin : `src/app/(admin)/admin/square/**`, `api/admin/square/{reports,themes,system-message}`, `AdminSquareThemes`, `AdminSquareReports`. **Déplacer** les mots bannis vers `/admin/outils` sous « Mots bannis » (`api/admin/mots-bannis/**`, `AdminMotsBannis`). Mettre à jour le lien dans `src/app/(admin)/admin/outils/page.tsx`
+- [x] T073 [US7] Contrôle : `grep -rn "square\|La Place" src` ne renvoie plus que la colonne `squareBannedUntil`, les migrations historiques et les commentaires justifiés. Le résultat est consigné dans le corps de la PR
 
 ---
 

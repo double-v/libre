@@ -9,7 +9,7 @@ interface BannedWord {
   createdAt: string;
 }
 
-export default function AdminSquareBannedWords() {
+export default function AdminMotsBannis() {
   const [words, setWords] = useState<BannedWord[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -33,7 +33,7 @@ export default function AdminSquareBannedWords() {
         perPage: String(perPage),
       });
       if (search) params.set('search', search);
-      const res = await fetch(`/api/admin/square/banned-words?${params}`);
+      const res = await fetch(`/api/admin/mots-bannis?${params}`);
       if (!res.ok) throw new Error();
       const data = await res.json();
       setWords(data.words);
@@ -56,7 +56,7 @@ export default function AdminSquareBannedWords() {
     setError('');
     setSuccess('');
     try {
-      const res = await fetch('/api/admin/square/banned-words', {
+      const res = await fetch('/api/admin/mots-bannis', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ word: newWord.trim(), severity: newSeverity }),
@@ -82,7 +82,7 @@ export default function AdminSquareBannedWords() {
     setError('');
     setSuccess('');
     try {
-      const res = await fetch(`/api/admin/square/banned-words/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/admin/mots-bannis/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error();
       setSuccess('Mot supprimé.');
       fetchWords();

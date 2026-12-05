@@ -69,12 +69,7 @@ describe('<TrustHowItWorksPage />', () => {
     expect(screen.getByText('Déclarer ton Cercle')).toBeInTheDocument();
   });
 
-  it('montre La Place (+5) seulement quand elle est ouverte', async () => {
-    const ouverte = await vue();
-    expect(ouverte.container.textContent).toMatch(/La Place/);
-    ouverte.unmount();
-
-    features = { ...features, passage: false };
+  it('ne parle plus de La Place, retirée par la spec 014', async () => {
     const { container } = await vue();
     expect(container.textContent).not.toMatch(/La Place/);
   });

@@ -40,9 +40,9 @@ export function compteEstBanni(compte: { isBanned: boolean }): boolean {
 
 /**
  * La règle elle-même, sur un compte déjà relu en base : rôle ADMIN (casse
- * ignorée) et compte non banni. Partagée par la garde ci-dessus, le proxy et
- * le badge de La Place (#552), pour qu'aucun accès ni aucune publication ne
- * repose sur le rôle du jeton. (Le lien « Admin » de `SiteNav` lit encore le
+ * ignorée) et compte non banni. Partagée par la garde ci-dessus et le proxy
+ * (#552), pour qu'aucun accès ni aucune publication ne repose sur le rôle du
+ * jeton. (Le lien « Admin » de `SiteNav` lit encore le
  * jeton : c'est un affichage, la cible répond 404 à un non-admin.)
  *
  * Un compte banni perd l'administration avec le reste : le proxy le renvoie

@@ -24,9 +24,4 @@ describe('mots bannis (déplacés hors de La Place, spec 014 T028)', () => {
   it('censure un mot censuré et laisse passer le reste', async () => {
     await expect(checkContent('zut alors')).resolves.toEqual({ allowed: true, censored: '*** alors' });
   });
-
-  it('l’ancien chemin de La Place ré-exporte la même fonction', async () => {
-    const ancien = await import('@/lib/square/moderation');
-    expect(ancien.checkContent).toBe(checkContent);
-  });
 });

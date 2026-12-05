@@ -12,7 +12,7 @@ const GROUPES: Array<{ titre: string; liens: Array<{ href: string; libelle: stri
     titre: 'Modération',
     liens: [
       { href: '/admin/logs', libelle: 'Historique des actions' },
-      { href: '/admin/square', libelle: 'La Place' },
+      { href: '/admin/mots-bannis', libelle: 'Mots bannis' },
       { href: '/admin/circle/alerts', libelle: 'Alertes Cercle' },
     ],
   },

@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin, isAdminSession } from '@/lib/admin';
 import { getDb } from '@/lib/db';
-import { bannedWordCreateSchema } from '@/lib/square/validators';
-import { invalidateBannedWordsCache } from '@/lib/square/moderation';
+import { bannedWordCreateSchema, invalidateBannedWordsCache } from '@/lib/moderation/mots-bannis';
 
 export async function GET(request: NextRequest) {
   const adminResult = await requireAdmin();

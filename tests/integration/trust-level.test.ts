@@ -24,7 +24,7 @@ describe('GET /api/trust/level', () => {
 
   it('200 — User newcomer : score 0, band newcomer, factors mostly not achieved', () => {
     // Mock : user avec createdAt = aujourd'hui, emailVerified = null, isBanned = false,
-    //        pas de TrustContact, pas de match, pas de réaction La Place
+    //        pas de TrustContact, pas de match
     // Réponse attendue :
     //   { band: 'newcomer', score: 0, factors: [
     //     { label: 'Ancienneté ≥ 30 jours', delta: 10, achieved: false },
@@ -46,8 +46,8 @@ describe('GET /api/trust/level', () => {
   });
 
   it('200 — User anchor : cumul max', () => {
-    // Mock : email + selfie + 365j + cercle + 3 matchs + La Place
-    //        score = 10 + 20 + 30 + 10 + 10 + 5 = 85 → band 'anchor'
+    // Mock : email + selfie + 365j + cercle + 3 matchs
+    //        score = 10 + 20 + 30 + 10 + 10 = 80 → band 'anchor'
     expect(true).toBe(true);
   });
 

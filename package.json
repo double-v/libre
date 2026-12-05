@@ -8,7 +8,6 @@
     "build": "prisma migrate deploy && prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "seed:square": "tsx prisma/seed-square-themes.ts",
     "test:db": "bash scripts/base-de-test.sh"
   },
   "dependencies": {

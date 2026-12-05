@@ -210,7 +210,8 @@ Règles d'exposition :
 - **`SiteShell`** : conteneur central unique, largeur `content` (~1080px),
   `app` (512px) ou `reading` (720px).
 - **Bottom tab bar** : nav principale mobile de l'app connectée (Découvrir,
-  Messages, La Place, Profil), indépendante de `SiteNav`.
+  Messages, Le Passage, Profil), indépendante de `SiteNav`. Un candidat
+  (spec 014) n'y voit que Le Passage et Profil.
 - **`data-lobby`** : marqueur home-only pour l'ambiance always-dark. La garde
   `lobby-confinement.test.ts` (#282) échoue si elle fuit hors de la home.
 
@@ -354,7 +355,7 @@ pas contre le confort du développement.
 ## Interrupteurs de fonctionnalités (#418)
 
 - `SiteConfig.featuresDisabled` (liste de ce qui est **coupé** : `checkin`,
-  `crossings`, `square`) ; vide = tout activé. Pas de `@map` sur `SiteConfig`.
+  `crossings`, `passage`) ; vide = tout activé. Pas de `@map` sur `SiteConfig`.
 - Admin : `/admin/features` (`FeatureSwitches`) → `PUT /api/admin/features`,
   journalisé `SET_FEATURES`. App : `GET /api/features` + hook `useFeatures`
   (optimiste « tout activé », réponse normalisée : seul un `false` coupe).
@@ -362,5 +363,6 @@ pas contre le confort du développement.
   `const refus = await gardeFeature('…'); if (refus) return refus;`
   (`src/lib/features-server.ts`, cache 15 s). Garde :
   `src/__tests__/features-gardes.test.ts` — y ajouter toute nouvelle route.
-- Pages : le proxy renvoie `/square` et `/crossings` vers `/en-pause` ; la
-  copie membre est unique (`COPY_EN_PAUSE`), jamais « désactivé par l'admin ».
+- Pages : le proxy renvoie `/passage` et `/crossings` vers `/en-pause` ; la
+  copie membre est unique (`COPY_EN_PAUSE`, plus une phrase pour le candidat
+  quand le Passage est coupé), jamais « désactivé par l'admin ».
