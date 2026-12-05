@@ -164,6 +164,7 @@ export function creerBase(donnees: Partial<Record<string, Ligne[]>> = {}) {
     profileSignal: t('profileSignal'),
     siteConfig: t('siteConfig'),
     bannedWord: t('bannedWord'),
+    report: t('report'),
     $transaction: async (arg: unknown) => (typeof arg === 'function' ? (arg as (tx: unknown) => unknown)(base) : Promise.all(arg as Promise<unknown>[])),
   };
   return base;
