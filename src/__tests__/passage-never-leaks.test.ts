@@ -106,6 +106,7 @@ function monter() {
     passagePouce: [],
     siteConfig: [{ id: 'singleton', passageSeuilPouce: 5, passageQuotaCooptation: 3 }],
     bannedWord: [],
+    report: [],
   });
   invaliderReglagesPassage();
 }
@@ -201,6 +202,19 @@ describe('aucune route du Passage ne laisse fuir un champ privé', () => {
     expect(base.passagePouce.lignes).toHaveLength(1); // positif : le pouce est écrit
     expect(fuites(texte)).toEqual([]);
     expect(texte).not.toMatch(/cooptation|motif|quota/);
+  });
+
+  it('POST /api/passage/signalements : la réponse ne nomme pas la personne signalée', async () => {
+    const { POST } = await import('@/app/api/passage/signalements/route');
+    const res = await POST(new NextRequest('http://x/api/passage/signalements', {
+      method: 'POST', body: JSON.stringify({ rencontreId: RENCONTRE, motif: 'spam' }), headers: { 'Content-Type': 'application/json' },
+    }));
+    expect(res.status).toBe(201);
+    const texte = await res.text();
+    expect(JSON.parse(texte)).toEqual({ ok: true });
+    expect(base.report.lignes).toHaveLength(1); // positif : le signalement est écrit
+    expect(fuites(texte)).toEqual([]);
+    expect(texte).not.toContain(AUTRE);
   });
 
   it('GET /api/passage/rencontres/[id]', async () => {

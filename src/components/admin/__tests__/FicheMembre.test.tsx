@@ -23,9 +23,9 @@ function base(o: Partial<Fiche> = {}): Fiche {
     membre: { id: ID, pseudo: 'Julien_84', email: 'julien@exemple.test', inscritAt: '2026-11-10T00:00:00Z', vuLe: '2026-11-12', verifie: false, statut: 'actif', fiabilite: 'douteux', invitation: null, retrait: null, admin: false, accueilAt: '2026-11-01T00:00:00Z' },
     passage: { rencontres: 0, motsEcrits: 0, poucesRecus: { cooptation: 0, verifies: 0, autres: 0 }, poucesDonnes: 0, sociabilite: 'discret', signaux: [] },
     cas: [
-      { type: 'report', id: 'rep-2', depuis: '2026-11-11T08:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: '', auteur: 'Odile', enAttente: 3, reponsesAuMoment: [] },
-      { type: 'report', id: 'rep-1', depuis: '2026-11-11T00:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: 'Envoie-moi 200 €.', auteur: 'Signaleuse', enAttente: 3, reponsesAuMoment: [] },
-      { type: 'report', id: 'rep-3', depuis: '2026-11-11T09:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: '', auteur: 'Thomas', enAttente: 3, reponsesAuMoment: [] },
+      { type: 'report', id: 'rep-2', depuis: '2026-11-11T08:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: '', auteur: 'Odile', enAttente: 3, reponsesAuMoment: [], echangesPassage: [] },
+      { type: 'report', id: 'rep-1', depuis: '2026-11-11T00:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: 'Envoie-moi 200 €.', auteur: 'Signaleuse', enAttente: 3, reponsesAuMoment: [], echangesPassage: [] },
+      { type: 'report', id: 'rep-3', depuis: '2026-11-11T09:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: '', auteur: 'Thomas', enAttente: 3, reponsesAuMoment: [], echangesPassage: [] },
     ],
     reponses: [],
     signaux: [{ type: 'lexique_arnaque', libelle: 'Vocabulaire d’arnaque (paiement, rencontre tarifée)', force: 'fort', date: '2026-11-11T00:00:00Z', extrait: null, legitimePossible: null }],
@@ -121,7 +121,7 @@ describe('bannir (FR-021, FR-022)', () => {
 describe('signalements regroupés par motif (#568)', () => {
   it('« Sans suite » classe le groupe en un envoi, sans toucher l’autre motif', async () => {
     const user = userEvent.setup();
-    fiche = base({ cas: [...base().cas, { type: 'report', id: 'rep-h', depuis: '2026-11-10T00:00:00Z', motif: 'harassment', motifLibelle: 'Harcèlement ou intimidation', description: 'Insulte.', auteur: 'Maëlle', enAttente: 4, reponsesAuMoment: [] }] });
+    fiche = base({ cas: [...base().cas, { type: 'report', id: 'rep-h', depuis: '2026-11-10T00:00:00Z', motif: 'harassment', motifLibelle: 'Harcèlement ou intimidation', description: 'Insulte.', auteur: 'Maëlle', enAttente: 4, reponsesAuMoment: [], echangesPassage: [] }] });
     await ouvrir();
     const cartes = screen.getAllByRole('article');
     expect(cartes).toHaveLength(2);
@@ -145,6 +145,30 @@ describe('signalements regroupés par motif (#568)', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(ecritures).toEqual([]);
+  });
+});
+
+describe('signalement depuis le Passage (spec 014, US6)', () => {
+  it('les échanges copiés se lisent dans l’ordre, chacun sous le nom de qui l’a écrit', async () => {
+    fiche = base({
+      cas: [{
+        type: 'report', id: 'rep-p', depuis: '2026-11-11T00:00:00Z', motif: 'harassment', motifLibelle: 'Harcèlement ou intimidation', description: '', auteur: 'Maëlle', enAttente: 1, reponsesAuMoment: [],
+        echangesPassage: [
+          { deQuiSignale: true, texte: 'Bonjour, belle journée.', at: '2026-11-01T00:01:00.000Z' },
+          { deQuiSignale: false, texte: 'Donne-moi ton adresse.', at: '2026-11-01T00:02:00.000Z' },
+        ],
+      }],
+    });
+    await ouvrir();
+    const carte = screen.getByRole('article');
+    expect(within(carte).getByText('Les échanges au Passage, copiés au moment du signalement')).toBeInTheDocument();
+    const lignes = within(carte).getAllByTestId('echange-passage').map((l) => l.textContent);
+    expect(lignes).toEqual(['MaëlleBonjour, belle journée.', 'Julien_84Donne-moi ton adresse.']);
+  });
+
+  it('un signalement hors Passage n’a pas de bloc d’échanges', async () => {
+    await ouvrir();
+    expect(screen.queryByText(/échanges au Passage/)).toBeNull();
   });
 });
 

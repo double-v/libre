@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { reportSchema } from '@/lib/validators';
 import { sendPushToAdmins, buildPayload } from '@/lib/push/server';
 import { rateLimit, limits } from '@/lib/rate-limit';
-import { enregistrerSignal } from '@/lib/fraude/signaux';
+import { signauxDuSignalement } from '@/lib/moderation/signaler';
 
 export async function POST(request: Request) {
   try {
@@ -55,17 +55,8 @@ export async function POST(request: Request) {
       },
     });
 
-    // « Faux profil » alimente la file « Profils à vérifier » (spec 006) : un
-    // signal par signalement, jamais bloquant pour la personne qui signale.
-    if (reason === 'fake') {
-      await enregistrerSignal({ userId: reportedId, type: 'signalement_faux', force: 'fort', cle: report.id });
-    }
-    // « Semble mineur » (#437) : en tête de la même file. Pas de retrait
-    // automatique — il serait détournable pour masquer un adulte ; l'admin
-    // décide, et « Demander une vérification » met le compte en retrait.
-    if (reason === 'minor') {
-      await enregistrerSignal({ userId: reportedId, type: 'signalement_mineur', force: 'fort', cle: report.id });
-    }
+    // Faux profil, semble mineur : signaux de fiabilité (spec 006, #437).
+    await signauxDuSignalement(reason, reportedId, report.id);
 
     // #393 : prévenir les admins hors de l'app, après la réponse. Charge utile
     // sans motif ni identité (SC-006) — « quelque chose attend », c'est tout.

@@ -207,8 +207,8 @@
 **Goal** : signaler, ne plus croiser, conserver une preuve, purger.
 **Independent Test** : quickstart Q8 et Q9, plus la purge.
 
-- [ ] T062 [P] [US6] Test de route `src/app/api/passage/__tests__/signalements.test.ts` : le `Report` est créé sur l'autre membre avec `passageSnapshot` (20 derniers messages, `deMoi`, sans identifiant) ; un non-membre de la rencontre reçoit une 404 ; le limiteur `report` s'applique ; le push `admin-report` part.
-- [ ] T063 [US6] Route `src/app/api/passage/signalements/route.ts`. Afficher `passageSnapshot` dans la fiche du signalement (`src/lib/moderation/fiche.ts` et le composant de la fiche). Rendre T062 vert
+- [x] T062 [P] [US6] Test de route `src/app/api/passage/__tests__/signalements.test.ts` : le `Report` est créé sur l'autre membre avec `passageSnapshot` (20 derniers messages, `deMoi`, sans identifiant) ; un non-membre de la rencontre reçoit une 404 ; le limiteur `report` s'applique ; le push `admin-report` part.
+- [x] T063 [US6] Route `src/app/api/passage/signalements/route.ts`. Afficher `passageSnapshot` dans la fiche du signalement (`src/lib/moderation/fiche.ts` et le composant de la fiche). Rendre T062 vert. Fait : la cible n'est jamais lue dans le corps (`.strict()`), seule l'appartenance est exigée (on signale souvent après avoir bloqué ou écarté), signaux `fake`/`minor` partagés avec la file existante (`src/lib/moderation/signaler.ts`). Fiche : `lireEchangesPassage` (lecture défensive du `Json`), bloc repliable sous le nom de qui a écrit. Pixels du bloc à voir avec la passe UI
 - [ ] T064 [P] [US6] Test de route `src/app/api/passage/__tests__/ecarts.test.ts` : l'écart est idempotent, réciproque à la lecture (entrée, `croiser`, messages) et n'informe jamais la cible.
 - [ ] T065 [US6] Route `src/app/api/passage/ecarts/route.ts`. Rendre T064 vert
 - [ ] T066 [P] [US6] Test d'intégration sur PostgreSQL réel `tests/integration/passage-retention.test.ts` : un message de 31 jours est purgé et un de 29 jours conservé ; une rencontre sans message depuis 366 jours est purgée avec ses pouces ; un `Report.passageSnapshot` survit ; la suppression d'un compte cascade (avatar, messages, pouces, écarts).

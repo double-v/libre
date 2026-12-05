@@ -68,7 +68,7 @@ describe('contenu de membre rendu comme du texte', () => {
       membre: { id: '3f2b8c1e-1d2a-4c3b-9a8e-7f6d5c4b3a21', pseudo: PIEGE, email: 'x@exemple.test', inscritAt: '2026-11-10T00:00:00Z', vuLe: null, verifie: false, statut: 'actif', fiabilite: 'douteux', invitation: null, retrait: null, admin: false, accueilAt: null },
       passage: { rencontres: 0, motsEcrits: 0, poucesRecus: { cooptation: 0, verifies: 0, autres: 0 }, poucesDonnes: 0, sociabilite: 'discret', signaux: [] },
       cas: [
-        { type: 'report', id: 'r', depuis: '2026-11-11T00:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: SCRIPT, auteur: PIEGE, enAttente: 1, reponsesAuMoment: [] },
+        { type: 'report', id: 'r', depuis: '2026-11-11T00:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: SCRIPT, auteur: PIEGE, enAttente: 1, reponsesAuMoment: [], echangesPassage: [{ deQuiSignale: false, texte: SCRIPT, at: '2026-11-11T00:00:00Z' }] },
         { type: 'photo', id: 'p', depuis: '2026-11-11T00:00:00Z', cle: 'k', url: '/api/photos/k', texteLu: PIEGE },
       ],
       reponses: [{ id: 'a', cle: 'rire', question: 'Ce qui me fait rire', texte: SCRIPT, choix: [] }],
@@ -79,7 +79,7 @@ describe('contenu de membre rendu comme du texte', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(fiche), { status: 200 })));
     const { container } = render(<FicheMembre id={fiche.membre.id} onRetour={() => {}} onChange={() => {}} onOuvrir={() => {}} />);
     expect(await screen.findByRole('heading', { level: 1, name: PIEGE })).toBeInTheDocument();
-    expect(screen.getAllByText(SCRIPT).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText(SCRIPT).length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector('script')).toBeNull();
     expect([...container.querySelectorAll('img')].every((i) => i.getAttribute('src') !== 'x')).toBe(true);
     expect((window as unknown as { __xss?: number }).__xss).toBeUndefined();

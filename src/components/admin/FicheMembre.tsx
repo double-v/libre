@@ -220,6 +220,16 @@ export default function FicheMembre({
                   </ul>
                 </details>
               )}
+              {c.echangesPassage.length > 0 && (
+                <details className="group text-sm">
+                  <Resume className="text-xs uppercase tracking-[0.06em] text-muted">Les échanges au Passage, copiés au moment du signalement</Resume>
+                  <ol className="grid gap-2">
+                    {c.echangesPassage.map((e, i) => (
+                      <li key={i} data-testid="echange-passage" className="grid gap-1"><span className="text-xs text-muted">{e.deQuiSignale ? c.auteur : pseudo}</span><Citation>{e.texte}</Citation></li>
+                    ))}
+                  </ol>
+                </details>
+              )}
             </li>
           ))}
         </ul>

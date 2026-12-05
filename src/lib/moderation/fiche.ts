@@ -10,6 +10,7 @@ import { estUuid } from './gestes';
 import { casDuMembre, lirePassage, statutDe, type PassageFiche, type StatutMembre } from './membres';
 import { ACTIONS_CONSULTATION, LIBELLES_ACTION, MOTIFS_SIGNALEMENT } from './reperes';
 import { sociabilite, signauxDuPassage, type Sociabilite } from '@/lib/passage/sociabilite';
+import { lireEchangesPassage, type EchangePassage } from './echanges-passage';
 
 /**
  * Fiche d'un membre (spec 012, US4, contrats/api.md) : tout ce qu'il faut
@@ -52,6 +53,8 @@ export type CasFiche =
       type: 'report'; id: string; depuis: string; motif: string; motifLibelle: string; description: string;
       auteur: string; enAttente: number;
       reponsesAuMoment: Array<{ question: string; texte: string; choix: string[] }>;
+      /** Spec 014, US6 : les échanges du Passage copiés au signalement (vide hors Passage). */
+      echangesPassage: EchangePassage[];
     }
   | { type: 'verif'; id: string; depuis: string; verification: LigneVerification }
   | { type: 'photo'; id: string; depuis: string; cle: string; url: string; texteLu: string | null }
@@ -126,7 +129,7 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
     idsReports.length
       ? db.report.findMany({
           where: { id: { in: idsReports } },
-          select: { id: true, reason: true, description: true, answersSnapshot: true, reporter: { select: { displayName: true } } },
+          select: { id: true, reason: true, description: true, answersSnapshot: true, passageSnapshot: true, reporter: { select: { displayName: true } } },
         })
       : [],
     idsVerifs.length ? db.verificationRequest.findMany({ where: { id: { in: idsVerifs } } }) : [],
@@ -167,6 +170,7 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
         motif: r.reason, motifLibelle: MOTIFS_SIGNALEMENT[r.reason] ?? r.reason, description: r.description,
         auteur: r.reporter.displayName, enAttente: idsReports.length,
         reponsesAuMoment: Array.isArray(r.answersSnapshot) ? (r.answersSnapshot as Snapshot).map(etiquette) : [],
+        echangesPassage: lireEchangesPassage(r.passageSnapshot),
       });
     } else if (c.type === 'verif') {
       const v = verifs.find((x) => x.id === c.id);
