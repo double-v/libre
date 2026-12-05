@@ -230,7 +230,7 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
         <div>
           <div
             data-testid="atelier-apercu"
-            className="relative flex h-[300px] items-end justify-center overflow-hidden rounded-[20px] bg-linear-to-b from-passage-ciel-haut via-passage-ciel-bas via-70% to-passage-horizon md:h-[360px]"
+            className="relative flex h-[300px] items-end justify-center overflow-hidden rounded-[20px] bg-gradient-to-b from-passage-ciel-haut via-passage-ciel-bas via-70% to-passage-horizon md:h-[360px]"
           >
             <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-11 border-t-2 border-passage-sol-joint bg-passage-sol" />
             <Avatar config={cfg} pose={pose} className="relative mb-[30px] h-[270px] w-auto overflow-visible md:h-[330px]" />
@@ -276,7 +276,7 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
                 tabIndex={onglet === o ? 0 : -1}
                 onClick={() => setOnglet(o)}
                 onKeyDown={(e) => auClavier(e, i)}
-                className={`min-h-[44px] flex-none whitespace-nowrap rounded-t-[10px] border-b-[3px] px-3 text-[14.5px] font-medium ${FOCUS} ` +
+                className={`min-h-[44px] flex-none whitespace-nowrap rounded-t-[10px] border-b-3 px-3 text-[14.5px] font-medium ${FOCUS} ` +
                   'border-transparent text-muted hover:text-content aria-selected:border-coral aria-selected:text-content'}
               >
                 {nom}
