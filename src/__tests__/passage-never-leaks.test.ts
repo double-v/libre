@@ -166,6 +166,22 @@ describe('aucune route du Passage ne laisse fuir un champ privé', () => {
     expect(fuites(texte)).toEqual([]);
   });
 
+  it('GET /api/passage/croiser', async () => {
+    vi.stubEnv('NEXTAUTH_SECRET', 'secret-factice-de-garde');
+    try {
+      const jeton = (await import('@/lib/passage/jeton')).emettreJeton(AUTRE);
+      const { GET } = await import('@/app/api/passage/croiser/route');
+      const res = await GET(new NextRequest(`http://x/api/passage/croiser?jeton=${jeton}`));
+      expect(res.status).toBe(200);
+      const texte = await res.text();
+      expect(texte).toContain(AUTRE); // positif : le voisin est résolu
+      expect(texte).toContain('palier');
+      expect(fuites(texte)).toEqual([]);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it('GET /api/passage/rencontres/[id]', async () => {
     const { GET } = await import('@/app/api/passage/rencontres/[id]/route');
     const res = await GET(new NextRequest(`http://x/api/passage/rencontres/${RENCONTRE}`), { params: Promise.resolve({ id: RENCONTRE }) });

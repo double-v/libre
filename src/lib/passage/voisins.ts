@@ -2,7 +2,7 @@ import { getDb } from '@/lib/db';
 import type { Prisma } from '@/generated/client/client';
 import { visiblePourAutrui } from '@/lib/fraude/visibilite';
 import { clePaire, seCroisent, type Croiseur, type Liens } from './reciprocite';
-import { repartir, type Position, type Quartier } from './quartiers';
+import { palierEntre, repartir, type Palier, type Position, type Quartier } from './quartiers';
 import { tirerAvatar } from './avatar/tirage';
 import { VERSION_CATALOGUE, type AvatarConfig } from './avatar/catalogue';
 
@@ -142,18 +142,26 @@ export async function listerVoisins(moi: Moi, liens: Liens): Promise<Quartier<Vo
 }
 
 /**
- * `moi` peut-il écrire à `voisinId` ? Même filtre que la liste : un voisin
- * qu'on ne verrait pas n'existe pas, ni pour la liste ni pour l'envoi.
+ * `moi` croise-t-il `voisinId` ? Si oui, le palier où il apparaît dans la
+ * scène de `moi` ; sinon `null`. Même filtre que la liste : un voisin qu'on
+ * ne verrait pas n'existe pas, ni pour la liste, ni pour l'envoi, ni pour la
+ * présence en direct (`croiser`).
  */
-export async function peutCroiser(moiId: string, voisinId: string): Promise<boolean> {
-  if (moiId === voisinId) return false;
+export async function croisement(moiId: string, voisinId: string): Promise<{ palier: Palier } | null> {
+  if (moiId === voisinId) return null;
   const db = getDb();
   const [moi, voisin, liens] = await Promise.all([
     db.user.findUnique({ where: { id: moiId }, select: { id: true, profile: { select: SELECT_PROFIL } } }),
     db.user.findFirst({ where: { ...whereVoisin(moiId), id: voisinId }, select: { id: true, profile: { select: SELECT_PROFIL } } }),
     chargerLiens(moiId),
   ]);
-  if (!moi || !voisin) return false;
+  if (!moi || !voisin) return null;
   const vu = (u: typeof moi): Croiseur => ({ id: u.id, genderIdentity: u.profile?.genderIdentity, searchGenders: u.profile?.searchGenders });
-  return seCroisent(vu(moi), vu(voisin), liens);
+  if (!seCroisent(vu(moi), vu(voisin), liens)) return null;
+  return { palier: palierEntre(positionDe(moi.profile), positionDe(voisin.profile)) };
+}
+
+/** `moi` peut-il écrire à `voisinId` ? Voir `croisement`. */
+export async function peutCroiser(moiId: string, voisinId: string): Promise<boolean> {
+  return (await croisement(moiId, voisinId)) !== null;
 }

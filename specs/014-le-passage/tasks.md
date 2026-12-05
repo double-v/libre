@@ -169,8 +169,8 @@
 - [x] T049 [US4] Implémenter `src/lib/passage/jeton.ts` (AES-256-GCM, HKDF(`NEXTAUTH_SECRET`, `passage-jeton`), expiration à 2 h). Rendre T048 vert
 - [x] T050 [P] [US4] Test `src/app/api/pusher/auth/__tests__/presence.test.ts` : `presence-passage` est signé avec `user_id` égal à un jeton et un `user_info` vide ; il est refusé si le Passage est coupé ; les autres canaux sont inchangés ; un `presence-*` inconnu est refusé.
 - [x] T051 [US4] Étendre `src/app/api/pusher/auth/route.ts` (`authorizeChannel` avec presence_data). Rendre T050 vert
-- [ ] T052 [P] [US4] Test hostile `src/app/api/passage/__tests__/croiser.test.ts` : un jeton forgé, un jeton expiré, un voisin incompatible, bloqué ou écarté, et soi-même donnent tous une 404 identique (statut et corps, comparés octet à octet) ; un voisin compatible donne `{voisinId, palier}`. **Rouge attendu.**
-- [ ] T053 [US4] Route `src/app/api/passage/croiser/route.ts` avec le limiteur `passageCroiser`. Rendre T052 vert
+- [x] T052 [P] [US4] Test hostile `src/app/api/passage/__tests__/croiser.test.ts` : un jeton forgé, un jeton expiré, un voisin incompatible, bloqué ou écarté, et soi-même donnent tous une 404 identique (statut et corps, comparés octet à octet) ; un voisin compatible donne `{voisinId, palier}`. **Rouge attendu.**
+- [x] T053 [US4] Route `src/app/api/passage/croiser/route.ts` avec le limiteur `passageCroiser`. Rendre T052 vert
 - [ ] T054 [US4] 🖼 `src/hooks/usePassagePresence.ts` : abonnement à `presence-passage` par `subscribeChannel`, `member_added` qui appelle `croiser` puis réveille l'avatar, `member_removed` qui le rendort, repli silencieux sans Pusher. Pastille « Quelqu'un est là, plus loin → » dans `PassageScene`
 
 ---

@@ -219,6 +219,10 @@ export const limits: Record<string, RateLimitPreset> = {
   // Atelier d'avatar (spec 014, contrat PUT /api/passage/avatar) : de quoi
   // essayer, pas de quoi faire de la phrase de rue un canal de messages.
   passageAvatar: { limit: 30, windowMs: 3_600_000 },
+  // Présence en direct (spec 014, contrat GET /api/passage/croiser) : une
+  // résolution par arrivée dans le canal, de quoi suivre une rue animée, pas
+  // de quoi éprouver des jetons en masse.
+  passageCroiser: { limit: 60, windowMs: 60_000 },
 };
 
 export function rateLimitHeaders(
