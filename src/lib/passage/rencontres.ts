@@ -1,0 +1,144 @@
+import { getDb } from '@/lib/db';
+import { visiblePourAutrui } from '@/lib/fraude/visibilite';
+import { clePaire } from './reciprocite';
+import { chargerLiens } from './voisins';
+
+/**
+ * Rencontres du Passage (spec 014, R8) : une ligne par paire ordonnée, un état
+ * de lecture par côté.
+ *
+ * Il n'y a **pas** de colonne « dernier auteur » : un côté est non lu quand
+ * `dernierMessageAt > luParX`. Envoyer marque donc la rencontre lue pour son
+ * auteur, dans la même transaction que l'écriture du message — sans quoi on
+ * verrait un « mot en attente » sur ses propres messages.
+ */
+
+/** Messages renvoyés à la relecture : le fil récent, pas l'historique. */
+export const MESSAGES_PAR_LECTURE = 100;
+
+/** La paire ordonnée (`userA < userB`), comme l'impose la contrainte en base. */
+export function ordonner(a: string, b: string): { userA: string; userB: string } {
+  return a < b ? { userA: a, userB: b } : { userA: b, userB: a };
+}
+
+export type Rencontre = {
+  id: string;
+  userA: string;
+  userB: string;
+  dernierMessageAt: Date | null;
+  luParA: Date | null;
+  luParB: Date | null;
+  nbMessages: number;
+  aEcritA: boolean;
+  aEcritB: boolean;
+};
+
+const SELECT_RENCONTRE = {
+  id: true, userA: true, userB: true, dernierMessageAt: true, luParA: true, luParB: true, nbMessages: true, aEcritA: true, aEcritB: true,
+} as const;
+
+/** La rencontre de la paire, sans la créer. */
+export async function rencontreEntre(a: string, b: string): Promise<Rencontre | null> {
+  const { userA, userB } = ordonner(a, b);
+  return getDb().passageRencontre.findUnique({ where: { userA_userB: { userA, userB } }, select: SELECT_RENCONTRE });
+}
+
+/** Trouve ou crée, par upsert à `update` vide : deux premiers mots simultanés n'en font qu'une. */
+export async function trouverOuCreer(a: string, b: string): Promise<Rencontre> {
+  const { userA, userB } = ordonner(a, b);
+  return getDb().passageRencontre.upsert({
+    where: { userA_userB: { userA, userB } },
+    create: { userA, userB },
+    update: {},
+    select: SELECT_RENCONTRE,
+  });
+}
+
+/** `lecteur` a-t-il du non-lu sur cette rencontre ? */
+export function nonLue(r: Pick<Rencontre, 'userA' | 'dernierMessageAt' | 'luParA' | 'luParB'>, lecteur: string): boolean {
+  if (!r.dernierMessageAt) return false;
+  const lu = r.userA === lecteur ? r.luParA : r.luParB;
+  return !lu || lu < r.dernierMessageAt;
+}
+
+/**
+ * Écrit le message, compte, marque l'écriture de l'auteur et le marque lu :
+ * tout ou rien. `dernierMessageAt` reprend l'horodatage du message, pour que
+ * `luParX = dernierMessageAt` soit une égalité exacte.
+ */
+export async function ajouterMessage(rencontreId: string, auteurId: string, texte: string) {
+  return getDb().$transaction(async (tx) => {
+    const r = await tx.passageRencontre.findUnique({ where: { id: rencontreId }, select: { userA: true } });
+    if (!r) throw new Error('rencontre_absente');
+    const message = await tx.passageMessage.create({
+      data: { rencontreId, auteurId, texte },
+      select: { id: true, texte: true, createdAt: true },
+    });
+    const cote = r.userA === auteurId ? { aEcritA: true, luParA: message.createdAt } : { aEcritB: true, luParB: message.createdAt };
+    await tx.passageRencontre.update({
+      where: { id: rencontreId },
+      data: { nbMessages: { increment: 1 }, dernierMessageAt: message.createdAt, ...cote },
+    });
+    return message;
+  });
+}
+
+/**
+ * Relit une rencontre pour `moi` et la marque lue de son côté. `null` si `moi`
+ * n'en est pas membre : l'appelant répond 404, jamais 403.
+ */
+export async function lire(rencontreId: string, moi: string) {
+  const db = getDb();
+  const r = await db.passageRencontre.findUnique({ where: { id: rencontreId }, select: SELECT_RENCONTRE });
+  if (!r || (r.userA !== moi && r.userB !== moi)) return null;
+  const recents = await db.passageMessage.findMany({
+    where: { rencontreId },
+    orderBy: { createdAt: 'desc' },
+    take: MESSAGES_PAR_LECTURE,
+    select: { id: true, auteurId: true, texte: true, createdAt: true },
+  });
+  if (r.dernierMessageAt) {
+    await db.passageRencontre.update({
+      where: { id: rencontreId },
+      data: r.userA === moi ? { luParA: r.dernierMessageAt } : { luParB: r.dernierMessageAt },
+    });
+  }
+  return { rencontre: r, messages: recents.reverse() };
+}
+
+/** Mes rencontres, avec l'autre membre et le non-lu. Sans filtre de visibilité. */
+export async function rencontresDe(moi: string): Promise<{ id: string; autreId: string; nonLue: boolean }[]> {
+  const lignes = await getDb().passageRencontre.findMany({
+    where: { OR: [{ userA: moi }, { userB: moi }] },
+    select: SELECT_RENCONTRE,
+  });
+  return lignes.map((r) => ({ id: r.id, autreId: r.userA === moi ? r.userB : r.userA, nonLue: nonLue(r, moi) }));
+}
+
+/**
+ * Les rencontres non lues de `moi`, sans celles dont l'autre est banni, en
+ * retrait, bloqué ou écarté : une pastille qu'on ne peut pas faire disparaître
+ * est une faute (même règle que le non-lu de la messagerie).
+ */
+export async function nonLues(moi: string): Promise<string[]> {
+  const db = getDb();
+  const [lignes, liens] = await Promise.all([
+    db.passageRencontre.findMany({
+      where: { OR: [{ userA: moi }, { userB: moi }], dernierMessageAt: { not: null } },
+      select: SELECT_RENCONTRE,
+    }),
+    chargerLiens(moi),
+  ]);
+  const candidates = lignes.filter((r) => nonLue(r, moi));
+  if (candidates.length === 0) return [];
+  const autreDe = (r: Rencontre) => (r.userA === moi ? r.userB : r.userA);
+  const visibles = new Set(
+    (await db.user.findMany({ where: { id: { in: candidates.map(autreDe) }, ...visiblePourAutrui }, select: { id: true } })).map((u) => u.id),
+  );
+  return candidates
+    .filter((r) => {
+      const autre = autreDe(r);
+      return visibles.has(autre) && ![clePaire(moi, autre), clePaire(autre, moi)].some((k) => liens.blocages.has(k) || liens.ecarts.has(k));
+    })
+    .map((r) => r.id);
+}

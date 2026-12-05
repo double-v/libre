@@ -61,7 +61,7 @@ function membre(n: number, nom: string, surcharge: Ligne = {}, p: Reglages = {})
   };
 }
 
-const paire = (a: string, b: string) => (a < b ? { userA: a, userB: b, moiEstA: false } : { userA: b, userB: a, moiEstA: true });
+const paire = (a: string, b: string) => (a < b ? { userA: a, userB: b, moiEstA: true } : { userA: b, userB: a, moiEstA: false });
 
 let donnees: Record<string, Ligne[]>;
 
