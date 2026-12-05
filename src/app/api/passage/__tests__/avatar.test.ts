@@ -44,7 +44,8 @@ let donnees: Record<string, Ligne[]>;
 
 function monter() {
   const membres = [
-    membreFactice(900, 'Moi', { avatar: { userId: ME, config: { ...AVATAR_INITIAL }, version: V, phrase: 'Ma phrase de départ' } }),
+    // Version volontairement ancienne : l'écriture doit poser celle du catalogue.
+    membreFactice(900, 'Moi', { avatar: { userId: ME, config: { ...AVATAR_INITIAL }, version: 1, phrase: 'Ma phrase de départ' } }),
     membreFactice(901, 'Sans-avatar', { avatar: undefined }),
   ];
   donnees = { ...tablesDeMembres(membres), bannedWord: [{ word: 'interdit', severity: 'block' }] };
@@ -114,7 +115,7 @@ describe('une config valide est enregistrée, avec sa version', () => {
   it('sans phrase dans le corps, la phrase enregistrée ne change pas', async () => {
     const res = await envoyer({ config: CONFIG });
     expect(res.status).toBe(200);
-    expect(ligne()).toMatchObject({ config: CONFIG, phrase: 'Ma phrase de départ' });
+    expect(ligne()).toMatchObject({ config: CONFIG, version: V, phrase: 'Ma phrase de départ' });
   });
 
   it('une phrase vide ou nulle efface la phrase', async () => {
@@ -183,7 +184,7 @@ describe('la phrase de rue : 80 caractères, sans contact ni mot banni', () => {
   const refusees: [string, unknown][] = [
     ['un e-mail', 'Écris-moi : moi@exemple.fr'],
     ['un lien', 'Tout est sur https://exemple.fr/moi'],
-    ['une messagerie', 'Retrouve-moi sur snapchat'],
+    ['une messagerie', 'Retrouve-moi sur t.me/moi'],
     ['un numéro', 'Appelle le 06 12 34 56 78'],
     ['un mot banni', 'Un mot interdit ici'],
     ['81 caractères', 'a'.repeat(81)],
