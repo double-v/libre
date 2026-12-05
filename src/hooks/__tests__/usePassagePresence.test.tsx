@@ -18,7 +18,7 @@ const canal = {
   unbind: vi.fn(),
 };
 const release = vi.fn();
-const mockSubscribe = vi.fn((_nom: string): { channel: typeof canal; release: typeof release } | null => ({ channel: canal, release }));
+const mockSubscribe = vi.fn<(nom: string) => { channel: typeof canal; release: typeof release } | null>(() => ({ channel: canal, release }));
 vi.mock('@/lib/pusher-client', () => ({ __esModule: true, subscribeChannel: (n: string) => mockSubscribe(n) }));
 
 const { usePassagePresence } = await import('../usePassagePresence');
