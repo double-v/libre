@@ -4,7 +4,7 @@
  */
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import StepSeeking from '../StepSeeking';
+import StepSeeking, { CROISEMENTS_PASSAGE } from '../StepSeeking';
 import { RELATIONSHIP_TYPE_OPTIONS, ORIENTATION_OPTIONS, GENDER_OPTIONS } from '@/lib/taxonomy';
 
 describe('<StepSeeking />', () => {
@@ -171,5 +171,13 @@ describe('<StepSeeking /> — réciprocité (#519)', () => {
     expect(screen.queryByRole('alert')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Bi' }));
     expect(screen.getByText('Coche la case pour enregistrer ces informations.')).toBeInTheDocument();
+  });
+
+  it('dit en une phrase que « Qui veux-tu voir ? » décide aussi des croisements au Passage (spec 014, T076)', () => {
+    render(<StepSeeking onContinue={vi.fn()} onLater={vi.fn()} />);
+    const phrase = screen.getByText(CROISEMENTS_PASSAGE);
+    // Sous le choix qu'elle décrit, pas ailleurs dans l'étape.
+    expect(phrase.closest('div')?.textContent).toContain('Qui veux-tu voir ?');
+    expect(CROISEMENTS_PASSAGE).toMatch(/^[^.]+\.$/);
   });
 });
