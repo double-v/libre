@@ -60,6 +60,14 @@ const fakeDb = {
   feedback: table({ category: 'bug', message: 'm', status: 'open', createdAt: now }),
   consent: table({ type: 'cgu', version: '1', given: true, createdAt: now, withdrawnAt: null }),
   profileAnswer: table({ questionKey: 'fait-rire', choices: [], text: 'Les chats.', status: 'published', createdAt: now, updatedAt: now }),
+  // Spec 014 : le Passage. Chaque ligne porte les colonnes d'autrui en sentinelle.
+  avatar: table({ userId: ME, config: { v: 2, ch: 3 }, version: 2, phrase: 'Je passe le soir.', updatedAt: now }),
+  passageMessage: table({ id: 'pm', rencontreId: 'r1', auteurId: TIERS, texte: 'Bonsoir, belle rue.', createdAt: now }),
+  passagePouce: {
+    ...table({ id: 'pp', rencontreId: 'r1', donneurId: TIERS, receveurId: TIERS, cooptation: true, motif: 'SENTINELLE-MOTIF', createdAt: now }),
+    count: vi.fn(async () => 4),
+  },
+  passageEcart: table({ auteurId: TIERS, cibleId: CIBLE, createdAt: now }),
 };
 vi.mock('@/lib/db', () => ({ __esModule: true, getDb: () => fakeDb }));
 
@@ -94,5 +102,40 @@ describe('GET /api/users/me/export — identité des tiers', () => {
     expect(body.questionAnswers).toEqual([
       expect.objectContaining({ questionKey: 'fait-rire', text: 'Les chats.', status: 'published' }),
     ]);
+  });
+
+  // Spec 014 (T074) : le Passage voyage avec le membre, sans rien d'autrui.
+  describe('le Passage', () => {
+    it('exporte mon avatar, mes mots, mes pouces donnés et le nombre de pouces reçus', async () => {
+      const { passage } = await (await GET()).json();
+      expect(passage.avatar).toEqual({ config: { v: 2, ch: 3 }, phrase: 'Je passe le soir.', updatedAt: now.toISOString() });
+      expect(passage.messagesEcrits).toEqual([{ rencontreId: 'r1', texte: 'Bonsoir, belle rue.', createdAt: now.toISOString() }]);
+      expect(passage.poucesDonnes).toEqual([{ rencontreId: 'r1', createdAt: now.toISOString() }]);
+      expect(passage.poucesRecus).toBe(4);
+      expect(passage.ecartsFaits).toEqual([{ cibleId: CIBLE, createdAt: now.toISOString() }]);
+    });
+
+    it('ne lit que mes propres mots, mes propres pouces et mes propres écarts', async () => {
+      await GET();
+      expect(fakeDb.passageMessage.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { auteurId: ME } }));
+      expect(fakeDb.passagePouce.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { donneurId: ME } }));
+      expect(fakeDb.passagePouce.count).toHaveBeenCalledWith({ where: { receveurId: ME } });
+      expect(fakeDb.passageEcart.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { auteurId: ME } }));
+    });
+
+    it('ne dit ni qui a donné un pouce, ni si un pouce a compté, ni pourquoi', async () => {
+      const texte = await (await GET()).text();
+      expect(texte).not.toContain(TIERS);
+      expect(texte).not.toContain('SENTINELLE-MOTIF');
+      // `cooptation` dirait si le destinataire était candidat (FR-034).
+      expect(texte).not.toMatch(/"(donneurId|receveurId|auteurId|cooptation|motif|passageSnapshot)"/);
+    });
+
+    it('sans avatar enregistré, la section reste là, avatar à null', async () => {
+      fakeDb.avatar.findUnique.mockResolvedValueOnce(null as never);
+      const { passage } = await (await GET()).json();
+      expect(passage.avatar).toBeNull();
+      expect(passage.messagesEcrits).toHaveLength(1);
+    });
   });
 });
