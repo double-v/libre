@@ -29,6 +29,7 @@ vi.mock('@/lib/db', () => ({ __esModule: true, getDb: () => base }));
 
 const { invaliderReglagesPassage } = await import('@/lib/passage/reglages');
 const { GET } = await import('@/app/api/passage/route');
+const { ONBOARDING_DONE } = await import('@/lib/onboarding');
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const ME = id(1);
@@ -184,6 +185,17 @@ describe('GET /api/passage', () => {
     expect(texte.match(/"candidat"/g)).toHaveLength(1);
     expect(texte).not.toContain('accueilAt');
     expect(pseudos(json)).toContain('Voisin-Candidat');
+  });
+
+  it('dit si le parcours d’accueil reste à faire, par un booléen et jamais par l’étape', async () => {
+    const ligne = (donnees.profile as Ligne[]).find((p) => p.userId === ME)!;
+    ligne.onboardingStep = 1;
+    let json = await (await GET()).json();
+    expect(json.moi.parcours).toBe(true);
+    expect(JSON.stringify(json.moi)).not.toMatch(/etape|onboarding|step/i);
+    ligne.onboardingStep = ONBOARDING_DONE;
+    json = await (await GET()).json();
+    expect(json.moi.parcours).toBe(false);
   });
 
   it('un membre accueilli n’est pas candidat', async () => {

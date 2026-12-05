@@ -15,7 +15,7 @@ L'entrée dans le Passage, en un seul appel (FR-005).
 
 ```json
 {
-  "moi": { "avatar": {…}, "phrase": "…", "candidat": true, "boiteLevee": true },
+  "moi": { "avatar": {…}, "phrase": "…", "candidat": true, "parcours": false, "boiteLevee": true },
   "quartiers": [
     { "palier": "tout_pres", "voisins": [
       { "id": "<uuid>", "pseudo": "…", "avatar": {…}, "phrase": "…",
@@ -30,6 +30,7 @@ L'entrée dans le Passage, en un seul appel (FR-005).
 - `palier` vaut `tout_pres`, `ville`, `departement`, `region` ou `plus_loin`. L'ordre est aléatoire dans chaque palier, et la réponse compte 60 voisins au plus.
 - Si le membre n'a pas d'avatar, un avatar lui est tiré au hasard et enregistré (`moi.avatar`).
 - `candidat` n'est renvoyé qu'au membre lui-même.
+- `parcours` dit, par un booléen, que le parcours d'accueil reste à faire (`mustOnboard`) : la page renvoie alors vers `/bienvenue` sans second appel. L'étape elle-même ne sort jamais (garde `passage-never-leaks`).
 - `reglages.seuilPouce` est un réglage public, pas une donnée de membre.
 
 ### `PUT /api/passage/avatar`

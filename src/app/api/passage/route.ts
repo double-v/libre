@@ -41,7 +41,7 @@ export async function GET() {
     const enAttente = new Set(nonLuesIds);
 
     return NextResponse.json({
-      moi: { avatar: moi.avatar, phrase: moi.phrase, candidat: moi.candidat, boiteLevee: nonLuesIds.length > 0 },
+      moi: { avatar: moi.avatar, phrase: moi.phrase, candidat: moi.candidat, parcours: moi.parcours, boiteLevee: nonLuesIds.length > 0 },
       quartiers: quartiers.map((q) => ({
         palier: q.palier,
         voisins: q.voisins.map((v) => {

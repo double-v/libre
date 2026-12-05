@@ -1,3 +1,4 @@
+import { mustOnboard } from '@/lib/onboarding';
 import { getDb } from '@/lib/db';
 import type { Prisma } from '@/generated/client/client';
 import { estExclu, horsExclusion } from './exclusion';
@@ -28,6 +29,8 @@ export type Moi = {
   candidat: boolean;
   /** Exclu du Passage par la modération : n'entre pas. Ne sort jamais. */
   exclu: boolean;
+  /** Le parcours d'accueil n'est pas fini : la page renvoie vers `/bienvenue`. Un booléen dérivé, jamais l'étape. */
+  parcours: boolean;
   croiseur: Croiseur;
   position: Position;
   avatar: AvatarConfig;
@@ -105,7 +108,7 @@ export async function lireMoi(userId: string): Promise<Moi | null> {
   const db = getDb();
   const u = await db.user.findUnique({
     where: { id: userId },
-    select: { id: true, accueilAt: true, squareBannedUntil: true, profile: { select: SELECT_PROFIL }, avatar: { select: { config: true, phrase: true } } },
+    select: { id: true, accueilAt: true, squareBannedUntil: true, profile: { select: { ...SELECT_PROFIL, onboardingStep: true } }, avatar: { select: { config: true, phrase: true } } },
   });
   if (!u) return null;
   let avatar = u.avatar;
@@ -121,6 +124,7 @@ export async function lireMoi(userId: string): Promise<Moi | null> {
     id: u.id,
     candidat: !u.accueilAt,
     exclu: estExclu(u.squareBannedUntil),
+    parcours: mustOnboard(u.profile ?? null),
     croiseur: { id: u.id, genderIdentity: u.profile?.genderIdentity, searchGenders: u.profile?.searchGenders },
     position: positionDe(u.profile),
     avatar: avatar.config as unknown as AvatarConfig,
