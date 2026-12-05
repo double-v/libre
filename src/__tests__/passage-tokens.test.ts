@@ -77,9 +77,11 @@ describe('tokens --av-* : chaque couleur du catalogue a son token', () => {
     expect(new Set(peaux.map((p) => p.toUpperCase())).size).toBe(NB_PEAU);
   });
 
-  it('le fauteuil et l’ombre au sol se renforcent en sombre et la nuit', () => {
+  it('le fauteuil, l’ombre au sol et le filet s’adaptent en sombre et la nuit', () => {
     for (const sel of [':root.dark', "[data-ciel='nuit']"]) {
       const b = bloc(sel);
+      // Un filet clair détache une silhouette foncée d'un fond sombre (constat du gate visuel).
+      expect(b.get('--av-filet'), sel).toMatch(/^rgb\(255 /);
       expect(b.get('--av-fauteuil'), sel).toBeTruthy();
       expect(b.get('--av-ombre-sol'), sel).toBeTruthy();
       expect(b.get('--av-fauteuil')).not.toBe(racine.get('--av-fauteuil'));

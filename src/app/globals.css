@@ -176,6 +176,9 @@
 }
 /* Jour, sombre : un jour assourdi, pour ne pas éblouir en mode sombre. */
 :root.dark {
+  /* Sur un fond sombre, le filet s'éclaircit : il détache une silhouette foncée
+     (cheveux noirs, pantalon nuit) sans dessiner de contour. */
+  --av-filet: rgb(255 236 220 / 0.18);
   --av-ombre-sol: rgb(0 0 0 / 0.35);
   --av-fauteuil: #6C6266;
   --passage-ciel-haut: #2B1D26;
@@ -307,6 +310,7 @@
    #27151C sur trottoir #26151B, contraste 1,00) : aplat plus clair, bord qui
    tient 3:1 contre le sol, et une lueur de porte qui éclaire ses abords. */
 [data-ciel='nuit'], .dark[data-ciel='nuit'] {
+  --av-filet: rgb(255 236 220 / 0.18);
   --av-ombre-sol: rgb(0 0 0 / 0.35);
   --av-fauteuil: #6C6266;
   --passage-ciel-haut: #12090F;

@@ -45,6 +45,8 @@ const PUCE =
   `min-h-[44px] rounded-full border px-3 text-sm transition-colors duration-[var(--motion-fast)] ${FOCUS} ` +
   'border-hairline-strong bg-surface text-content hover:border-coral ' +
   'aria-pressed:border-coral aria-pressed:bg-coral aria-pressed:text-white';
+/** Les poses tiennent sur une ligne dans la colonne de 340 px : moins de marge, pas de retour. */
+const PUCE_POSE = PUCE.replace('px-3', 'px-1.5 whitespace-nowrap');
 const PASTILLE =
   `size-11 rounded-full border-2 border-surface ring-1 ring-hairline-strong ${FOCUS} ` +
   'aria-pressed:ring-3 aria-pressed:ring-coral';
@@ -163,10 +165,10 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
     {nuancier('Couleur des cheveux', 'cc', OPTIONS.cc.map((o) => ({ nom: o.nom, classe: BG_CHEVEUX[o.id] })))}
   </>;
   if (onglet === 'visage') options = <>
-    <p className="rounded-xl bg-sunken px-3 py-2.5 text-sm text-content">
+    <div className="rounded-xl bg-sunken px-3 py-2.5 text-sm text-content">
       Le dessin du Passage ne montre pas les visages. Tes yeux, ta bouche, ton fard à paupières, ton eye-liner et ton fard à joues
       restent enregistrés, mais ils ne se voient pas. La pilosité, le rouge à lèvres, les lunettes et les particularités de peau se voient.
-    </p>
+    </div>
     {groupe('Yeux', 'ye', 'ye')}
     {groupe('Bouche', 'bo', 'bo')}
     {groupe('Pilosité du visage', 'pi', 'pi', 'Elle est libre pour tout le monde, comme le maquillage.')}
@@ -235,20 +237,20 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
           </div>
           <div className="mt-2 flex gap-1.5" role="group" aria-label="Pose de l’aperçu">
             {POSES.map(([p, nom]) => (
-              <button key={p} type="button" className={`${PUCE} flex-1 px-1.5`} aria-pressed={pose === p} onClick={() => setPose(p)}>
+              <button key={p} type="button" className={`${PUCE_POSE} flex-1`} aria-pressed={pose === p} onClick={() => setPose(p)}>
                 {nom}
               </button>
             ))}
           </div>
           <div className="mt-3 flex items-end justify-around gap-2 rounded-2xl bg-fill-subtle p-2.5" aria-label="Tailles réelles" role="group">
             <figure className="m-0 flex flex-col items-center gap-1">
-              <span className="block size-24 overflow-hidden rounded-full bg-blush dark:bg-elevated">
+              <span className="block size-24 overflow-hidden rounded-full bg-blush dark:bg-sunken">
                 <Avatar config={cfg} cadre="portrait" fige className="size-full" />
               </span>
               <figcaption className="text-xs text-muted">96 px</figcaption>
             </figure>
             <figure className="m-0 flex flex-col items-center gap-1">
-              <span className="block size-12 overflow-hidden rounded-full bg-blush dark:bg-elevated">
+              <span className="block size-12 overflow-hidden rounded-full bg-blush dark:bg-sunken">
                 <Avatar config={cfg} cadre="portrait" fige className="size-full" />
               </span>
               <figcaption className="text-xs text-muted">48 px</figcaption>
@@ -310,7 +312,8 @@ function Groupe({ titre, note, children }: { titre: string; note?: string; child
   return (
     <div>
       <h3 className="mb-1.5 text-sm font-semibold text-content">{titre}</h3>
-      {note && <p className="-mt-0.5 mb-1.5 text-[13px] text-muted">{note}</p>}
+      {/* Une div, pas un <p> : la marge globale des paragraphes l'emporte sur `mb-*`. */}
+      {note && <div className="-mt-0.5 mb-1.5 text-[13px] text-muted">{note}</div>}
       {children}
     </div>
   );
