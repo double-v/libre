@@ -94,12 +94,12 @@
 
 ### Tests (rouges d'abord)
 
-- [ ] T021 [P] [US1] Test de route `src/app/api/passage/__tests__/entree.test.ts` :
+- [x] T021 [P] [US1] Test de route `src/app/api/passage/__tests__/entree.test.ts` :
   - n'apparaissent que les actifs sur 30 j (`lastSeenAt`), visibles, compatibles, non bloqués et non écartés ;
   - un avatar est tiré au hasard puis enregistré pour un membre qui n'en a pas ;
   - `candidat` n'est présent que dans `moi` ;
   - `gardeFeature` est appelée en premier.
-- [ ] T022 [P] [US1] Test de route `src/app/api/passage/__tests__/messages.test.ts` :
+- [x] T022 [P] [US1] Test de route `src/app/api/passage/__tests__/messages.test.ts` :
   - le premier message crée la rencontre et ordonne la paire ;
   - un voisin incompatible donne `introuvable` ;
   - un mot banni, un contact ou plus de 280 caractères donnent `message_refuse` avec son motif ;
@@ -107,19 +107,19 @@
   - les limiteurs s'appliquent, avec le plafond de nouvelles rencontres pour un candidat ;
   - `nbMessages` et `aEcrit*` sont mis à jour ;
   - l'`after` n'envoie ni texte ni pseudo.
-- [ ] T023 [P] [US1] Test de route `src/app/api/passage/__tests__/rencontre.test.ts` : un non-membre de la rencontre reçoit une 404 (pas de 403), la lecture marque la rencontre comme lue, et `peutDonnerPouce` est calculé par le serveur.
-- [ ] T024 [P] [US1] Garde de non-fuite `src/__tests__/passage-never-leaks.test.ts`, sur le modèle de `city-label-never-leaks` (base factice qui honore `select`) : les sentinelles d'`accueilAt`, de `cityLabel`, de `lastKnownLat/Lng`, de `positionSource`, de `onboardingStep` et de `retraitAt` n'apparaissent dans aucune réponse du Passage ; aucune clé `distanceKm` ni `lat`/`lng`. Ajouter les routes du Passage à `src/__tests__/city-label-never-leaks.test.ts`
+- [x] T023 [P] [US1] Test de route `src/app/api/passage/__tests__/rencontre.test.ts` : un non-membre de la rencontre reçoit une 404 (pas de 403), la lecture marque la rencontre comme lue, et `peutDonnerPouce` est calculé par le serveur.
+- [x] T024 [P] [US1] Garde de non-fuite `src/__tests__/passage-never-leaks.test.ts`, sur le modèle de `city-label-never-leaks` (base factice qui honore `select`) : les sentinelles d'`accueilAt`, de `cityLabel`, de `lastKnownLat/Lng`, de `positionSource`, de `onboardingStep` et de `retraitAt` n'apparaissent dans aucune réponse du Passage ; aucune clé `distanceKm` ni `lat`/`lng`. Ajouter les routes du Passage à `src/__tests__/city-label-never-leaks.test.ts`
 
 ### Implémentation
 
-- [ ] T025 [US1] Implémenter `src/lib/passage/voisins.ts` : un seul `findMany` sélectif (actifs 30 j, `visiblePourAutrui`, e-mail confirmé, `profile` avec `genderIdentity`, `searchGenders` et position, avatar), les blocages et écarts du lecteur en un `Set`, puis `seCroisent` et `quartiers`
-- [ ] T026 [US1] Implémenter `src/lib/passage/rencontres.ts` : `trouverOuCreer(a, b)` sur la paire ordonnée par upsert, `ajouterMessage` dans une transaction (`nbMessages++`, `aEcrit*`, `dernierMessageAt`), `lire(id, moi)` qui marque lu, `nonLues(moi)`
-- [ ] T027 [US1] Route `src/app/api/passage/route.ts` (GET d'entrée, contrat `GET /api/passage`). Rendre T021 vert
-- [ ] T028 [US1] Route `src/app/api/passage/messages/route.ts` : `checkContent` déplacé de `src/lib/square/moderation.ts` vers `src/lib/moderation/mots-bannis.ts`, `contientUnContact(…, 'texte')`, ajout des limiteurs `passageMessage`, `passageMessageIp` et `passageNouvelleRencontre` dans `src/lib/rate-limit-upstash.ts`, puis `after()` avec trigger Pusher, push `passage-mot` et `signalerLexique`. Rendre T022 vert
-- [ ] T029 [US1] Route `src/app/api/passage/rencontres/[id]/route.ts`. Rendre T023 vert
-- [ ] T030 [US1] Étendre `GET /api/chat/unread` (`src/app/api/chat/unread/route.ts`) avec `passage: boolean`, et `src/hooks/useUnread.tsx` avec un `hasUnreadPassage`, resynchronisé sur l'événement `passage` du canal utilisateur. Étendre son test
-- [ ] T031 [US1] Ajouter le `PushKind` `passage-mot` dans `src/lib/push/server.ts` (« Quelqu'un t'a laissé un mot au Passage. », `/passage`, TTL) et étendre le test de whitelist de la charge utile
-- [ ] T032 [US1] Ajouter les routes du Passage au tableau de `src/__tests__/features-gardes.test.ts`. Rendre T024 vert
+- [x] T025 [US1] Implémenter `src/lib/passage/voisins.ts` : un seul `findMany` sélectif (actifs 30 j, `visiblePourAutrui`, e-mail confirmé, `profile` avec `genderIdentity`, `searchGenders` et position, avatar), les blocages et écarts du lecteur en un `Set`, puis `seCroisent` et `quartiers`
+- [x] T026 [US1] Implémenter `src/lib/passage/rencontres.ts` : `trouverOuCreer(a, b)` sur la paire ordonnée par upsert, `ajouterMessage` dans une transaction (`nbMessages++`, `aEcrit*`, `dernierMessageAt`), `lire(id, moi)` qui marque lu, `nonLues(moi)`
+- [x] T027 [US1] Route `src/app/api/passage/route.ts` (GET d'entrée, contrat `GET /api/passage`). Rendre T021 vert
+- [x] T028 [US1] Route `src/app/api/passage/messages/route.ts` : `checkContent` déplacé de `src/lib/square/moderation.ts` vers `src/lib/moderation/mots-bannis.ts`, `contientUnContact(…, 'texte')`, ajout des limiteurs `passageMessage`, `passageMessageIp` et `passageNouvelleRencontre` dans `src/lib/rate-limit-upstash.ts`, puis `after()` avec trigger Pusher, push `passage-mot` et `signalerLexique`. Rendre T022 vert
+- [x] T029 [US1] Route `src/app/api/passage/rencontres/[id]/route.ts`. Rendre T023 vert
+- [x] T030 [US1] Étendre `GET /api/chat/unread` (`src/app/api/chat/unread/route.ts`) avec `passage: boolean`, et `src/hooks/useUnread.tsx` avec un `hasUnreadPassage`, resynchronisé sur l'événement `passage` du canal utilisateur. Étendre son test
+- [x] T031 [US1] Ajouter le `PushKind` `passage-mot` dans `src/lib/push/server.ts` (« Quelqu'un t'a laissé un mot au Passage. », `/passage`, TTL) et étendre le test de whitelist de la charge utile
+- [x] T032 [US1] Ajouter les routes du Passage au tableau de `src/__tests__/features-gardes.test.ts`. Rendre T024 vert
 - [ ] T033 [US1] 🖼 Page `src/app/(main)/passage/{page,layout}.tsx` : `mustOnboard` renvoie vers `/bienvenue`, la page fait un seul fetch d'entrée et ne lance aucun `setInterval`
 - [ ] T034 [US1] 🖼 `src/components/passage/PassageScene.tsx` et `PassageQuartier.tsx` : défilement horizontal dans un cadre, ← → (≥ 44 px, appui maintenu), clavier, glisser, panneaux de quartier, ciel selon l'heure, assoupis (perron, volets le jour), traces, mouvement réduit par plans fixes
 - [ ] T035 [US1] 🖼 `src/components/passage/PorteBoite.tsx` (« Ta porte », drapeau levé sans chiffre) et `PassageRencontre.tsx` (panneau en feuille sur mobile et en carte sur ordinateur, 280 caractères, ligne fixe de transparence FR-025, « Signaler », « Ne plus croiser »)

@@ -164,7 +164,7 @@ describe('le premier message crée la rencontre', () => {
     const r = donnees.passageRencontre[0];
     expect(r.userA).toBe(VOISIN);
     expect(r.userB).toBe(ME);
-    expect(r.userA < r.userB).toBe(true);
+    expect((r.userA as string) < (r.userB as string)).toBe(true);
     expect(json.rencontreId).toBe(r.id);
     expect(json.message).toMatchObject({ deMoi: true, texte: TEXTE });
     expect(Object.keys(json.message).sort()).toEqual(['createdAt', 'deMoi', 'id', 'texte']);
