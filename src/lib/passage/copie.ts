@@ -8,6 +8,8 @@
  * aucune ne contient de chiffre qui renseignerait sur les autres.
  */
 
+import { COPY_EN_PAUSE } from '@/lib/features';
+
 /** Ce que l'interface sait d'un refus : le code, et le motif d'un message refusé. */
 export type Refus = { code: string; motif?: string; statut: number };
 
@@ -24,6 +26,11 @@ const PHRASES: Readonly<Record<string, string>> = Object.freeze({
   rate_limited: 'Tu as fait beaucoup de gestes en peu de temps. Attends un moment avant de recommencer.',
   trop_tot: 'Ce geste s’ouvre quand vous avez échangé un peu plus, chacun de votre côté.',
   deja_donne: 'Tu as déjà fait ce geste pour cette rencontre.',
+  // Membre en retrait (spec 006) : une invitation, jamais un soupçon (`retrait.ts`).
+  verification_requise:
+    'Pour écrire au Passage, fais d’abord vérifier ton profil. Un selfie avec un code écrit à la main suffit, depuis tes paramètres.',
+  // Passage coupé pendant la visite : la copie unique de la pause (#418).
+  feature_disabled: COPY_EN_PAUSE.membre,
 });
 
 const PHRASE_PAR_DEFAUT = 'Ton geste n’a pas pu aboutir. Vérifie ta connexion, puis réessaie.';
