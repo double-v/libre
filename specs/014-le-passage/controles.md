@@ -66,3 +66,19 @@ toutes les pages : `/api/features`, `/api/auth/session`,
 de dev double certains appels (double montage de React en mode strict).
 Pusher n'est pas configuré sur la base locale : l'auth de présence n'a pas
 pu être comptée, elle reste à observer sur la prévisualisation.
+
+## T079 : les quatre gates locaux
+
+Relevés le 2026-12-05 sur `8bbaf4b`, sorties dans le scratchpad :
+
+| Gate | Résultat |
+|---|---|
+| `npx vitest run` | 3 484 verts sur 3 485, puis le dernier vert, relancé seul |
+| `npm run test:db` (intégration, PostgreSQL jetable) | 354 fichiers, **3 744 verts** |
+| `npx tsc --noEmit` | 0 erreur |
+| `npx eslint` | 0 erreur, 34 avertissements |
+
+L'échec isolé de vitest est le test de performance de l'OCR
+(`lecture-photo.test.ts`, plafond de 60 s), dépassé parce que tsc, eslint et
+un serveur de dev tournaient en même temps. Relancé seul : 4 sur 4. Le lot ne
+touche pas à l'OCR.
