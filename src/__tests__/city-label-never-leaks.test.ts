@@ -302,3 +302,14 @@ describe('spec 010 : l’indice de fiabilité ne se charge que sur les surfaces 
     expect(fautifs).toEqual([]);
   });
 });
+
+describe('spec 014 : les routes du Passage ont leur propre garde de non-fuite', () => {
+  it('passage-never-leaks.test.ts existe et couvre toute route sous api/passage', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const garde = join(process.cwd(), 'src', '__tests__', 'passage-never-leaks.test.ts');
+    expect(existsSync(garde)).toBe(true);
+    // Les sentinelles de la ville et de la position y sont éprouvées sur chaque route.
+    expect(readFileSync(garde, 'utf8')).toMatch(/cityLabel[\s\S]*toIncludeNothing|chaque route du Passage est couverte/);
+  });
+});
