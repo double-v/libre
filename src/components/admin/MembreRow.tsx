@@ -17,6 +17,11 @@ export const LIBELLE_CAS: Record<TypeCas, string> = {
   candidat: 'Candidat',
 };
 
+/** Squelette (rouge de T045). */
+export function resumePassage(_r: number, _m: number, _p: { cooptation: number; verifies: number; autres: number }): string {
+  return '';
+}
+
 /** Étiquette de statut ; un compte actif n'en porte pas. */
 export function StatutTag({ statut }: { statut: StatutMembre }) {
   if (statut === 'banni') return <CaseTag variant="bad">Banni</CaseTag>;
@@ -60,6 +65,7 @@ export default function MembreRow({
   courant: boolean;
   onOuvrir: (id: string) => void;
   maintenant: Date;
+  accueil?: { etat: 'pret' | 'en_cours' | 'fait' | 'deja'; onAccueillir: () => void };
 }) {
   const parType = new Map<TypeCas, { n: number; variant: CaseTagVariant }>();
   for (const c of m.cas) {

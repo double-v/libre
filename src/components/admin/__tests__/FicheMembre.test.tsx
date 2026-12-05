@@ -12,6 +12,9 @@ import userEvent from '@testing-library/user-event';
 import FicheMembre from '../FicheMembre';
 import type { FicheMembre as Fiche } from '@/lib/moderation/fiche';
 
+const toasts: string[] = [];
+vi.mock('@/lib/toast', () => ({ toast: (m: string) => { toasts.push(m); } }));
+
 const ID = '3f2b8c1e-1d2a-4c3b-9a8e-7f6d5c4b3a21';
 const LIE = '4a2b8c1e-1d2a-4c3b-9a8e-7f6d5c4b3a22';
 
@@ -214,5 +217,80 @@ describe('erreurs', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'Membre introuvable.' }), { status: 404 })));
     render(<FicheMembre id={ID} onRetour={() => {}} onChange={() => {}} onOuvrir={() => {}} />);
     expect(await screen.findByText('Ce membre n’existe plus')).toBeInTheDocument();
+  });
+});
+
+describe('accueil d’un candidat (spec 014, US3)', () => {
+  const PASSAGE = { rencontres: 3, motsEcrits: 4, poucesRecus: { cooptation: 1, verifies: 1, autres: 2 }, poucesDonnes: 1 };
+  const candidat = () => base({
+    membre: { ...base().membre, accueilAt: null },
+    cas: [{ type: 'candidat', id: ID, depuis: '2026-11-10T00:00:00Z' }],
+    passage: PASSAGE,
+  });
+
+  function reponse(corps: unknown) {
+    vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
+      const method = init?.method ?? 'GET';
+      if (method === 'GET') return new Response(JSON.stringify(fiche), { status: 200 });
+      ecritures.push({ url, method, corps: init?.body ? JSON.parse(String(init.body)) : null });
+      return new Response(JSON.stringify(corps), { status: 200 });
+    }));
+  }
+
+  beforeEach(() => {
+    toasts.length = 0;
+  });
+
+  it('la carte « Candidat » porte le geste « Accueillir », qui part à la route d’accueil', async () => {
+    fiche = candidat();
+    reponse({ ok: true, deja: false });
+    const user = userEvent.setup();
+    const { onChange } = await ouvrir();
+    const carte = screen.getByRole('article');
+    expect(within(carte).getByRole('heading', { name: 'Candidat' })).toBeInTheDocument();
+    expect(within(carte).getByText(/un candidat sans pouce peut être accueilli/)).toBeInTheDocument();
+    await user.click(within(carte).getByRole('button', { name: 'Accueillir' }));
+    expect(ecritures).toEqual([{ url: `/api/admin/membres/${ID}/accueil`, method: 'POST', corps: {} }]);
+    expect(onChange).toHaveBeenCalled();
+    expect(toasts).toEqual(['Julien_84 : accueilli, Libre lui est ouvert.']);
+  });
+
+  it('déjà accueilli par quelqu’un d’autre : la fiche le dit, sans erreur', async () => {
+    fiche = candidat();
+    reponse({ ok: true, deja: true });
+    const user = userEvent.setup();
+    await ouvrir();
+    await user.click(within(screen.getByRole('article')).getByRole('button', { name: 'Accueillir' }));
+    expect(toasts).toEqual(['Julien_84 était déjà accueilli : rien n’a changé.']);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('bloc « Passage » : rencontres, mots, pouces reçus répartis, pouces donnés', async () => {
+    fiche = candidat();
+    await ouvrir();
+    const bloc = screen.getByRole('heading', { name: 'Passage' }).closest('section')!;
+    const paires = within(bloc).getAllByRole('term').map((t) => [t.textContent, t.nextElementSibling?.textContent]);
+    expect(paires).toEqual([
+      ['Rencontres', '3'],
+      ['Mots écrits', '4'],
+      ['Pouces de cooptation', '1'],
+      ['Autres pouces', '2'],
+      ['Pouces de membres vérifiés', '1'],
+      ['Pouces donnés', '1'],
+    ]);
+    expect(within(bloc).getByText(/Candidat : il n’a accès qu’au Passage et à son profil/)).toBeInTheDocument();
+  });
+
+  it('un membre accueilli n’a plus le geste, et le bloc dit depuis quand', async () => {
+    fiche = base({ passage: PASSAGE });
+    await ouvrir();
+    expect(screen.queryByRole('button', { name: 'Accueillir' })).toBeNull();
+    const bloc = screen.getByRole('heading', { name: 'Passage' }).closest('section')!;
+    expect(within(bloc).getByText(/^Accueilli /)).toBeInTheDocument();
+  });
+
+  it('un membre accueilli sans activité au Passage n’a pas de bloc', async () => {
+    await ouvrir();
+    expect(screen.queryByRole('heading', { name: 'Passage' })).toBeNull();
   });
 });
