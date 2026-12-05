@@ -5,6 +5,9 @@ import { authOptions } from '@/lib/auth';
 import { pusher } from '@/lib/pusher';
 import { rateLimit, limits } from '@/lib/rate-limit';
 import { exigerAccueil } from '@/lib/passage/acces';
+import { gardeFeature } from '@/lib/features-server';
+import { emettreJeton } from '@/lib/passage/jeton';
+import { CANAL_PRESENCE_PASSAGE } from '@/lib/passage/canal';
 
 const PUSHER_MAX_SOCKET_ID = 200;
 const PUSHER_MAX_CHANNEL_NAME = 200;
@@ -31,6 +34,25 @@ export async function POST(request: Request) {
 
     if (socketId.length > PUSHER_MAX_SOCKET_ID || channelName.length > PUSHER_MAX_CHANNEL_NAME) {
       return new NextResponse('socket_id or channel_name too long', { status: 400 });
+    }
+
+    // Spec 014 (R6) : la présence du Passage. Pusher publie le `user_id` de
+    // chaque abonné à tous les autres ; on n'y met qu'un jeton chiffré et
+    // renouvelé à chaque visite, sans `user_info`. Ouvert aux candidats (le
+    // Passage est leur espace), fermé quand le Passage est coupé. Aucun autre
+    // `presence-*` n'existe : ils tombent dans le refus final.
+    if (channelName === CANAL_PRESENCE_PASSAGE) {
+      const refus = await gardeFeature('passage');
+      if (refus) return refus;
+      const jeton = emettreJeton(session.user.id);
+      if (!jeton) {
+        console.error('passage.presence.sans_jeton');
+        return new NextResponse('Une erreur est survenue', { status: 500 });
+      }
+      const presence = pusher.authorizeChannel(socketId, channelName, { user_id: jeton });
+      return new NextResponse(JSON.stringify(presence), {
+        headers: { 'Content-Type': 'application/json' },
+      });
     }
 
     // Allow private-chat- and private-user- channels
