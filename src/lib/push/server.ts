@@ -18,7 +18,7 @@ import { getDb } from '@/lib/db';
  * toute façon un bundle navigateur.)
  */
 
-export type PushKind = 'message' | 'match' | 'admin-report' | 'admin-feedback' | 'feedback-reply' | 'verification';
+export type PushKind = 'message' | 'match' | 'admin-report' | 'admin-feedback' | 'feedback-reply' | 'verification' | 'passage-mot';
 
 /** Charge utile lue par `public/sw.js` (contracts/events.md). Jamais de contenu ni de nom. */
 export interface PushPayload {
@@ -55,12 +55,16 @@ export function buildPayload(kind: PushKind, ctx: { conversationId?: string } & 
     // être lu par quelqu'un d'autre ; « refusé » n'a rien à y faire.
     case 'verification':
       return { kind, title: 'Ta vérification a une réponse', body: 'Ouvre Libre pour la voir.', url: '/verify', tag: 'verification' };
+    // Spec 014, R11 : ni le texte du mot ni le pseudo de l'auteur. Un écran
+    // verrouillé ne doit rien dire de plus que « un mot est arrivé ».
+    case 'passage-mot':
+      return { kind, title: 'Un mot au Passage', body: 'Quelqu’un t’a laissé un mot au Passage.', url: '/passage', tag: 'passage-mot' };
   }
 }
 
 const DAY = 24 * 3600;
 /** Un message ou un match n'a plus de sens après un jour ; une file admin attend. */
-const TTL: Record<PushKind, number> = { message: DAY, match: DAY, 'admin-report': 7 * DAY, 'admin-feedback': 7 * DAY, 'feedback-reply': 7 * DAY, verification: 7 * DAY };
+const TTL: Record<PushKind, number> = { message: DAY, match: DAY, 'admin-report': 7 * DAY, 'admin-feedback': 7 * DAY, 'feedback-reply': 7 * DAY, verification: 7 * DAY, 'passage-mot': 2 * DAY };
 
 interface StoredSubscription {
   id: string;

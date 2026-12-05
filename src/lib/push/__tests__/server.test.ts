@@ -78,6 +78,8 @@ describe('buildPayload — rien qui identifie ou révèle (SC-006)', () => {
     ['feedback-reply', buildPayload('feedback-reply', { ...secrets, reply: 'RÉPONSE-SENTINELLE' })],
     // Spec 012, FR-010 : ni la décision, ni le motif, ni le code.
     ['verification', buildPayload('verification', { ...secrets, motif: 'MOTIF-SENTINELLE', rejectReason: 'visage', codeAttendu: '7358', status: 'rejected' })],
+    // Spec 014, R11 : ni le texte du mot, ni le pseudo, ni l'identifiant de rencontre.
+    ['passage-mot', buildPayload('passage-mot', { ...secrets, texte: 'MOT-SENTINELLE', rencontreId: 'RENCONTRE-SENTINELLE' })],
   ] as const;
 
   for (const [kind, payload] of cases) {
@@ -114,6 +116,12 @@ describe('buildPayload — rien qui identifie ou révèle (SC-006)', () => {
     expect(p.url).toBe('/verify');
     const json = JSON.stringify(p).toLowerCase();
     for (const fuite of ['motif-sentinelle', 'visage', '7358', 'rejected', 'refus', 'valid']) expect(json).not.toContain(fuite);
+  });
+
+  it('passage-mot : ouvre /passage, dit seulement qu’un mot est arrivé (spec 014)', () => {
+    const p = buildPayload('passage-mot', { texte: 'MOT-SENTINELLE', rencontreId: 'RENCONTRE-SENTINELLE' });
+    expect(p).toMatchObject({ kind: 'passage-mot', url: '/passage', body: 'Quelqu’un t’a laissé un mot au Passage.' });
+    expect(JSON.stringify(p)).not.toMatch(/SENTINELLE/);
   });
 
   it('admin : ouvre la file concernée', () => {

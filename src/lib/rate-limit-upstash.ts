@@ -210,6 +210,12 @@ export const limits: Record<string, RateLimitPreset> = {
   verifCodeIp: { limit: 30, windowMs: 3_600_000 },
   verifEnvoi: { limit: 6, windowMs: 3_600_000 },
   verifEnvoiIp: { limit: 20, windowMs: 3_600_000 },
+  // Mots du Passage (spec 014, FR-022) : de quoi tenir une conversation vive,
+  // pas de quoi inonder. Par IP, plus large : un foyer partage la sienne.
+  passageMessage: { limit: 10, windowMs: 60_000 },
+  passageMessageIp: { limit: 30, windowMs: 60_000 },
+  // Un candidat n'ouvre qu'un nombre limité de rencontres par jour.
+  passageNouvelleRencontre: { limit: 10, windowMs: 86_400_000 },
 };
 
 export function rateLimitHeaders(
