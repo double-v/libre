@@ -8,11 +8,18 @@
  * réécrire ; ce module est pur pour être importé côté client.
  */
 
+/**
+ * `candidat` (spec 014, US3) : un compte confirmé qui attend l'accueil. C'est
+ * un **cas**, pas un filtre de statut comme « Non confirmés » : il attend une
+ * décision humaine, et l'équipe doit le voir dans « À traiter » et dans la
+ * pastille du bureau. De gravité « info », il passe après les signalements
+ * et les selfies : une file de candidats ne noie jamais un signalement.
+ */
 export const TYPES_CAS = ['report', 'verif', 'photo', 'reponse', 'relecture', 'indice', 'candidat'] as const;
 export type TypeCas = (typeof TYPES_CAS)[number];
 export type Gravite = 'bad' | 'warn' | 'info';
 
-/** Signalement grave ; selfie, photo, réponse et relecture à juger ; indice pour information. */
+/** Signalement grave ; selfie, photo, réponse et relecture à juger ; indice et candidat pour information. */
 export const GRAVITE: Record<TypeCas, Gravite> = {
   report: 'bad',
   verif: 'warn',

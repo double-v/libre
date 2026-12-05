@@ -185,6 +185,7 @@ export default function FicheMembre({
   const titreCas = (c: Exclude<CasFiche, { type: 'report' }>): string => {
     if (c.type === 'verif') return 'Selfie à vérifier';
     if (c.type === 'photo') return 'Photo à revoir';
+    if (c.type === 'candidat') return 'Candidat';
     return c.doublon ? 'Doublon probable' : 'Indice';
   };
 
@@ -225,6 +226,7 @@ export default function FicheMembre({
   }
 
   function corpsCas(c: Exclude<CasFiche, { type: 'report' }>): { corps: ReactNode; gestes: ReactNode; repere: string } {
+    if (c.type === 'candidat') return { repere: repereDuCas(c), corps: null, gestes: null };
     if (c.type === 'verif') {
       return {
         repere: repereDuCas({ type: 'verif' }),

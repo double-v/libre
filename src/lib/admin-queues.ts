@@ -20,6 +20,8 @@ export interface AdminQueues {
   feedback: number;
   /** Indices et photos à revoir (anciennes files « Indices » et « Profils à vérifier »). */
   profils: number;
+  /** Candidats qui attendent l'accueil (spec 014) ; déjà comptés dans `atraiter`. */
+  candidats: number;
 }
 
 /** Le strict nécessaire du client Prisma : les retours ouverts. */
@@ -44,11 +46,12 @@ export async function countAdminQueues(db: QueueCounter, compterCas: () => Promi
     reports: c.report,
     verifications: c.verif,
     profils: c.indice + c.photo + c.reponse,
+    candidats: c.candidats,
     feedback: retours.status === 'fulfilled' ? retours.value : 0,
   };
 }
 
 /** Une pastille, pas un total : depuis l'app membre, l'admin veut savoir s'il y a quelque chose, pas combien. */
 export function hasPendingQueues(q: Partial<AdminQueues>): boolean {
-  return (q.atraiter ?? 0) > 0 || (q.reports ?? 0) > 0 || (q.verifications ?? 0) > 0 || (q.feedback ?? 0) > 0 || (q.profils ?? 0) > 0;
+  return (q.atraiter ?? 0) > 0 || (q.reports ?? 0) > 0 || (q.verifications ?? 0) > 0 || (q.feedback ?? 0) > 0 || (q.profils ?? 0) > 0 || (q.candidats ?? 0) > 0;
 }

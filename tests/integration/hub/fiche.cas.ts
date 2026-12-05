@@ -106,6 +106,8 @@ describe('fiche membre (T035, T035b)', () => {
       invitation: null,
       retrait: null,
       admin: false,
+      // Compte factice accueilli par défaut (aides-hub) : spec 014.
+      accueilAt: '2026-11-01T10:00:00.000Z',
     });
   });
 
