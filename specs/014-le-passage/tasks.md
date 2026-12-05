@@ -237,7 +237,7 @@
 ## Phase 10: Polish & vérification
 
 - [x] T074 [P] Export RGPD : `src/app/api/users/me/export/route.ts` ajoute l'avatar, les messages écrits, les pouces donnés et le nombre de pouces reçus. Étendre `tiers-never-leak` : aucun identifiant ni pseudo de donneur, aucun message d'autrui
-- [ ] T075 [P] CGU et politique : ajouter une section « Le Passage » (non chiffré de bout en bout, 30 jours, lu en cas de signalement, pouce visible de l'équipe seulement) dans les pages `src/app/(legal)/**`, puis relire le français
+- [x] T075 [P] CGU et politique : ajouter une section « Le Passage » (non chiffré de bout en bout, 30 jours, lu en cas de signalement, pouce visible de l'équipe seulement) dans les pages `src/app/(legal)/**`, puis relire le français
 - [ ] T076 [P] Vérifier le parcours `/bienvenue` : l'étape « Ce que je cherche » explique en une phrase qu'elle décide aussi des croisements au Passage
 - [ ] T077 E2E sur l'app servie (base locale + seed factice) : `tests/e2e/passage-mot.spec.ts` (Q4), `passage-pouce.spec.ts` (Q5), `passage-admin-accueil.spec.ts` (Q6), `passage-mobile.spec.ts` (Q12 : 375×812 et 1280×800, aucun scroll horizontal de page, cibles ≥ 44 px échantillonnées sur plusieurs points, mouvement réduit)
 - [ ] T078 Mesure Q13 : le test E2E compte les requêtes vers l'application pendant 5 minutes d'inactivité dans le Passage, au plus 3, sans répétition périodique

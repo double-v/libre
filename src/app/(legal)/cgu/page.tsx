@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { regle } from '@/lib/retention/regles';
 
 export const metadata: Metadata = {
   title: 'Conditions générales d\'utilisation',
@@ -36,7 +37,7 @@ export default function CGUPage() {
         <li>Découverte de célibataires par géolocalisation</li>
         <li>Système de &quot;like&quot; et de match mutuel</li>
         <li>Messagerie chiffrée (portée exacte décrite au §9.1 et au §8.1 de la politique de confidentialité)</li>
-        <li>Espace communautaire &quot;Le Carré&quot;</li>
+        <li>Le Passage, une rue où l&apos;on se croise sous forme d&apos;avatar et où l&apos;on se laisse des mots</li>
         <li>Vérification d&apos;identité par selfie</li>
         <li>Signalement et modération</li>
       </ul>
@@ -58,6 +59,12 @@ export default function CGUPage() {
       <p>
         L&apos;inscription est <strong>gratuite et illimitée</strong>. Aucune fonctionnalité n&apos;est
         réservée à une version payante.
+      </p>
+      <p>
+        Un nouveau compte commence par le Passage, avec son propre profil et ses paramètres. Le reste du
+        Service (Découvrir, la messagerie, les profils détaillés des autres membres) s&apos;ouvre après un
+        accueil décidé à la main par l&apos;équipe de Libre. Cet accueil ne s&apos;obtient pas par un nombre
+        de gestes ou de jours, et l&apos;équipe ne s&apos;engage sur aucun délai.
       </p>
 
       {/* ─── 4. Compte utilisateur ─── */}
@@ -96,7 +103,7 @@ export default function CGUPage() {
           Ne pas promouvoir, proposer ni vendre de produits stupéfiants ou illicites, que ce soit dans votre profil,
           vos réponses aux questions ou vos messages
         </li>
-        <li>Ne pas spammer le Carré ou les messageries privées</li>
+        <li>Ne pas envoyer de messages en masse au Passage ou dans les messageries privées</li>
         <li>Ne pas tenter de contourner les mesures de sécurité (anti-bot, vérification)</li>
         <li>Ne pas créer de faux profil ou de compte bot</li>
         <li>Respecter les lois françaises en vigueur</li>
@@ -178,6 +185,22 @@ export default function CGUPage() {
         effacés par leur auteur, ainsi que les conversations liées à un match rompu ou à une suppression
         de compte, sont purgés conformément au §5 des présentes CGU et à la
         <a href="/confidentialite">Politique de confidentialité</a>.
+      </p>
+
+      {/* ─── 9.2 Le Passage ─── */}
+      <h3>9.2 Le Passage</h3>
+      <p>
+        Les mots échangés au Passage <strong>ne sont pas chiffrés</strong>. Ils sont conservés en clair sur
+        nos serveurs pendant {regle('messagesPassage').jours} jours après leur envoi, puis effacés. Si
+        l&apos;une des deux personnes signale l&apos;autre, l&apos;équipe de Libre peut lire leurs derniers
+        échanges : une copie en est jointe au signalement et suit la durée de conservation des
+        signalements.
+      </p>
+      <p>
+        Au Passage, les autres membres voient votre avatar, sa phrase et votre pseudo, jamais vos photos
+        ni une distance chiffrée. Le pouce qu&apos;un membre donne après un échange n&apos;est visible que de
+        l&apos;équipe : il n&apos;est montré ni à la personne qui le reçoit, ni à personne d&apos;autre. Il
+        éclaire l&apos;équipe, mais ne décide jamais d&apos;un accueil.
       </p>
 
       {/* ─── 10. Modifications ─── */}
