@@ -47,6 +47,7 @@ export const REPERES: Record<TypeCas, string> = {
   reponse: 'Un moyen de contact, même écrit en toutes lettres, n’a pas sa place dans une réponse.',
   indice: 'Un indice ne suffit jamais pour sanctionner. Le selfie lève le doute sans rien retirer au membre.',
   relecture: 'Relis le profil corrigé : s’il respecte les règles, rends-le visible.',
+  candidat: '',
 };
 
 const REPERE_ARGENT = 'Une demande d’argent à quelqu’un rencontré sur Libre suffit pour bannir, même au premier signalement.';

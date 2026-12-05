@@ -37,3 +37,4 @@ import './hub/gestes.cas';
 import './hub/liste.cas';
 import './hub/fiche.cas';
 import './hub/signalements-groupe.cas';
+import './hub/candidats.cas';

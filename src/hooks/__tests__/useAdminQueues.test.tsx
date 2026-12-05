@@ -52,6 +52,12 @@ describe('useAdminQueues', () => {
     expect(result.current.hasPending).toBe(false);
   });
 
+  it('un candidat qui attend son accueil suffit à allumer la pastille (spec 014)', async () => {
+    fetchMock.mockImplementation(() => respond({ reports: 0, verifications: 0, feedback: 0, profils: 0, candidats: 1 }));
+    const { result } = renderHook(() => useAdminQueues({ enabled: true }));
+    await waitFor(() => expect(result.current.hasPending).toBe(true));
+  });
+
   it('recharge à chaque changement de route', async () => {
     const { result, rerender } = renderHook(() => useAdminQueues({ enabled: true }));
     await waitFor(() => expect(result.current.hasPending).toBe(true));

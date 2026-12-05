@@ -29,7 +29,7 @@ vi.mock('@/lib/moderation/membres', () => ({ __esModule: true, compterCas: () =>
 
 const { default: AdminLayout } = await import('../layout');
 
-const cas = (o: Partial<Compteurs> = {}): Compteurs => ({ atraiter: 0, verif: 0, report: 0, photo: 0, reponse: 0, indice: 0, ...o });
+const cas = (o: Partial<Compteurs> = {}): Compteurs => ({ atraiter: 0, verif: 0, report: 0, photo: 0, reponse: 0, indice: 0, candidats: 0, ...o });
 
 async function renderLayout() {
   const tree = await AdminLayout({ children: <p>contenu</p> });

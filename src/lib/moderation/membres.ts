@@ -145,6 +145,7 @@ function filtreSql(filtre: Filtre): Prisma.Sql {
     case 'verifies': return Prisma.sql`m.verifie`;
     case 'masques': return Prisma.sql`m.retrait`;
     case 'bannis': return Prisma.sql`m.banni`;
+    case 'candidats': return Prisma.sql`FALSE`; // squelette (rouge de T042)
     case 'nonconf': return Prisma.sql`NOT m.confirme`;
     case 'tous': return Prisma.sql`TRUE`;
   }
@@ -266,6 +267,7 @@ export async function compterCas(): Promise<Compteurs> {
     photo: par.photo ?? 0,
     reponse: par.reponse ?? 0,
     indice: par.indice ?? 0,
+    candidats: 0,
   };
 }
 

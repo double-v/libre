@@ -12,7 +12,7 @@ const d = (iso: string) => new Date(iso);
 
 describe('gravité par type (data-model.md)', () => {
   it.each([
-    ['report', 'bad'], ['verif', 'warn'], ['photo', 'warn'], ['reponse', 'warn'], ['relecture', 'warn'], ['indice', 'info'],
+    ['report', 'bad'], ['verif', 'warn'], ['photo', 'warn'], ['reponse', 'warn'], ['relecture', 'warn'], ['indice', 'info'], ['candidat', 'info'],
   ] as const)('%s → %s', (type, g) => expect(GRAVITE[type]).toBe(g));
 });
 
@@ -67,11 +67,11 @@ describe('tri par urgence (FR-015)', () => {
 });
 
 describe('filtres et tris acceptés', () => {
-  it('douze filtres, dans l’ordre du prototype', () => {
-    expect(FILTRES.map((f) => f.cle)).toEqual(['atraiter', 'verif', 'report', 'photo', 'reponse', 'indice', 'douteux', 'verifies', 'masques', 'bannis', 'nonconf', 'tous']);
+  it('treize filtres, dans l’ordre du prototype, « Candidats » en dernier filtre de travail (spec 014)', () => {
+    expect(FILTRES.map((f) => f.cle)).toEqual(['atraiter', 'verif', 'report', 'photo', 'reponse', 'indice', 'candidats', 'douteux', 'verifies', 'masques', 'bannis', 'nonconf', 'tous']);
   });
   it('seuls les filtres de travail portent un compteur (FR-014)', () => {
-    expect([...FILTRES_TRAVAIL]).toEqual(['atraiter', 'verif', 'report', 'photo', 'reponse', 'indice']);
+    expect([...FILTRES_TRAVAIL]).toEqual(['atraiter', 'verif', 'report', 'photo', 'reponse', 'indice', 'candidats']);
   });
   it.each(['atraiter', 'tous', 'nonconf'])('filtre %s accepté', (f) => expect(estFiltre(f)).toBe(true));
   it.each(['', 'ATRAITER', 'tous ', 'relecture;', '__proto__', 'toString'])('filtre « %s » refusé', (f) => expect(estFiltre(f)).toBe(false));

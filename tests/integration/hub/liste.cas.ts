@@ -112,7 +112,7 @@ describe('liste du hub Membres (T026, T026a)', () => {
     expect({ report: delta.report, photo: delta.photo, indice: delta.indice, reponse: delta.reponse }).toEqual({ report: 3, photo: 2, indice: 5, reponse: 0 });
     // Le fichier `verification-code` peut écrire des selfies en même temps :
     // on vérifie la somme sans dépendre de lui.
-    expect(apres.atraiter).toBe(apres.verif + apres.report + apres.photo + apres.reponse + apres.indice);
+    expect(apres.atraiter).toBe(apres.verif + apres.report + apres.photo + apres.reponse + apres.indice + apres.candidats);
     expect(delta.verif).toBeGreaterThanOrEqual(1);
   });
 

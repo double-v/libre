@@ -27,7 +27,7 @@ export interface QueueCounter {
   feedback: { count(args: { where: { status: string } }): Promise<number> };
 }
 
-const AUCUN_CAS: Compteurs = { atraiter: 0, verif: 0, report: 0, photo: 0, reponse: 0, indice: 0 };
+const AUCUN_CAS: Compteurs = { atraiter: 0, verif: 0, report: 0, photo: 0, reponse: 0, indice: 0, candidats: 0 };
 
 /**
  * Un comptage qui échoue vaut 0 pour SA source seulement : si les cas ne se

@@ -14,6 +14,7 @@ export const LIBELLE_CAS: Record<TypeCas, string> = {
   reponse: 'Réponse',
   relecture: 'Relecture',
   indice: 'Indice',
+  candidat: 'Candidat',
 };
 
 /** Étiquette de statut ; un compte actif n'en porte pas. */
