@@ -165,8 +165,8 @@
 **Goal** : la présence en direct sans identifiant dans le canal.
 **Independent Test** : quickstart Q7.
 
-- [ ] T048 [P] [US4] Test `src/lib/passage/__tests__/jeton.test.ts` : l'aller-retour fonctionne ; deux jetons du même membre diffèrent ; un jeton altéré, expiré ou signé par une autre clé est refusé ; le jeton ne contient pas l'uuid en clair. **Rouge attendu.**
-- [ ] T049 [US4] Implémenter `src/lib/passage/jeton.ts` (AES-256-GCM, HKDF(`NEXTAUTH_SECRET`, `passage-jeton`), expiration à 2 h). Rendre T048 vert
+- [x] T048 [P] [US4] Test `src/lib/passage/__tests__/jeton.test.ts` : l'aller-retour fonctionne ; deux jetons du même membre diffèrent ; un jeton altéré, expiré ou signé par une autre clé est refusé ; le jeton ne contient pas l'uuid en clair. **Rouge attendu.**
+- [x] T049 [US4] Implémenter `src/lib/passage/jeton.ts` (AES-256-GCM, HKDF(`NEXTAUTH_SECRET`, `passage-jeton`), expiration à 2 h). Rendre T048 vert
 - [ ] T050 [P] [US4] Test `src/app/api/pusher/auth/__tests__/presence.test.ts` : `presence-passage` est signé avec `user_id` égal à un jeton et un `user_info` vide ; il est refusé si le Passage est coupé ; les autres canaux sont inchangés ; un `presence-*` inconnu est refusé.
 - [ ] T051 [US4] Étendre `src/app/api/pusher/auth/route.ts` (`authorizeChannel` avec presence_data). Rendre T050 vert
 - [ ] T052 [P] [US4] Test hostile `src/app/api/passage/__tests__/croiser.test.ts` : un jeton forgé, un jeton expiré, un voisin incompatible, bloqué ou écarté, et soi-même donnent tous une 404 identique (statut et corps, comparés octet à octet) ; un voisin compatible donne `{voisinId, palier}`. **Rouge attendu.**
