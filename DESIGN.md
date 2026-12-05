@@ -807,7 +807,12 @@ La rationalisation CSS passe par cette couche. **Aucun composant ne devrait êtr
 | `Input` | default, hover, focus, error, disabled | text, email, password (œil de révélation), search, textarea | Tous les `<input>` et `<textarea>` |
 | `Card` | default, hover (rare), interactive | profile, crossing, match, filter, modal, **media** (#348) | Tous les blocs `rounded-xl border` du site |
 | `Tag` | default, selected, hover, disabled | chip, badge | Tous les chips/badges dispersés |
-| `Avatar` | default, with-online-dot, with-badge, placeholder | sm, md, lg, xl | Tous les avatars inline |
+| `Avatar` | debout, en marche, sur le perron, assoupi ; mouvement réduit (figé) ; config inconnue (rendu par défaut) | pied, portrait (48 / 96 px) | Rendu « Affiche » des avatars du Passage (spec 014). L'ancienne ligne « avatar photo » n'a jamais été construite : la photo de profil garde ses composants. |
+| `AvatarAtelier` | modifié, enregistrement, enregistré, refus (config, phrase, plafond) | — | L'atelier d'avatar du Passage (spec 014, US2) |
+| `PassageScene` | jour, soir, nuit × clair, sombre ; mouvement réduit | — | La rue du Passage (spec 014, US1) |
+| `PassageRencontre` | ouvert, fermé ; voisin là ou assoupi | panneau (≥ 900 px), feuille (< 900 px) | Le panneau de rencontre (spec 014) |
+| `PorteBoite` | vide, levée (mot en attente) | — | La boîte aux lettres devant la porte (spec 014) |
+| `PassageAccueilCandidat` | — | — | L'accueil d'un candidat dans le Passage (spec 014) |
 | `Modal` | open, closed | centered, bottom-sheet | Dialog, confirm, profile-modal |
 | `EmptyState` | — | error, no-data, no-results, no-crossings | Tous les états vides "Nothing here" |
 | `Toast` | enter, visible, exit (auto-dismiss) | success, info, error | Confirmations fugaces d'action (signalement, check-in validé, sauvegarde) |
@@ -837,6 +842,133 @@ La rationalisation CSS passe par cette couche. **Aucun composant ne devrait êtr
   connexion. L'œil est un vrai `<button>` de 44 px, `aria-pressed` + libellé qui
   annonce l'action à venir (« Voir le mot de passe » / « Masquer le mot de
   passe ») — à ne retirer (`revealable={false}`) que pour une raison explicite.
+
+### Le Passage — avatars « Affiche » et scène (spec 014)
+
+Décision de l'opérateur : la direction des avatars est **« Affiche »**, issue de
+la direction Douce. Ce sont des silhouettes adultes en aplats, sans contour ni
+visage. Seul le profil du nez se lit, et une ombre tombe d'un seul côté. La
+posture, la coiffure et les couleurs disent qui l'on est. La référence est le
+prototype `getlibre/014-avatars-adultes` (sélecteur `dir=affiche`). Figurine,
+Croquis et Découpage sont écartés : le code ne porte que l'Affiche.
+
+#### `Avatar` (`src/components/ui/Avatar.tsx`)
+
+- **Entrée** : une config d'index (`AvatarConfig`, catalogue v2) et rien
+  d'autre. Le dessin ne lit que des index traduits par le catalogue : aucune
+  chaîne venue du client n'entre dans le SVG. Il n'y a pas non plus
+  d'`innerHTML` : chaque forme est un élément React.
+- **Config inconnue ou corrompue** (version inconnue, index hors borne, champ
+  en trop) : rendu par défaut, sans erreur. Le validateur du serveur est
+  réutilisé tel quel.
+- **Poses** : `debout`, `marche`, `perron` (assis sur sa marche, éveillé),
+  `sommeil` (assis, tête inclinée). Le fauteuil reste un fauteuil dans toutes
+  les poses.
+- **Cadres** : `pied` (vue en pied, `viewBox -15 0 130 200`, le sol à 98 %) et
+  `portrait` (tête et épaules, carré, pour 48 et 96 px).
+- **Mouvement** : le poids passe d'une jambe à l'autre, le haut du corps
+  respire, la tête balance et l'écharpe flotte. En marche, les jambes et les
+  bras alternent et le fauteuil roule. Tout est **figé** sous
+  `prefers-reduced-motion: reduce`, et aussi avec la prop `fige` (vignettes).
+  Les délais (`delai`) désynchronisent une rue entière.
+- **Visage** : l'Affiche n'en dessine pas. Les yeux, la bouche, le fard à
+  paupières, l'eye-liner et le fard à joues restent dans la config, mais on
+  ne les voit pas. On voit le rouge à lèvres (un indice sur le profil), la
+  pilosité, les lunettes, les boucles d'oreilles et les particularités de
+  peau.
+- **Taches de rousseur** : elles forment un semis de petits points de tailles
+  inégales, *sous* la ligne des yeux, sur la pommette et le nez. Le prototype
+  les alignait à hauteur des yeux : de loin, ou tête inclinée, on aurait dit
+  des yeux clos. Un test garde leur position.
+- **A11y** : le SVG est décoratif (`aria-hidden`). Le nom accessible est porté
+  par le bouton ou la carte qui l'entoure.
+
+#### `AvatarAtelier` (`src/components/ui/AvatarAtelier.tsx`)
+
+- **Aperçu** : une scène de trottoir avec trois poses (« Debout », « En
+  marche », « Sur le perron ») et trois tailles réelles (portrait de 96 px,
+  portrait de 48 px, taille dans la rue).
+- **Onglets** (`role="tablist"`, flèches gauche et droite) : Corps, Allure,
+  Peau, Cheveux, Visage, Tenue, Accessoires, Pin's. **Aucun libellé genré**,
+  aucun préréglage. La barbe, le maquillage, la jupe et les cheveux longs sont
+  offerts à tout le monde.
+- **Choix** : des puces (`aria-pressed`) et des nuanciers ronds de 44 px, avec
+  un nom accessible en phrase (« Teinte de peau 3 sur 12… »). Focus ring
+  coral partout (`focus-visible:shadow-focus`).
+- **Onglet Visage** : une phrase dit que le dessin du Passage ne montre pas
+  les visages, et que ces choix restent enregistrés.
+- **« Tirer au hasard »** : le même tirage que le serveur (`tirerAvatar`),
+  jamais de pin's.
+- **Phrase de rue** (facultative, 80 caractères au plus).
+- **Enregistrement** : `PUT /api/passage/avatar`. Chaque refus est dit en
+  phrase complète : « Cet avatar n'a pas pu être enregistré… », « Ta phrase
+  ne peut pas être publiée… », « Tu as beaucoup modifié ton avatar… ».
+
+#### `PassageScene`, `PassageRencontre`, `PorteBoite`, `PassageAccueilCandidat`
+
+Ces composants sont proposés ici pour la US1 et l'accueil des candidats. Ils
+consomment **uniquement** les familles `--passage-*` et `--av-*` ci-dessous.
+
+- **`PassageScene`** (`src/components/passage/`) : la rue en parallaxe (ciel,
+  silhouettes lointaines et proches, façades, trottoir, lampadaires), le ciel
+  posé par `data-ciel="jour|soir|nuit"` sur son conteneur, et une navigation
+  au clavier (flèches, tabulation vers les avatars proches). Aucun scroll
+  horizontal de page à 375 px.
+- **`PassageRencontre`** : un panneau à côté de la scène à partir de 900 px,
+  une feuille en bas d'écran en dessous. On y voit le portrait, la figure en
+  pied, la phrase de rue, les mots, et les gestes « Son profil », « Signaler »
+  et « Ne plus croiser ».
+- **`PorteBoite`** : la boîte aux lettres devant sa porte. Son drapeau se lève
+  quand un mot attend, sans aucun nombre (règle de `NotificationDot`).
+- **`PassageAccueilCandidat`** : la phrase d'accueil d'un candidat et le
+  chemin vers son atelier.
+
+#### Tokens `--av-*` (avatars)
+
+Ce sont des valeurs **nommées**, pas des `color-mix` des tokens de marque : la
+couleur d'une personne ne doit pas changer avec le thème de celle qui la
+regarde. Un pull « Corail » reste corail sous le skin arcade.
+
+| Famille | Tokens | Valeurs |
+|---|---|---|
+| Peaux | `--av-peau-1` … `--av-peau-12` (de la plus foncée à la plus claire), `--av-peau-13` (menthe), `--av-peau-14` (lavande) | `#3A2219` → `#FCEDE2`, `#B9D9C4`, `#CFC2EE` |
+| Cheveux | `--av-ch-{noir, brun, chatain, roux, blondfonce, blond, gris, blanc, corail, prune, menthe, encre}` | du `#1D1411` au `#ECE7E2`, puis fantaisie |
+| Tissus | `--av-t-{corail, abricot, miel, rose, sauge, canard, prune, nuit, creme, olive, brique, jean, anthracite}` | repris du prototype |
+| Maquillage | `--av-mq-{corail, prune, rose, brique, nude, or}` | repris du prototype |
+| Encre | `--av-encre` (montures, note), `--av-fonce` (base du côté à l'ombre, par `color-mix`), `--av-clair` (cols), `--av-filet` (filet presque invisible) | `#24141A`, `#1A0E12`, `#FFFFFF`, `rgb(42 23 18 / .14)` |
+| Ombre | `--av-ombre` (ombre d'un seul côté, en dégradé), `--av-ombre-sol` | `#2A1712`, `rgb(42 23 18 / .16)` ; la nuit et en sombre, `rgb(0 0 0 / .35)` |
+| Matières | `--av-chaussure`, `--av-socket`, `--av-metal`, `--av-or`, `--av-bois`, `--av-verre`, `--av-fauteuil`, `--av-motif` | `--av-fauteuil` s'éclaircit la nuit et en sombre (`#6C6266`), sinon il disparaît sur le trottoir |
+| Peau, détails | `--av-vitiligo`, `--av-rousseur`, `--av-rousseur-fonce`, `--av-cicatrice`, `--av-cicatrice-fonce`, `--av-grain` | la variante `-fonce` s'applique aux quatre peaux les plus foncées |
+
+#### Tokens `--passage-*` (scène)
+
+Ils sont posés par ciel, sur le conteneur de la scène (`data-ciel`), et
+déclinés par mode. La nuit est la même dans les deux modes.
+
+| Rôle | Tokens |
+|---|---|
+| Ciel | `--passage-ciel-haut`, `--passage-ciel-bas`, `--passage-horizon`, `--passage-astre` |
+| Silhouettes du décor | `--passage-silhouette-loin`, `--passage-silhouette-proche`, `--passage-facade-1` à `-3`, `--passage-toit`, `--passage-fenetre`, `--passage-fenetre-allumee`, `--passage-porte`, `--passage-lampe`, `--passage-lampe-tete` |
+| Sol | `--passage-sol`, `--passage-sol-joint`, `--passage-bordure` |
+| Halo | `--passage-halo` (flaque des lampadaires, transparente le jour) |
+| Perron | `--passage-perron`, `--passage-perron-bord`, `--passage-perron-arete`, `--passage-perron-lueur` |
+
+| Ciel × mode | ciel (haut → horizon) | sol | perron / bord |
+|---|---|---|---|
+| jour, clair | `#FDF0ED` → `#F4B58A` | `#EDD9C7` | `#D9B79C` / `#9C6B52` |
+| jour, sombre | `#2B1D26` → `#7A4A3E` | `#3A2A2E` | `#5E4248` / `#B08A90` |
+| soir, clair | `#6A3550` → `#F4B58A` | `#DCB5A0` | `#C9957C` / `#7A4440` |
+| soir, sombre | `#2E1424` → `#9A5440` | `#3E2628` | `#6A444A` / `#C4949A` |
+| nuit (les deux modes) | `#12090F` → `#43202A` | `#26151B` | `#5A3A44` / `#C9A0A8` |
+
+**Le perron reste lisible de nuit.** Dans le prototype, la marche de nuit
+(`#27151C`, bord `#43293A`) se confondait avec le trottoir (`#26151B`) : un
+contraste de 1,00 pour l'aplat et de 1,34 pour le bord. Les tokens corrigent
+cela dans tous les ciels. Le bord fait au moins **3:1** contre le sol (WCAG
+1.4.11, objet graphique), et l'aplat au moins 1,3:1. La nuit, une lueur de
+porte (`--passage-perron-lueur`) éclaire aussi ses abords. La garde
+`src/__tests__/passage-tokens.test.ts` recalcule ces contrastes depuis
+`globals.css`.
 
 ### SiteNav (`src/components/ui/SiteNav.tsx`)
 
