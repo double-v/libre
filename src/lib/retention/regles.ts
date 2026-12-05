@@ -21,7 +21,7 @@ export interface RegleRetention {
   /** Âge au-delà duquel la ligne est purgée, en jours, à compter de `depuis`. */
   jours: number;
   /** Ce que mesure l'âge. */
-  depuis: 'création' | 'résolution' | 'expiration' | 'effacement' | 'décision' | 'bannissement' | 'mise en retrait';
+  depuis: 'création' | 'résolution' | 'expiration' | 'effacement' | 'décision' | 'bannissement' | 'mise en retrait' | 'dernier mot';
 }
 
 export const REGLES_RETENTION = [
@@ -51,6 +51,10 @@ export const REGLES_RETENTION = [
   // #437 : un compte masqué pour vérification qui ne se fait jamais vérifier
   // ne reste pas indéfiniment en base.
   { id: 'retraitsSansSelfie', donnees: 'Compte masqué pour vérification, jamais vérifié (compte entier)', duree: '90 jours après la mise en retrait, sauf selfie en cours d’examen', jours: 90, depuis: 'mise en retrait' },
+  // Spec 014 : les mots du Passage ne sont pas chiffrés de bout en bout ;
+  // un signalement en garde sa propre copie (`Report.passageSnapshot`).
+  { id: 'messagesPassage', donnees: 'Mots échangés au Passage (non chiffrés de bout en bout)', duree: '30 jours', jours: 30, depuis: 'création' },
+  { id: 'rencontresPassage', donnees: 'Rencontres du Passage et leurs pouces', duree: '1 an après le dernier mot', jours: 365, depuis: 'dernier mot' },
   { id: 'consentTrace', donnees: 'Trace technique du consentement (adresse IP, navigateur)', duree: '3 ans — le consentement lui-même est conservé', jours: 3 * 365, depuis: 'création' },
 ] as const satisfies readonly RegleRetention[];
 
