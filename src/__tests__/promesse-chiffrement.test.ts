@@ -18,6 +18,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
+import { MENTION_PASSAGE } from '@/lib/passage/mention';
+import { regle } from '@/lib/retention/regles';
 
 const SRC = path.resolve(__dirname, '..');
 
@@ -31,6 +33,13 @@ const PROMESSES_INTERDITES = [
   "seuls l'expediteur et le destinataire",
   'personne d\'autre ne peut les lire',
 ];
+
+/**
+ * Spec 014, FR-025 : la seule négation permise, dans le seul fichier qui porte
+ * la mention du Passage. Elle dit ce qui n'est **pas** garanti ; toute autre
+ * occurrence de « bout en bout », y compris dans ce fichier, reste une faute.
+ */
+const NEGATION_PERMISE = { fichier: path.join('lib', 'passage', 'mention.ts'), phrase: 'ne sont pas chiffres de bout en bout' };
 
 function fichiersSources(dir: string): string[] {
   const out: string[] = [];
@@ -69,7 +78,8 @@ describe('promesses de chiffrement (#337)', () => {
     const fautifs: string[] = [];
 
     for (const fichier of fichiersSources(SRC)) {
-      const contenu = normalise(sansCommentaires(readFileSync(fichier, 'utf8')));
+      let contenu = normalise(sansCommentaires(readFileSync(fichier, 'utf8')));
+      if (path.relative(SRC, fichier) === NEGATION_PERMISE.fichier) contenu = contenu.replace(NEGATION_PERMISE.phrase, '');
       for (const promesse of PROMESSES_INTERDITES) {
         if (contenu.includes(normalise(promesse))) {
           fautifs.push(`${path.relative(SRC, fichier)} → « ${promesse} »`);
@@ -78,5 +88,62 @@ describe('promesses de chiffrement (#337)', () => {
     }
 
     expect(fautifs).toEqual([]);
+  });
+});
+
+/**
+ * Spec 014, FR-025 : les mots du Passage sont en clair côté serveur. La
+ * mention du panneau de rencontre le dit, en phrases complètes, et la durée
+ * qu'elle annonce est celle que la purge applique. Aucune autre copie du
+ * Passage ne parle de chiffrement : une seule phrase fait foi.
+ */
+describe('promesse du Passage (spec 014, FR-025)', () => {
+  const mention = normalise(MENTION_PASSAGE);
+
+  it('la mention dit que les mots ne sont pas chiffrés de bout en bout', () => {
+    expect(mention).toContain('ne sont pas chiffres de bout en bout');
+  });
+
+  it('elle dit qu’ils sont lisibles par l’équipe en cas de signalement', () => {
+    expect(mention).toContain("l'equipe");
+    expect(mention).toMatch(/signale/);
+    expect(mention).toContain('en clair');
+  });
+
+  it('la durée annoncée est celle de la règle de purge', () => {
+    expect(MENTION_PASSAGE).toContain(`${regle('messagesPassage').jours} jours`);
+  });
+
+  it('en phrases complètes : majuscule au début, point à la fin de chaque phrase', () => {
+    const phrases = MENTION_PASSAGE.split(/(?<=\.)\s+/);
+    expect(phrases.length).toBeGreaterThanOrEqual(2);
+    for (const p of phrases) expect(p, p).toMatch(/^[A-ZÀ-Ý].*\.$/);
+  });
+
+  it('la politique de conservation ne promet rien non plus', () => {
+    expect(normalise(regle('messagesPassage').donnees)).not.toMatch(/chiffr/);
+  });
+
+  /** Fichiers d'écran du Passage : pages et composants dont le chemin le nomme. */
+  function ecransDuPassage(): string[] {
+    return ['app', 'components']
+      .flatMap((d) => fichiersSources(path.join(SRC, d)))
+      .filter((f) => /passage/i.test(path.relative(SRC, f)));
+  }
+
+  /** Ce qu'un écran du Passage dit du chiffrement, hors la mention importée. */
+  function parleDeChiffrement(source: string): boolean {
+    return /chiffr|crypt|e2e|securis/.test(normalise(sansCommentaires(source)).replace(/mention_passage/g, ''));
+  }
+
+  it('aucun écran du Passage ne parle de chiffrement en dehors de la mention', () => {
+    const fautifs = ecransDuPassage().filter((f) => parleDeChiffrement(readFileSync(f, 'utf8')));
+    expect(fautifs.map((f) => path.relative(SRC, f))).toEqual([]);
+  });
+
+  it('le détecteur mord : une copie fautive est attrapée, la mention importée passe', () => {
+    expect(parleDeChiffrement('<p>Tes mots sont chiffrés.</p>')).toBe(true);
+    expect(parleDeChiffrement('<p>Échanges sécurisés.</p>')).toBe(true);
+    expect(parleDeChiffrement('<p>{MENTION_PASSAGE}</p>')).toBe(false);
   });
 });

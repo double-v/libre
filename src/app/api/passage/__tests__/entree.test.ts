@@ -222,6 +222,32 @@ describe('GET /api/passage', () => {
     expect(json.reglages).toEqual({ seuilPouce: 7 });
   });
 
+  describe('exclusion du Passage (`squareBannedUntil`, libellé « Exclu du Passage »)', () => {
+    const exclure = (n: number, jusqua: Date) => {
+      const u = donnees.user.find((x) => x.id === id(n))!;
+      u.squareBannedUntil = jusqua;
+    };
+
+    it('un membre exclu reçoit 403 « exclu », sans aucun voisin', async () => {
+      exclure(1, new Date(Date.now() + 86_400_000));
+      const res = await GET();
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: 'exclu' });
+    });
+
+    it('une exclusion échue n’empêche plus d’entrer', async () => {
+      exclure(1, jours(1));
+      expect((await GET()).status).toBe(200);
+    });
+
+    it('un voisin exclu n’apparaît pas ; son exclusion échue, il réapparaît', async () => {
+      exclure(2, new Date(Date.now() + 86_400_000));
+      expect(pseudos(await (await GET()).json())).not.toContain('Voisin-Proche');
+      exclure(2, jours(1));
+      expect(pseudos(await (await GET()).json())).toContain('Voisin-Proche');
+    });
+  });
+
   it('au plus 60 voisins par visite', async () => {
     const nombreux = Array.from({ length: 80 }, (_, i) => membre(200 + i, `Foule-${i}`));
     monter();
