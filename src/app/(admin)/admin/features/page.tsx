@@ -1,4 +1,5 @@
 import FeatureSwitches from '@/components/admin/FeatureSwitches';
+import PassageReglages from '@/components/admin/PassageReglages';
 
 /** Interrupteurs de fonctionnalités (#418) — coupe-feu sans redéploiement. */
 export default function AdminFeaturesPage() {
@@ -10,6 +11,9 @@ export default function AdminFeaturesPage() {
         « en pause », jamais « désactivé ». Chaque changement est journalisé.
       </p>
       <FeatureSwitches />
+      <div className="mt-6">
+        <PassageReglages />
+      </div>
     </div>
   );
 }
