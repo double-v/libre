@@ -25,7 +25,7 @@ function svgDe(ui: React.ReactElement): SVGSVGElement {
   return svg;
 }
 /** Le balisage sans les identifiants de <defs>, propres à chaque instance. */
-const sansIds = (svg: Element) => svg.outerHTML.replace(/av-[a-z]+-[A-Za-z0-9_-]+/g, 'ID');
+const sansIds = (svg: Element) => svg.outerHTML.replace(/av-(ombre|rayures|pois|lueur)-[A-Za-z0-9_-]+/g, 'ID');
 
 /** Une couleur admise : un token, un mélange de tokens, un motif local, ou rien. */
 const COULEUR = /^(none|var\(--(av|passage)-[a-z0-9-]+\)|url\(#av-[a-z]+-[A-Za-z0-9_-]+\)|color-mix\(in srgb, var\(--av-[a-z0-9-]+\) \d+%, var\(--av-(fonce|clair)\)\))$/;

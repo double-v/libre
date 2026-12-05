@@ -1660,3 +1660,36 @@ input::placeholder, textarea::placeholder {
   .prose :where(th) { @apply font-semibold text-content; }
   .prose :where(hr) { @apply my-8 border-hairline; }
 }
+
+/* ── Avatars du Passage : la vie au repos (spec 014, DESIGN.md § Le Passage) ──
+   Le poids passe d'une jambe à l'autre, le haut du corps respire, la tête
+   balance, l'écharpe flotte ; en marche, jambes et bras alternent et le
+   fauteuil roule ; assoupi, seul le souffle reste, plus lent. Chaque partie
+   porte son pivot en style (repère du dessin). Les keyframes sont préfixées
+   `av-` pour ne rien écraser. `--d` désynchronise une rue entière. */
+.av .c-corps { animation: av-poids 6.4s var(--ease-in-out-soft) var(--d, 0s) infinite alternate; }
+.av .c-haut { animation: av-respire 3.4s ease-in-out var(--d, 0s) infinite; }
+.av .c-tete { animation: av-balance 5s var(--ease-in-out-soft) var(--d, 0s) infinite alternate; }
+.av .c-echarpe { animation: av-echarpe 2.6s var(--ease-in-out-soft) var(--d, 0s) infinite alternate; }
+.av-marche .c-j0, .av-marche .c-b1 { animation: av-pas-a 0.5s ease-in-out infinite alternate; }
+.av-marche .c-j1, .av-marche .c-b0 { animation: av-pas-b 0.5s ease-in-out infinite alternate; }
+.av-marche .c-haut { animation: av-rebond 0.25s ease-in-out infinite alternate; }
+.av-marche .c-corps { animation: none; }
+.av-marche .c-roue { animation: av-roue 1.1s linear infinite; }
+.av-sommeil .c-corps, .av-sommeil .c-tete, .av-sommeil .c-echarpe { animation: none; }
+.av-sommeil .c-haut { animation: av-respire-lent 5.6s ease-in-out var(--d, 0s) infinite; }
+.av-fige, .av-fige * { animation: none !important; }
+@keyframes av-poids { from { transform: rotate(-0.9deg); } to { transform: rotate(0.9deg); } }
+@keyframes av-respire { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
+@keyframes av-respire-lent { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.6px); } }
+@keyframes av-balance { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
+@keyframes av-echarpe { from { transform: rotate(-7deg); } to { transform: rotate(6deg); } }
+@keyframes av-pas-a { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }
+@keyframes av-pas-b { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes av-rebond { from { transform: translateY(0); } to { transform: translateY(-2.4px); } }
+@keyframes av-roue { to { transform: rotate(360deg); } }
+/* Mouvement réduit : l'avatar est FIGÉ, pas accéléré. Le bloc global ramène les
+   animations à 80 ms et une itération : une silhouette s'arrêterait penchée. */
+@media (prefers-reduced-motion: reduce) {
+  .av, .av * { animation: none !important; }
+}
