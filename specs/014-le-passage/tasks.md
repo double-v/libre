@@ -172,6 +172,7 @@
 - [x] T052 [P] [US4] Test hostile `src/app/api/passage/__tests__/croiser.test.ts` : un jeton forgé, un jeton expiré, un voisin incompatible, bloqué ou écarté, et soi-même donnent tous une 404 identique (statut et corps, comparés octet à octet) ; un voisin compatible donne `{voisinId, palier}`. **Rouge attendu.**
 - [x] T053 [US4] Route `src/app/api/passage/croiser/route.ts` avec le limiteur `passageCroiser`. Rendre T052 vert
 - [ ] T054 [US4] 🖼 `src/hooks/usePassagePresence.ts` : abonnement à `presence-passage` par `subscribeChannel`, `member_added` qui appelle `croiser` puis réveille l'avatar, `member_removed` qui le rendort, repli silencieux sans Pusher. Pastille « Quelqu'un est là, plus loin → » dans `PassageScene`
+  - Hook livré et testé (16 tests, rouge prouvé, mutations tuées). **Reste** : brancher `eveilles` dans la scène et la pastille, avec T034 (la scène n'existe pas encore).
 
 ---
 
