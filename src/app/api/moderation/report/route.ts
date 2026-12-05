@@ -53,6 +53,10 @@ export async function POST(request: Request) {
         status: 'pending',
         ...(answersSnapshot ? { answersSnapshot } : {}),
       },
+      // Rien de la ligne ne repart vers l'auteur : elle porte la copie des
+      // réponses de la personne signalée, que l'auteur n'a pas à lire
+      // (`answersFor`, spec 009 ; sas des candidats, spec 014).
+      select: { id: true },
     });
 
     // Faux profil, semble mineur : signaux de fiabilité (spec 006, #437).
@@ -63,7 +67,7 @@ export async function POST(request: Request) {
     // Best-effort : ne change jamais le statut de la réponse.
     after(() => sendPushToAdmins(buildPayload('admin-report', {})).catch(() => {}));
 
-    return NextResponse.json({ report }, { status: 201 });
+    return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {
     console.error('Report creation error:', error);
     return NextResponse.json(
