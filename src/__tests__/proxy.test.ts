@@ -54,6 +54,17 @@ describe('proxy — cache court du contrôle user (#146)', () => {
     expect(findUnique).toHaveBeenCalledTimes(1);
   });
 
+  it('un candidat en cache, accueilli entre-temps, passe tout de suite (revue V14)', async () => {
+    // Le push « Libre s'ouvre à toi » mène vers /discover : un candidat vu
+    // dans les 30 s ne doit pas être renvoyé vers « section fermée ».
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: null });
+    const avant = await proxy(req('/profile'));
+    expect(avant.headers.get('location')).toBeNull();
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: new Date() });
+    const apres = await proxy(req('/discover'));
+    expect(apres.headers.get('location') ?? '').not.toContain('/passage');
+  });
+
   it('après expiration du TTL (30 s), refait le findUnique', async () => {
     vi.useFakeTimers();
     try {

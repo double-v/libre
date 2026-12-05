@@ -226,6 +226,11 @@ export async function proxy(request: NextRequest) {
     // Zone admin : jamais de cache (#547). Un rôle ADMIN mis en cache juste
     // avant une rétrogradation ou une panne ouvrirait /admin jusqu'à 30 s.
     let user = zoneAdmin ? undefined : getCachedUserCheck(userId);
+    // Un candidat en cache a pu être accueilli depuis : on relit la base avant
+    // de le renvoyer vers le Passage. Sinon le push d'accueil (vers Découvrir)
+    // mènerait jusqu'à 30 s à « section fermée ». Les candidats sont peu
+    // nombreux : ce coût de lecture reste borné.
+    if (user && !user.accueilAt) user = undefined;
     if (user === undefined) {
       user = await getDb().user.findUnique({
         where: { id: userId },
