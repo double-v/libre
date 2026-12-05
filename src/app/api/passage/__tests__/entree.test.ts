@@ -152,6 +152,18 @@ describe('GET /api/passage', () => {
     expect(de('plus_loin')).toEqual(['Voisin-Lyon']);
   });
 
+  it('(0,0), la valeur par défaut d’un profil sans position, n’est pas une position : jamais « Tout près »', async () => {
+    for (const n of [1, 2]) {
+      const p = (donnees.profile as Ligne[]).find((x) => x.userId === id(n))!;
+      p.lastKnownLat = 0;
+      p.lastKnownLng = 0;
+    }
+    const json = await (await GET()).json();
+    const de = (palier: string) => json.quartiers.find((q: { palier: string }) => q.palier === palier).voisins.map((v: { pseudo: string }) => v.pseudo);
+    expect(de('tout_pres')).not.toContain('Voisin-Proche');
+    expect(de('plus_loin')).toContain('Voisin-Proche');
+  });
+
   it('tire un avatar au hasard et l’enregistre pour un membre qui n’en a pas', async () => {
     expect(donnees.avatar.some((a) => a.userId === ME)).toBe(false);
     const json = await (await GET()).json();

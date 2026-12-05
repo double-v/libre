@@ -62,8 +62,16 @@ export function whereVoisin(moi: string): Prisma.UserWhereInput {
 
 const SELECT_PROFIL = { genderIdentity: true, searchGenders: true, lastKnownLat: true, lastKnownLng: true } as const;
 
+/**
+ * (0,0) est la valeur par défaut d'un profil sans position (étape « où »
+ * passée, géolocalisation refusée) : comme Découvrir et « À proximité », on
+ * la lit comme une absence. Sinon deux comptes sans position se verraient
+ * « Tout près ».
+ */
 function positionDe(p: { lastKnownLat: number | null; lastKnownLng: number | null } | null | undefined): Position {
-  return typeof p?.lastKnownLat === 'number' && typeof p?.lastKnownLng === 'number' ? { lat: p.lastKnownLat, lng: p.lastKnownLng } : null;
+  if (typeof p?.lastKnownLat !== 'number' || typeof p?.lastKnownLng !== 'number') return null;
+  if (p.lastKnownLat === 0 && p.lastKnownLng === 0) return null;
+  return { lat: p.lastKnownLat, lng: p.lastKnownLng };
 }
 
 /** Les blocages et les écarts du lecteur, dans les deux sens, en deux lectures. */
