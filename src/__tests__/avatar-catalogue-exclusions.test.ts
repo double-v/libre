@@ -25,6 +25,12 @@ const EXCLUSIONS = [
   // Détournables
   'brosse', 'brassard', 'cagoule', 'passe montagne', 'capuche rabattue', 'capuche sur le visage', 'visage couvert',
   'masque', 'uniforme', 'treillis', 'militaire', 'police', 'rangers', 'texte', 'logo', 'slogan', 'inscription', 'lettres',
+  // Catalogue v2 : l'allure et l'objet en main ouvrent deux voies de plus.
+  // Gestes détournables
+  'bras tendu', 'bras leve', 'main levee', 'salut', 'poing', 'doigt',
+  // Objets détournables ou religieux
+  'arme', 'couteau', 'pistolet', 'fusil', 'batte', 'matraque', 'bible', 'coran', 'torah', 'livre saint', 'livre sacre',
+  'biere', 'vin', 'alcool', 'cigarette', 'drogue',
 ];
 
 const GENRE = [
@@ -47,10 +53,12 @@ function trouves(textes: readonly string[], liste: readonly string[]): string[] 
   return out;
 }
 
-function textesDuCatalogue(): string[] {
+type Catalogue = { champs: readonly { cle: string; groupe: string }[]; options: Record<string, readonly { id: string; nom: string }[]> };
+
+function textesDuCatalogue({ champs, options }: Catalogue = { champs: CHAMPS, options: OPTIONS }): string[] {
   const textes: string[] = [];
-  for (const champ of CHAMPS) textes.push(champ.groupe, champ.cle);
-  for (const [cle, liste] of Object.entries(OPTIONS)) {
+  for (const champ of champs) textes.push(champ.groupe, champ.cle);
+  for (const [cle, liste] of Object.entries(options)) {
     textes.push(cle);
     for (const o of liste) textes.push(o.id, o.nom);
   }
@@ -85,7 +93,23 @@ describe('la garde mord (catalogue factice)', () => {
     expect(trouves([libelle], GENRE)).not.toEqual([]);
   });
 
+  it.each([
+    ['al', 'tendu', 'Bras tendu'], ['al', 'poing', 'Poing levé'], ['ob', 'drapeau', 'Un petit drapeau'],
+    ['ob', 'bible', 'Une bible'], ['ob', 'couteau', 'Un couteau'], ['ha', 'uniforme', 'Uniforme'], ['co', 'cagoule', 'Cagoule'],
+  ])('une option interdite ajoutée au vrai catalogue (%s : « %s ») fait échouer la garde', (liste, id, libelle) => {
+    const options = { ...OPTIONS, [liste]: [...OPTIONS[liste as keyof typeof OPTIONS], { id, nom: libelle }] };
+    expect(trouves(textesDuCatalogue({ champs: CHAMPS, options }), EXCLUSIONS)).not.toEqual([]);
+    expect(trouves(textesDuCatalogue(), EXCLUSIONS)).toEqual([]); // le vrai catalogue, lui, reste propre
+  });
+
+  it('le catalogue v2 est bien celui qui est gardé : l’allure et l’objet en main sont lus', () => {
+    const textes = textesDuCatalogue();
+    expect(textes).toContain('Mains dans les poches');
+    expect(textes).toContain('Un parapluie');
+    expect(textes).toContain('Manteau long');
+  });
+
   it('les mots entiers seulement : « Pull », « Bob », « Sweat à capuche » passent', () => {
-    expect(trouves(['Pull', 'Bob', 'Sweat à capuche', 'Pommettes', 'Combinaison'], [...EXCLUSIONS, ...GENRE])).toEqual([]);
+    expect(trouves(['Pull', 'Bob', 'Sweat à capuche', 'Pommettes', 'Combinaison', 'Vinyle', 'Armoire', 'Saluer'], [...EXCLUSIONS, ...GENRE])).toEqual([]);
   });
 });
