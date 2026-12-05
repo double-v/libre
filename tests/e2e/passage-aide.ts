@@ -26,9 +26,31 @@ export const COMPTE = {
   accueillie: { id: '00000000-0000-4000-8014-000000000001', pseudo: 'Accueillie' },
   candidate: { id: '00000000-0000-4000-8014-000000000002', pseudo: 'Candidate' },
   enParcours: { id: '00000000-0000-4000-8014-000000000003', pseudo: 'EnParcours' },
+  equipe: { id: '00000000-0000-4000-8014-000000000004', pseudo: 'Equipe', role: 'ADMIN' },
+  arrivante: { id: '00000000-0000-4000-8014-000000000005', pseudo: 'Arrivante' },
+  romarin: { id: '00000000-0000-4000-8014-000000000013', pseudo: 'Romarin' },
 } as const;
 
-export type Compte = (typeof COMPTE)[keyof typeof COMPTE];
+/**
+ * Les voisins accueillis du seed, par pseudo : un E2E qui croise « le premier
+ * venu » s'y connecte ensuite. Ni candidat, ni compte en parcours, ni équipe :
+ * leur Passage ne s'ouvre pas de la même façon.
+ */
+export const VOISINS: Readonly<Record<string, string>> = {
+  Accueillie: COMPTE.accueillie.id,
+  Ciboulette: '00000000-0000-4000-8014-000000000010',
+  Pivoine: '00000000-0000-4000-8014-000000000011',
+  Noisette: '00000000-0000-4000-8014-000000000012',
+  Romarin: COMPTE.romarin.id,
+  Capucine: '00000000-0000-4000-8014-000000000014',
+  Mirabelle: '00000000-0000-4000-8014-000000000015',
+  Basilic: '00000000-0000-4000-8014-000000000016',
+};
+
+/** La rencontre semée au seuil du pouce, entre Accueillie et Romarin. */
+export const RENCONTRE_POUCE = '00000000-0000-4000-8014-0000000000a1';
+
+export type Compte = { id: string; pseudo: string; role?: 'ADMIN' };
 
 export const MOBILE = { width: 375, height: 812 } as const;
 export const BUREAU = { width: 1280, height: 800 } as const;
@@ -41,7 +63,7 @@ export async function contexteDe(
   options: { reducedMotion?: 'reduce' | 'no-preference' } = {},
 ): Promise<BrowserContext> {
   const jeton = await encode({
-    token: { id: compte.id, sub: compte.id, role: 'USER', name: compte.pseudo, email: `${compte.pseudo.toLowerCase()}@passage.test` },
+    token: { id: compte.id, sub: compte.id, role: compte.role ?? 'USER', name: compte.pseudo, email: `${compte.pseudo.toLowerCase()}@passage.test` },
     secret: SECRET,
   });
   const c = await browser.newContext({ viewport, baseURL: BASE, reducedMotion: options.reducedMotion });
@@ -70,6 +92,32 @@ export const POINTS_PEINTS = `(el) => {
 export const BASE_JETABLE = process.env.E2E_DATABASE_URL ?? '';
 
 /**
+ * Une requête sur la base jetable, pour remettre un E2E dans son état de
+ * départ. Refuse une base dont le nom ne dit pas qu'elle est jetable.
+ */
+export async function surBaseJetable(sql: string, valeurs: unknown[] = []): Promise<void> {
+  const pool = new Pool({ connectionString: BASE_JETABLE });
+  try {
+    const { rows } = await pool.query<{ nom: string }>('SELECT current_database() AS nom');
+    if (!/(test|pixels|e2e|demo|local)/.test(rows[0].nom)) throw new Error(`base « ${rows[0].nom} » non jetable`);
+    await pool.query(sql, valeurs);
+  } finally {
+    await pool.end();
+  }
+}
+
+/** Le nombre de lignes d'une requête de comptage sur la base jetable. */
+export async function compterSurBaseJetable(sql: string, valeurs: unknown[] = []): Promise<number> {
+  const pool = new Pool({ connectionString: BASE_JETABLE });
+  try {
+    const { rows } = await pool.query<{ n: string }>(sql, valeurs);
+    return Number(rows[0].n);
+  } finally {
+    await pool.end();
+  }
+}
+
+/**
  * Coupe ou rallume le Passage dans la base jetable, puis attend que le cache
  * des interrupteurs du serveur (15 s) l'ait vu. Refuse une base dont le nom
  * ne dit pas qu'elle est jetable, comme le seed.
@@ -93,4 +141,23 @@ export async function couperPassage(coupe: boolean, attendre: () => Promise<bool
     await new Promise((r) => setTimeout(r, 1_000));
   }
   throw new Error('le serveur n’a pas vu l’interrupteur en 30 s');
+}
+
+/**
+ * Avance dans la rue jusqu'au premier voisin accueilli à qui laisser un mot,
+ * et rend son pseudo. Sous mouvement réduit, chaque pas est un plan fixe :
+ * pas d'attente de marche.
+ */
+export async function avancerJusquAuPremierVoisin(page: import('@playwright/test').Page, exclure: readonly string[] = []): Promise<string> {
+  const laisser = page.getByRole('button', { name: /^Laisser un mot à / });
+  const avancer = page.getByRole('button', { name: 'Avancer' });
+  for (let pas = 0; pas < 60; pas++) {
+    if (await laisser.isVisible()) {
+      const pseudo = ((await laisser.textContent()) ?? '').replace(/^Laisser un mot à /, '').trim();
+      if (Object.hasOwn(VOISINS, pseudo) && !exclure.includes(pseudo)) return pseudo;
+    }
+    await avancer.click();
+    await page.waitForTimeout(250);
+  }
+  throw new Error('aucun voisin accueilli croisé en 60 pas');
 }

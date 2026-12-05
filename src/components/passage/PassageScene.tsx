@@ -556,12 +556,14 @@ export default function PassageScene(props: PassageSceneProps) {
       <button
         type="button"
         onClick={onAtelier}
-        className={`ps-hud absolute right-3 top-3 z-20 inline-flex min-h-12 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sm font-medium hover:border-coral focus-visible:shadow-focus focus-visible:outline-none ${panneauOuvert ? 'max-[759px]:invisible' : ''}`}
+        className={`ps-hud absolute right-3 top-3 z-20 inline-flex min-h-12 items-center gap-2 rounded-full py-1 pl-1 pr-3.5 text-sm font-medium hover:border-coral focus-visible:shadow-focus focus-visible:outline-none max-[439px]:pr-1 ${panneauOuvert ? 'max-[759px]:invisible' : ''}`}
       >
         <span className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-sand" aria-hidden="true">
           <Avatar config={moiAvatar} cadre="portrait" fige className="h-10 w-10" />
         </span>
-        Mon avatar
+        {/* Sous 440 px, le libellé recouvrait le dernier point des quartiers
+            (mesuré en E2E, Q12) : le portrait seul reste, le nom accessible aussi. */}
+        <span className="max-[439px]:sr-only">Mon avatar</span>
       </button>
 
       {indice && !panneauOuvert && (
