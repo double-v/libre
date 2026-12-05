@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { unreadConversationIds } from '@/lib/chat-unread';
+import { nonLues as passageNonLues } from '@/lib/passage/rencontres';
 
 /**
  * GET /api/chat/unread — conversations avec au moins un message non lu (#389).
@@ -18,7 +19,16 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const conversationIds = await unreadConversationIds(session.user.id);
-    return NextResponse.json({ conversationIds }, { status: 200 });
+    // Spec 014 : un booléen pour le Passage, jamais un nombre. Ouverte aux
+    // candidats (leur seul espace) ; une panne de lecture du Passage ne doit pas
+    // faire perdre la pastille de la messagerie.
+    let passage = false;
+    try {
+      passage = (await passageNonLues(session.user.id)).length > 0;
+    } catch (err) {
+      console.error('chat.unread.passage_failed', err instanceof Error ? err.message.slice(0, 80) : 'inconnu');
+    }
+    return NextResponse.json({ conversationIds, passage }, { status: 200 });
   } catch (error) {
     console.error('Unread list error:', error);
     return NextResponse.json(

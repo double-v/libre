@@ -35,6 +35,8 @@ export const UNREAD_CHANGED_EVENT = 'libre:unread-changed';
 interface UnreadState {
   conversationIds: readonly string[];
   hasUnread: boolean;
+  /** Un mot attend au Passage (spec 014) : présence seule, jamais un nombre. */
+  hasUnreadPassage: boolean;
   isUnread: (conversationId: string) => boolean;
   refresh: () => void;
 }
@@ -42,6 +44,7 @@ interface UnreadState {
 const EMPTY: UnreadState = {
   conversationIds: [],
   hasUnread: false,
+  hasUnreadPassage: false,
   isUnread: () => false,
   refresh: () => {},
 };
@@ -52,6 +55,10 @@ export function UnreadProvider({ userId, children }: { userId?: string; children
   // `null` tant que la base n'a pas répondu : on ne sait rien, on ne touche
   // pas au badge — un `[]` initial le retirerait à chaque montage.
   const [ids, setIds] = useState<readonly string[] | null>(null);
+  // Le Passage : un booléen dérivé de `readAt` côté serveur, resynchronisé aux
+  // mêmes signaux que la messagerie (événement `passage` du canal utilisateur
+  // en plus). Seul `true` l'allume : une réponse sans la clé laisse le repère éteint.
+  const [passage, setPassage] = useState(false);
   const inFlight = useRef(false);
   // Un signal reçu pendant un chargement n'est pas perdu mais rejoué après :
   // la réponse en vol peut être antérieure au marquage lu qui a déclenché le
@@ -68,7 +75,10 @@ export function UnreadProvider({ userId, children }: { userId?: string; children
       fetch('/api/chat/unread', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (d && Array.isArray(d.conversationIds)) setIds(d.conversationIds);
+          if (d && Array.isArray(d.conversationIds)) {
+            setIds(d.conversationIds);
+            setPassage(d.passage === true);
+          }
         })
         .catch(() => {
           // Réseau : on garde l'état précédent, la prochaine resync corrigera.
@@ -111,8 +121,11 @@ export function UnreadProvider({ userId, children }: { userId?: string; children
     if (!handle) return;
     const onNewMessage = () => refresh();
     handle.channel.bind('new-message', onNewMessage);
+    // Spec 014 : `{ rencontreId }` seul ; le rechargement dit s'il reste un mot non lu.
+    handle.channel.bind('passage', onNewMessage);
     return () => {
       handle.channel.unbind('new-message', onNewMessage);
+      handle.channel.unbind('passage', onNewMessage);
       handle.release();
     };
   }, [userId, refresh]);
@@ -134,10 +147,11 @@ export function UnreadProvider({ userId, children }: { userId?: string; children
     return {
       conversationIds: current,
       hasUnread: current.length > 0,
+      hasUnreadPassage: Boolean(userId) && passage,
       isUnread: (id) => set.has(id),
       refresh,
     };
-  }, [userId, ids, refresh]);
+  }, [userId, ids, passage, refresh]);
 
   return <UnreadContext.Provider value={value}>{children}</UnreadContext.Provider>;
 }
