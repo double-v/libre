@@ -15,11 +15,11 @@ import { OPTIONS, NB_PEAU } from '@/lib/passage/avatar/catalogue';
 
 const CSS = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** Les déclarations de toutes les règles dont le sélecteur est exactement `selecteur` (fusionnées). */
+/** Les déclarations de toutes les règles dont la liste de sélecteurs contient exactement `selecteur` (fusionnées). */
 function bloc(selecteur: string): Map<string, string> {
   const decl = new Map<string, string>();
   for (const m of CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
-    if (m[1].trim() !== selecteur) continue;
+    if (!m[1].split(',').some((s) => s.trim() === selecteur)) continue;
     for (const d of m[2].split(';')) {
       const i = d.indexOf(':');
       if (i > 0) decl.set(d.slice(0, i).trim(), d.slice(i + 1).trim());
