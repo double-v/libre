@@ -258,11 +258,41 @@ describe('retour depuis le même appareil', () => {
     await getDb().block.create({ data: { blockerId: proche, blockedId: nouveau } });
     const admin = await compte({ role: 'ADMIN' });
 
+    // Une clôture sans la fiche (lot, fusion) ne touche pas à l'héritage.
     await deciderProfil(admin, nouveau, 'rien', null);
+    expect(await getDb().block.count({ where: { blockerId: bloqueuse, blockedId: nouveau } })).toBe(1);
+
+    await deciderProfil(admin, nouveau, 'rien', null, { purgerHeritage: true });
 
     expect(await getDb().block.count({ where: { blockerId: bloqueuse, blockedId: nouveau } })).toBe(0);
     expect(await getDb().block.count({ where: { blockerId: proche, blockedId: nouveau } })).toBe(1);
     expect(await getDb().block.count({ where: { blockerId: bloqueuse, blockedId: partenaire } })).toBe(1);
+  });
+
+  it('un écart hérité que le membre refait devient le sien : « rien » ne l’efface plus, et les passes ne comptent pas l’hérité', async () => {
+    const appareil = `${P}-appareil-reitere`;
+    const ancien = await compte({ deviceId: appareil });
+    const auteurs = [await compte({ createdAt: ilYa(30) }), await compte({ createdAt: ilYa(30) })];
+    for (const a of auteurs) await getDb().passageEcart.create({ data: { auteurId: a, cibleId: ancien } });
+    const nouveau = await compte({ deviceId: appareil, accueilAt: null });
+    await heriterLiens({ userId: nouveau, deviceId: appareil });
+
+    // Deux écarts hérités récents et un vrai : pas trois auteurs « de la semaine ».
+    const troisieme = await compte({ createdAt: ilYa(30) });
+    await getDb().passageEcart.create({ data: { auteurId: troisieme, cibleId: nouveau } });
+    await verifierEcarts(nouveau);
+    expect(await signaux(nouveau, 'ecarte_repetition')).toBe(0);
+
+    // Le premier auteur refait l'écart lui-même, par la même écriture que la route.
+    await getDb().passageEcart.upsert({
+      where: { auteurId_cibleId: { auteurId: auteurs[0], cibleId: nouveau } },
+      create: { auteurId: auteurs[0], cibleId: nouveau },
+      update: { herite: false },
+    });
+    const admin = await compte({ role: 'ADMIN' });
+    await deciderProfil(admin, nouveau, 'rien', null, { purgerHeritage: true });
+    expect(await getDb().passageEcart.count({ where: { auteurId: auteurs[0], cibleId: nouveau } })).toBe(1);
+    expect(await getDb().passageEcart.count({ where: { auteurId: auteurs[1], cibleId: nouveau } })).toBe(0);
   });
 
   it('même appareil qu’un compte sans écart ni blocage : rien n’est copié, aucun signal', async () => {

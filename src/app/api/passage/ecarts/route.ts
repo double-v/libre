@@ -64,7 +64,8 @@ export async function POST(request: NextRequest) {
       await db.passageEcart.upsert({
         where: { auteurId_cibleId: { auteurId: moi, cibleId: voisinId } },
         create: { auteurId: moi, cibleId: voisinId },
-        update: {},
+        // Un écart hérité (`heriterLiens`) refait par le membre devient le sien.
+        update: { herite: false },
         select: { auteurId: true },
       });
     } catch (err) {

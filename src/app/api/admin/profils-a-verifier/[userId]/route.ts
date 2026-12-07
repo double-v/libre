@@ -27,7 +27,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const motif = typeof body.motif === 'string' && body.motif.trim() ? body.motif.trim().slice(0, 500) : null;
 
   try {
-    await deciderProfil(adminResult.userId, userId, decision, motif);
+    await deciderProfil(adminResult.userId, userId, decision, motif, { purgerHeritage: true });
     return NextResponse.json({ decision });
   } catch (error) {
     console.error('profil.decision.failed', error instanceof Error ? error.message.slice(0, 80) : 'unknown');

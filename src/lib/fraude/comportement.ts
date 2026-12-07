@@ -29,6 +29,8 @@ export async function verifierBlocages(blockedId: string, now = new Date(), opti
     const blocages = await getDb().block.findMany({
       where: {
         blockedId,
+        // Une ligne héritée porte déjà `liens_herites` : ne pas compter deux fois le même fait.
+        herite: false,
         createdAt: { gte: new Date(now.getTime() - 48 * HEURE) },
         blocker: { createdAt: { lte: new Date(now.getTime() - 7 * JOUR) } },
       },
@@ -55,6 +57,7 @@ export async function verifierEcarts(cibleId: string, now = new Date()): Promise
     const ecarts = await getDb().passageEcart.findMany({
       where: {
         cibleId,
+        herite: false,
         createdAt: { gte: new Date(now.getTime() - 7 * JOUR) },
         auteur: { accueilAt: { not: null }, createdAt: { lte: new Date(now.getTime() - 7 * JOUR) } },
       },

@@ -37,8 +37,16 @@ export async function POST(request: Request) {
       },
     });
 
-    if (existingBlock) {
+    if (existingBlock && !existingBlock.herite) {
       return NextResponse.json({ error: 'Already blocked' }, { status: 409 });
+    }
+
+    // Un blocage hérité d'un compte du même appareil (`heriterLiens`) que le
+    // membre refait lui-même devient son geste : il entre dans son export et
+    // ne tombe plus avec une décision « rien à signaler ».
+    if (existingBlock) {
+      await getDb().block.update({ where: { blockerId_blockedId: { blockerId, blockedId } }, data: { herite: false } });
+      return NextResponse.json({ blocked: true }, { status: 201 });
     }
 
     // Create the block

@@ -6,7 +6,7 @@ const mockGetServerSession = vi.fn();
 vi.mock('next-auth', () => ({ __esModule: true, default: vi.fn(), getServerSession: mockGetServerSession }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 const fakeDb = {
-  block: { findUnique: vi.fn(), create: vi.fn() },
+  block: { findUnique: vi.fn(), create: vi.fn(), update: vi.fn() },
   match: { deleteMany: vi.fn() },
 };
 vi.mock('@/lib/db', () => ({ __esModule: true, getDb: () => fakeDb }));
@@ -44,5 +44,13 @@ describe('POST /api/blocks', () => {
     const res = await POST(req(OTHER));
     expect(res.status).toBe(409);
     expect(taches).toHaveLength(0);
+  });
+
+  it('un blocage hérité d’un compte du même appareil, refait par le membre, devient le sien', async () => {
+    fakeDb.block.findUnique.mockResolvedValue({ blockerId: ME, blockedId: OTHER, herite: true });
+    const res = await POST(req(OTHER));
+    expect(res.status).toBe(201);
+    expect(fakeDb.block.update).toHaveBeenCalledWith({ where: { blockerId_blockedId: { blockerId: ME, blockedId: OTHER } }, data: { herite: false } });
+    expect(fakeDb.block.create).not.toHaveBeenCalled();
   });
 });

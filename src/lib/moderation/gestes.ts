@@ -35,7 +35,18 @@ const ACTIONS: Record<Decision, string> = {
  *   jusqu'à l'approbation de son badge selfie (#436) ;
  * - **banni** : le bannissement existant.
  */
-export async function deciderProfil(adminId: string, userId: string, decision: Decision, motif: string | null): Promise<void> {
+/**
+ * `purgerHeritage` : seule la décision prise sur la fiche du compte efface ses
+ * écarts et blocages hérités. Une clôture en lot ou une fusion de doublons ne
+ * montre pas l'héritage au modérateur : elle ne doit pas l'effacer en silence.
+ */
+export async function deciderProfil(
+  adminId: string,
+  userId: string,
+  decision: Decision,
+  motif: string | null,
+  options: { purgerHeritage?: boolean } = {},
+): Promise<void> {
   const db = getDb();
   const maintenant = new Date();
   await db.profileReview.upsert({
@@ -50,11 +61,13 @@ export async function deciderProfil(adminId: string, userId: string, decision: D
     await retenirEmpreintesBannies(userId);
   } else {
     await db.user.update({ where: { id: userId }, data: { retraitAt: null } });
-    // Rien à signaler : les écarts et blocages hérités d'un compte du même
-    // appareil (`heriterLiens`) ne le visaient pas, ils tombent. Les gestes
-    // faits par les membres eux-mêmes restent.
-    await db.block.deleteMany({ where: { blockedId: userId, herite: true } });
-    await db.passageEcart.deleteMany({ where: { cibleId: userId, herite: true } });
+    // Rien à signaler, décidé sur la fiche : les écarts et blocages hérités
+    // d'un compte du même appareil (`heriterLiens`) ne le visaient pas, ils
+    // tombent. Les gestes faits par les membres eux-mêmes restent.
+    if (options.purgerHeritage) {
+      await db.block.deleteMany({ where: { blockedId: userId, herite: true } });
+      await db.passageEcart.deleteMany({ where: { cibleId: userId, herite: true } });
+    }
   }
   await db.moderationLog.create({
     data: { adminId, targetUserId: userId, action: ACTIONS[decision], reason: motif },
