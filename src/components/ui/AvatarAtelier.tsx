@@ -226,7 +226,7 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
 
   return (
     <section className="rounded-card bg-surface p-3 shadow-soft sm:p-4" aria-label="Atelier d’avatar">
-      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:grid-cols-[minmax(0,440px)_minmax(0,1fr)] xl:gap-6">
         <div>
           <div
             data-testid="atelier-apercu"
@@ -297,6 +297,11 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
           maxLength={PHRASE_MAX}
           onChange={(e) => { setPhrase(e.target.value); setEtat({ t: 'repos' }); }}
         />
+      </div>
+      {/* Au-delà de 900 px, collée en bas de la feuille qui défile (ticket 580) : sur
+          un écran peu haut, « Enregistrer » reste visible quel que soit
+          l'onglet. Sur mobile, elle suit le contenu, comme avant. */}
+      <div className="mt-3 flex flex-col gap-2 min-[900px]:sticky min-[900px]:bottom-0 min-[900px]:z-10 min-[900px]:-mx-4 min-[900px]:border-t min-[900px]:border-hairline min-[900px]:bg-surface min-[900px]:px-4 min-[900px]:pt-3 min-[900px]:pb-1">
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" onClick={() => changer(tirerAvatar())}>Tirer un avatar au hasard</Button>
           <Button onClick={enregistrer} loading={etat.t === 'envoi'}>Enregistrer mon avatar</Button>

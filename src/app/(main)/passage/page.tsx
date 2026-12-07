@@ -162,7 +162,7 @@ export default function PassagePage() {
       <p id="passage-aide" className="mx-1 mt-3 max-w-[70ch] text-sm text-muted">{LEGENDE_PASSAGE}</p>
 
       {atelier && (
-        <BottomSheet titre="Ton avatar" onClose={() => setAtelier(false)}>
+        <BottomSheet titre="Ton avatar" largeur="large" onClose={() => setAtelier(false)}>
           <AvatarAtelier
             config={p.moi.avatar}
             phrase={p.moi.phrase}

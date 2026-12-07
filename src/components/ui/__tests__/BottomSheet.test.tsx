@@ -63,4 +63,17 @@ describe('BottomSheet', () => {
     fireEvent.mouseDown(screen.getByRole('dialog').parentElement!);
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('largeur « large » (#580) : quasi plein écran au-delà de 900 px, la standard garde ses 520 px', () => {
+    // Les classes ne prouvent pas les pixels : la capture en 1920×1080 fait foi.
+    // Ce test garde seulement le contrat de la prop.
+    const { unmount } = render(<BottomSheet titre="Standard" onClose={() => {}}><p>x</p></BottomSheet>);
+    expect(screen.getByRole('dialog').className).toContain('max-w-[520px]');
+    unmount();
+    render(<BottomSheet titre="Large" largeur="large" onClose={() => {}}><p>x</p></BottomSheet>);
+    const large = screen.getByRole('dialog').className;
+    expect(large).not.toContain('max-w-[520px]');
+    expect(large).toContain('min-[900px]:w-[min(1440px,94vw)]');
+    expect(large).toContain('min-[900px]:h-[92vh]');
+  });
 });

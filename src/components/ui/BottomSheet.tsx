@@ -9,14 +9,26 @@ import { useEffect, useId, useRef, type ReactNode } from 'react';
  * relié, focus piégé dans la feuille, Échap et clic sur le voile ferment, et
  * le focus revient au bouton qui l'a ouverte. Aucune animation d'entrée :
  * rien à couper pour `prefers-reduced-motion`.
+ *
+ * `largeur="large"` (#580) : pour un outil plutôt qu'une confirmation,
+ * comme l'atelier d'avatar. Au-delà de 900 px, la feuille occupe presque tout
+ * l'écran, au lieu de 520 px où ses colonnes devenaient illisibles. En
+ * dessous, rien ne change : feuille du bas, pleine largeur.
  */
+const LARGEURS = {
+  standard: 'max-h-[85vh] w-full max-w-[520px]',
+  large: 'max-h-[92vh] w-full content-start min-[900px]:h-[92vh] min-[900px]:w-[min(1440px,94vw)]',
+} as const;
+
 export default function BottomSheet({
   titre,
   onClose,
+  largeur = 'standard',
   children,
 }: {
   titre: string;
   onClose: () => void;
+  largeur?: keyof typeof LARGEURS;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -74,7 +86,7 @@ export default function BottomSheet({
         aria-modal="true"
         aria-labelledby={idTitre}
         tabIndex={-1}
-        className="grid max-h-[85vh] w-full max-w-[520px] gap-2.5 overflow-auto rounded-t-[14px] bg-surface pt-[18px] text-sm text-content shadow-pop focus:outline-none min-[900px]:rounded-[14px] pb-[calc(18px+env(safe-area-inset-bottom,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] pr-[max(16px,env(safe-area-inset-right,0px))]"
+        className={`grid ${LARGEURS[largeur]} gap-2.5 overflow-auto rounded-t-[14px] bg-surface pt-[18px] text-sm text-content shadow-pop focus:outline-none min-[900px]:rounded-[14px] pb-[calc(18px+env(safe-area-inset-bottom,0px))] pl-[max(16px,env(safe-area-inset-left,0px))] pr-[max(16px,env(safe-area-inset-right,0px))]`}
       >
         <h3 id={idTitre} className="text-lg font-semibold text-content">{titre}</h3>
         {children}
