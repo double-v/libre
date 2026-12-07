@@ -348,16 +348,36 @@ describe('garde-fous contre l’insistance et les contacts', () => {
     expect((await envoyer({ voisinId: VOISIN, texte: TEXTE })).status).toBe(201);
   });
 
-  it('un numéro coupé sur trois messages est refusé comme un contact', async () => {
-    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(VOISIN, 'ton numéro ?', 40), mot(ME, '06 12', 30), mot(ME, '34 56', 20)] });
+  it('un numéro coupé sur trois messages d’affilée est refusé comme un contact', async () => {
+    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(VOISIN, 'ton numéro ?', 4), mot(ME, '06 12', 3), mot(ME, '34 56', 2)] });
     const res = await envoyer({ voisinId: VOISIN, texte: '78' });
     expect(res.status).toBe(400);
     await expect(res.json()).resolves.toEqual({ error: 'message_refuse', motif: 'contact' });
     expect(donnees.passageMessage).toHaveLength(3);
   });
 
+  it('cinq morceaux de deux chiffres d’affilée : le cinquième est refusé', async () => {
+    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(VOISIN, 'ok', 6), mot(ME, '06', 5), mot(ME, '12', 4), mot(ME, '34', 3), mot(ME, '56', 2)] });
+    const res = await envoyer({ voisinId: VOISIN, texte: '78' });
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({ error: 'message_refuse', motif: 'contact' });
+  });
+
+  it('des réponses chiffrées à des questions ne forment pas un numéro', async () => {
+    monter({
+      passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })],
+      passageMessage: [mot(VOISIN, 'Tu as quel âge ?', 6), mot(ME, '42', 5), mot(VOISIN, 'Tu mesures ?', 4), mot(ME, '180', 3), mot(VOISIN, 'Ton code postal ?', 2)],
+    });
+    expect((await envoyer({ voisinId: VOISIN, texte: '75011' })).status).toBe(201);
+  });
+
+  it('des morceaux de plus de dix minutes ne sont plus recollés', async () => {
+    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(VOISIN, 'ok', 40), mot(ME, '06 12', 30), mot(ME, '34 56', 20)] });
+    expect((await envoyer({ voisinId: VOISIN, texte: '78' })).status).toBe(201);
+  });
+
   it('des nombres honnêtes dans deux messages ne forment pas un numéro', async () => {
-    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(VOISIN, 'tu as roulé ?', 40), mot(ME, 'déjà 100 000 km', 30)] });
+    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(VOISIN, 'tu as roulé ?', 4), mot(ME, 'déjà 100 000 km', 3)] });
     expect((await envoyer({ voisinId: VOISIN, texte: 'en 2019 surtout' })).status).toBe(201);
   });
 
@@ -366,8 +386,17 @@ describe('garde-fous contre l’insistance et les contacts', () => {
     const res = await envoyer({ voisinId: VOISIN, texte: 'un mot GROSSIER dans la phrase' });
     expect(res.status).toBe(201);
     const corps = await res.json();
-    expect(corps.message.texte).toBe('un mot *** dans la phrase');
-    expect(donnees.passageMessage[0].texte).toBe('un mot *** dans la phrase');
+    expect(corps.message.texte).toBe('un mot ******** dans la phrase');
+    expect(donnees.passageMessage[0].texte).toBe('un mot ******** dans la phrase');
+  });
+
+  it('le masque garde la longueur : un mot de 280 caractères avec un mot court masqué tient dans la colonne', async () => {
+    monter({ bannedWord: [{ word: 'zu', severity: 'censor' }] });
+    const texte = `zu ${'a'.repeat(277)}`;
+    const res = await envoyer({ voisinId: VOISIN, texte });
+    expect(res.status).toBe(201);
+    expect(String(donnees.passageMessage[0].texte)).toHaveLength(280);
+    expect(String(donnees.passageMessage[0].texte).startsWith('** ')).toBe(true);
   });
 });
 

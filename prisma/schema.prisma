@@ -519,6 +519,9 @@ model Block {
   blockerId String   @db.Uuid
   blockedId String   @db.Uuid
   createdAt DateTime @default(now())
+  /// Copié d'un compte du même appareil à l'inscription : pas un geste de
+  /// `blocker`, absent de son export, effacé par une décision « rien ».
+  herite    Boolean  @default(false)
 
   blocker User @relation("BlocksMade", fields: [blockerId], references: [id], onDelete: Cascade)
   blocked User @relation("BlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
@@ -988,6 +991,8 @@ model PassageEcart {
   auteurId  String   @map("auteur_id") @db.Uuid
   cibleId   String   @map("cible_id") @db.Uuid
   createdAt DateTime @default(now()) @map("created_at")
+  /// Comme `Block.herite` : copié d'un compte du même appareil.
+  herite    Boolean  @default(false)
 
   auteur User @relation("PassageEcartsFaits", fields: [auteurId], references: [id], onDelete: Cascade)
   cible  User @relation("PassageEcartsRecus", fields: [cibleId], references: [id], onDelete: Cascade)

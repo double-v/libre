@@ -14,6 +14,7 @@ import { signauxDuSignalement } from '@/lib/moderation/signaler';
 import { verifierEcarts } from '@/lib/fraude/comportement';
 import { analyserInscription, heriterLiens } from '@/lib/fraude/inscription';
 import { lirePassage } from '@/lib/moderation/membres';
+import { deciderProfil } from '@/lib/moderation/gestes';
 import { creerCompte, effacerPrefixe, prefixe, type CompteFactice } from './aides-hub';
 
 const P = prefixe('garde-fous');
@@ -22,7 +23,7 @@ const ilYa = (jours: number) => new Date(Date.now() - jours * JOUR);
 let n = 0;
 const compte = (c: Partial<CompteFactice> = {}) => creerCompte(P, { pseudo: `m${++n}`, ...c });
 
-const signaux = (userId: string, type: string) => getDb().profileSignal.count({ where: { userId, type } });
+const signaux = (userId: string, type: string, force?: string) => getDb().profileSignal.count({ where: { userId, type, ...(force ? { force } : {}) } });
 const invite = async (userId: string) =>
   (await getDb().user.findUniqueOrThrow({ where: { id: userId }, select: { verifInviteeAt: true } })).verifInviteeAt !== null;
 
@@ -43,10 +44,30 @@ describe('signalement « faux profil » ou « mineur » : qui peut lever un sign
     expect(await invite(cible)).toBe(false);
   });
 
-  it('un accueilli de moins de 7 jours, sans lien : aucun signal', async () => {
+  it('un accueilli de moins de 7 jours, sans lien : « faux profil » ne lève rien', async () => {
     const jeune = await compte({ createdAt: ilYa(2) });
-    await signauxDuSignalement('minor', cible, jeune);
-    expect(await signaux(cible, 'signalement_mineur')).toBe(0);
+    await signauxDuSignalement('fake', cible, jeune);
+    expect(await signaux(cible, 'signalement_faux')).toBe(0);
+  });
+
+  it('« semble mineur » d’un compte jetable : signal faible (file et repère d’âge), jamais d’invitation', async () => {
+    const autreCible = await compte({ createdAt: ilYa(60) });
+    const jetable = await compte({ accueilAt: null, createdAt: new Date() });
+    await signauxDuSignalement('minor', autreCible, jetable);
+    expect(await signaux(autreCible, 'signalement_mineur', 'faible')).toBe(1);
+    expect(await signaux(autreCible, 'signalement_mineur', 'fort')).toBe(0);
+    expect(await invite(autreCible)).toBe(false);
+  });
+
+  it('la cible a seulement répondu poliment à un compte jetable : aucun signal fort', async () => {
+    const autreCible = await compte({ createdAt: ilYa(60) });
+    const jetable = await compte({ accueilAt: null, createdAt: new Date() });
+    const r = await trouverOuCreer(jetable, autreCible);
+    await ajouterMessage(r.id, jetable, 'bonjour');
+    await ajouterMessage(r.id, autreCible, 'bonjour à toi');
+    await signauxDuSignalement('fake', autreCible, jetable);
+    expect(await signaux(autreCible, 'signalement_faux')).toBe(0);
+    expect(await invite(autreCible)).toBe(false);
   });
 
   it('un candidat qui a lui-même ouvert une rencontre où la cible n’a jamais écrit : aucun signal', async () => {
@@ -83,6 +104,18 @@ describe('signalement « faux profil » ou « mineur » : qui peut lever un sign
     const second = await compte({ createdAt: ilYa(30) });
     await signauxDuSignalement('fake', autreCible, second);
     expect(await signaux(autreCible, 'signalement_faux')).toBe(2);
+  });
+
+  it('après une décision du modérateur, un nouveau signalement du même membre compte de nouveau', async () => {
+    const autreCible = await compte({ createdAt: ilYa(60) });
+    const ancien = await compte({ createdAt: ilYa(30) });
+    await signauxDuSignalement('fake', autreCible, ancien, ilYa(10));
+    // La date d'un signal est celle de son écriture : on la recule au jour du premier signalement.
+    await getDb().profileSignal.updateMany({ where: { userId: autreCible }, data: { createdAt: ilYa(10) } });
+    await getDb().profileReview.create({ data: { userId: autreCible, decision: 'rien', decidedAt: ilYa(5) } });
+    await signauxDuSignalement('fake', autreCible, ancien);
+    const apres = await getDb().profileSignal.count({ where: { userId: autreCible, type: 'signalement_faux', createdAt: { gt: ilYa(5) } } });
+    expect(apres).toBe(1);
   });
 
   it('un autre motif (harcèlement) ne lève jamais de signal', async () => {
@@ -199,8 +232,12 @@ describe('retour depuis le même appareil', () => {
     // Par l'analyse d'inscription, comme la route `register` dans `after()`.
     await analyserInscription({ userId: nouveau, deviceId: appareil, normalizedEmail: `${P}-nouveau@exemple.test`, ip: 'unknown' });
 
-    expect(await getDb().passageEcart.count({ where: { auteurId: ecarteuse, cibleId: nouveau } })).toBe(1);
-    expect(await getDb().block.count({ where: { blockerId: bloqueuse, blockedId: nouveau } })).toBe(1);
+    // Marquées héritées, à la date d'origine (sinon `verifierEcarts` les compterait de la semaine).
+    const ecart = await getDb().passageEcart.findUniqueOrThrow({ where: { auteurId_cibleId: { auteurId: ecarteuse, cibleId: nouveau } } });
+    const bloc = await getDb().block.findUniqueOrThrow({ where: { blockerId_blockedId: { blockerId: bloqueuse, blockedId: nouveau } } });
+    expect([ecart.herite, bloc.herite]).toEqual([true, true]);
+    const origine = await getDb().passageEcart.findUniqueOrThrow({ where: { auteurId_cibleId: { auteurId: ecarteuse, cibleId: ancien } } });
+    expect(ecart.createdAt.getTime()).toBe(origine.createdAt.getTime());
     expect(await signaux(nouveau, 'liens_herites')).toBe(1);
     expect(await invite(nouveau)).toBe(true);
 
@@ -208,6 +245,24 @@ describe('retour depuis le même appareil', () => {
     await heriterLiens({ userId: nouveau, deviceId: appareil });
     expect(await getDb().block.count({ where: { blockedId: nouveau } })).toBe(1);
     expect(await signaux(nouveau, 'liens_herites')).toBe(1);
+  });
+
+  it('« rien à signaler » sur le nouveau compte efface les lignes héritées, pas les gestes propres', async () => {
+    const appareil = `${P}-appareil-couple`;
+    const partenaire = await compte({ deviceId: appareil });
+    const bloqueuse = await compte();
+    const proche = await compte();
+    await getDb().block.create({ data: { blockerId: bloqueuse, blockedId: partenaire } });
+    const nouveau = await compte({ deviceId: appareil, accueilAt: null });
+    await heriterLiens({ userId: nouveau, deviceId: appareil });
+    await getDb().block.create({ data: { blockerId: proche, blockedId: nouveau } });
+    const admin = await compte({ role: 'ADMIN' });
+
+    await deciderProfil(admin, nouveau, 'rien', null);
+
+    expect(await getDb().block.count({ where: { blockerId: bloqueuse, blockedId: nouveau } })).toBe(0);
+    expect(await getDb().block.count({ where: { blockerId: proche, blockedId: nouveau } })).toBe(1);
+    expect(await getDb().block.count({ where: { blockerId: bloqueuse, blockedId: partenaire } })).toBe(1);
   });
 
   it('même appareil qu’un compte sans écart ni blocage : rien n’est copié, aucun signal', async () => {

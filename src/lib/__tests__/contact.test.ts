@@ -75,6 +75,8 @@ describe('numeroEnPlusieursMessages', () => {
     [['06 12', '34 56'], '78'],
     [['mon 06', '12 34'], '56 78 ok ?'],
     [['+33 6'], '12 34 56 78'],
+    [[], '06,12,34,56,78'],
+    [[], '06/12/34/56/78'],
   ])('recolle un numéro coupé : %j puis « %s »', (precedents, texte) => {
     expect(numeroEnPlusieursMessages(precedents, texte)).toBe(true);
   });

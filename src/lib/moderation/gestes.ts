@@ -50,6 +50,11 @@ export async function deciderProfil(adminId: string, userId: string, decision: D
     await retenirEmpreintesBannies(userId);
   } else {
     await db.user.update({ where: { id: userId }, data: { retraitAt: null } });
+    // Rien à signaler : les écarts et blocages hérités d'un compte du même
+    // appareil (`heriterLiens`) ne le visaient pas, ils tombent. Les gestes
+    // faits par les membres eux-mêmes restent.
+    await db.block.deleteMany({ where: { blockedId: userId, herite: true } });
+    await db.passageEcart.deleteMany({ where: { cibleId: userId, herite: true } });
   }
   await db.moderationLog.create({
     data: { adminId, targetUserId: userId, action: ACTIONS[decision], reason: motif },

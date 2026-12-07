@@ -71,7 +71,9 @@ export async function checkContent(content: string): Promise<ModerationResult> {
   for (const entry of words) {
     if (entry.severity === 'censor') {
       const regex = new RegExp(escapeRegex(entry.word), 'gi');
-      censored = censored.replace(regex, '***');
+      // Autant d'astérisques que de lettres : un texte masqué ne dépasse
+      // jamais la longueur déjà contrôlée (ni la colonne qui le reçoit).
+      censored = censored.replace(regex, (m) => '*'.repeat(m.length));
     }
   }
 

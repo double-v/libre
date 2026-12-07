@@ -62,28 +62,43 @@ export async function appareilPartage(
  * le croisent pas sous un autre nom. Signal fort, donc invitation au selfie ;
  * aucun retrait automatique (RGPD art. 22).
  *
- * Personne n'est prévenu : l'écart et le blocage restent silencieux, et la
- * personne qui avait bloqué n'apprend rien du nouveau compte. Limite connue :
- * l'identifiant d'appareil vient du client, la parade se contourne en le
- * changeant. Elle ne vise que le retour sans effort. Un appareil de couple
- * fait hériter l'autre membre du couple : le signal porte la mention « peut
- * être légitime », et `appareil_partage` montre le lien au modérateur.
+ * Personne n'est prévenu : l'écart et le blocage restent silencieux. Les
+ * lignes copiées portent `herite` : ce ne sont pas des gestes de leur auteur,
+ * elles sortent de son export (sinon il y lirait le nouveau compte et sa date
+ * d'arrivée), et elles gardent la date d'origine (sinon `verifierEcarts` les
+ * prendrait pour des écarts de la semaine). Limite connue : l'identifiant
+ * d'appareil vient du client, la parade se contourne en le changeant ; elle
+ * ne vise que le retour sans effort. Un appareil de couple fait hériter
+ * l'autre membre du couple : le signal porte la mention « peut être
+ * légitime », et une décision « rien à signaler » efface les lignes héritées
+ * (`deciderProfil`).
  */
+/** Par auteur, la date la plus ancienne : un auteur qui avait écarté deux anciens comptes n'en garde qu'une ligne. */
+function plusAncien(paires: ReadonlyArray<[string, Date]>): Map<string, Date> {
+  const m = new Map<string, Date>();
+  for (const [id, date] of paires) if (!m.has(id) || date < m.get(id)!) m.set(id, date);
+  return m;
+}
+
 export async function heriterLiens({ userId, deviceId }: Pick<Inscription, 'userId' | 'deviceId'>): Promise<void> {
   if (!deviceId) return;
   const db = getDb();
   const anciens = (await db.user.findMany({ where: { deviceId, id: { not: userId } }, select: { id: true } })).map((u) => u.id);
   if (anciens.length === 0) return;
   const [ecarts, blocages] = await Promise.all([
-    db.passageEcart.findMany({ where: { cibleId: { in: anciens }, auteurId: { not: userId } }, select: { auteurId: true } }),
-    db.block.findMany({ where: { blockedId: { in: anciens }, blockerId: { not: userId } }, select: { blockerId: true } }),
+    db.passageEcart.findMany({ where: { cibleId: { in: anciens }, auteurId: { not: userId } }, select: { auteurId: true, createdAt: true } }),
+    db.block.findMany({ where: { blockedId: { in: anciens }, blockerId: { not: userId } }, select: { blockerId: true, createdAt: true } }),
   ]);
-  const auteurs = [...new Set(ecarts.map((e) => e.auteurId))];
-  const bloqueurs = [...new Set(blocages.map((b) => b.blockerId))];
-  if (auteurs.length === 0 && bloqueurs.length === 0) return;
+  if (ecarts.length === 0 && blocages.length === 0) return;
   await db.$transaction([
-    db.passageEcart.createMany({ data: auteurs.map((auteurId) => ({ auteurId, cibleId: userId })), skipDuplicates: true }),
-    db.block.createMany({ data: bloqueurs.map((blockerId) => ({ blockerId, blockedId: userId })), skipDuplicates: true }),
+    db.passageEcart.createMany({
+      data: [...plusAncien(ecarts.map((e) => [e.auteurId, e.createdAt]))].map(([auteurId, createdAt]) => ({ auteurId, cibleId: userId, createdAt, herite: true })),
+      skipDuplicates: true,
+    }),
+    db.block.createMany({
+      data: [...plusAncien(blocages.map((b) => [b.blockerId, b.createdAt]))].map(([blockerId, createdAt]) => ({ blockerId, blockedId: userId, createdAt, herite: true })),
+      skipDuplicates: true,
+    }),
   ]);
   await enregistrerSignal({ userId, type: 'liens_herites', force: 'fort', cle: 'appareil' });
 }

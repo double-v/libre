@@ -21,8 +21,15 @@ export const LONGUEUR_MAX = 280;
 
 const corps = z.object({ voisinId: z.string().uuid(), texte: z.string() });
 
-/** Messages précédents de l'auteur recollés au nouveau, pour un numéro coupé en morceaux. */
-const FRAGMENTS_PRECEDENTS = 2;
+/**
+ * Numéro coupé en morceaux : on recolle au nouveau mot la **série** de mots
+ * que l'auteur vient d'envoyer d'affilée, sans réponse de l'autre entre eux,
+ * dans les dix dernières minutes (quatre au plus). Une réponse entre deux
+ * nombres (« 42 » à « ton âge ? », puis « 75011 » à « ton code postal ? »)
+ * coupe la série : ce sont des réponses, pas un numéro.
+ */
+const SERIE_MAX = 4;
+const SERIE_FENETRE_MS = 10 * 60_000;
 
 type Motif = 'mot' | 'contact' | 'longueur' | 'attente';
 
@@ -91,13 +98,18 @@ export async function POST(request: Request) {
 
     const existante = await rencontreEntre(moi, voisinId);
     if (existante) {
-      const precedents = await db.passageMessage.findMany({
-        where: { rencontreId: existante.id, auteurId: moi },
+      const derniers = await db.passageMessage.findMany({
+        where: { rencontreId: existante.id, createdAt: { gte: new Date(Date.now() - SERIE_FENETRE_MS) } },
         orderBy: { createdAt: 'desc' },
-        take: FRAGMENTS_PRECEDENTS,
-        select: { texte: true },
+        take: SERIE_MAX,
+        select: { auteurId: true, texte: true },
       });
-      if (numeroEnPlusieursMessages(precedents.reverse().map((m) => m.texte), texte)) return refusTexte('contact');
+      const serie: string[] = [];
+      for (const m of derniers) {
+        if (m.auteurId !== moi) break;
+        serie.unshift(m.texte);
+      }
+      if (numeroEnPlusieursMessages(serie, texte)) return refusTexte('contact');
     } else {
       // On n'ouvre qu'un nombre limité de rencontres par jour, candidat ou
       // accueilli (plus largement) ; en continuer une n'en compte pas.

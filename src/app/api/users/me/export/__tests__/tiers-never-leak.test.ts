@@ -120,7 +120,8 @@ describe('GET /api/users/me/export — identité des tiers', () => {
       expect(fakeDb.passageMessage.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { auteurId: ME } }));
       expect(fakeDb.passagePouce.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { donneurId: ME } }));
       expect(fakeDb.passagePouce.count).toHaveBeenCalledWith({ where: { receveurId: ME } });
-      expect(fakeDb.passageEcart.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { auteurId: ME } }));
+      // Un écart hérité d'un compte du même appareil n'est pas un geste de ce membre.
+      expect(fakeDb.passageEcart.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { auteurId: ME, herite: false } }));
     });
 
     it('ne dit ni qui a donné un pouce, ni si un pouce a compté, ni pourquoi', async () => {

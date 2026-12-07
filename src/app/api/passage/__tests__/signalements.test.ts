@@ -240,7 +240,7 @@ describe('effets', () => {
     ['minor', 'signalement_mineur'],
   ])('motif « %s » : même signal de fiabilité que la file existante, une fois par paire', async (motif, type) => {
     await signaler({ ...valide, motif });
-    expect(mockSignal).toHaveBeenCalledWith({ userId: AUTRE, type, force: 'fort', cle: `par:${ME}` });
+    expect(mockSignal).toHaveBeenCalledWith({ userId: AUTRE, type, force: 'fort', cle: expect.stringMatching(new RegExp(`^par:${ME}:\\d{4}-\\d{2}-\\d{2}$`)) });
   });
 
   it('un compte neuf, candidat, dont la rencontre n’a que ses propres mots : signalement gardé, aucun signal', async () => {

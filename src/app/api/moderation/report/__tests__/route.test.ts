@@ -116,7 +116,7 @@ describe('POST /api/moderation/report — signal de faux profil (spec 006, #443)
     fakeDb.report.create.mockResolvedValue({ id: 'r42', reporterId: ME, reportedId: REPORTED, reason: 'fake', status: 'pending' });
     const res = await POST(req({ reportedId: REPORTED, reason: 'fake' }));
     expect(res.status).toBe(201);
-    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_faux', force: 'fort', cle: `par:${ME}` });
+    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_faux', force: 'fort', cle: expect.stringMatching(`^par:${ME}:`) });
   });
 
   it('un compte créé à l’instant, sans lien avec la cible : 201 et signalement écrit, mais aucun signal', async () => {
@@ -127,11 +127,17 @@ describe('POST /api/moderation/report — signal de faux profil (spec 006, #443)
     expect(enregistrerSignal).not.toHaveBeenCalled();
   });
 
+  it('« semble mineur » d’un compte créé à l’instant, sans lien : signal faible (file et repère d’âge, sans invitation)', async () => {
+    fakeDb.user.findUnique.mockResolvedValue({ accueilAt: null, createdAt: new Date() });
+    await POST(req({ reportedId: REPORTED, reason: 'minor' }));
+    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'faible', cle: expect.stringMatching(`^par:${ME}:`) });
+  });
+
   it('un compte créé à l’instant mais avec un match : signal fort', async () => {
     fakeDb.user.findUnique.mockResolvedValue({ accueilAt: new Date(), createdAt: new Date() });
     fakeDb.match.findFirst.mockResolvedValue({ id: 'm1' });
     await POST(req({ reportedId: REPORTED, reason: 'minor' }));
-    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'fort', cle: `par:${ME}` });
+    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'fort', cle: expect.stringMatching(`^par:${ME}:`) });
   });
 
   it('un autre motif ne lève aucun signal', async () => {
@@ -145,7 +151,7 @@ describe('POST /api/moderation/report — « semble avoir moins de 18 ans » (#4
     fakeDb.report.create.mockResolvedValue({ id: 'r7', reporterId: ME, reportedId: REPORTED, reason: 'minor', status: 'pending' });
     const res = await POST(req({ reportedId: REPORTED, reason: 'minor' }));
     expect(res.status).toBe(201);
-    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'fort', cle: `par:${ME}` });
+    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'fort', cle: expect.stringMatching(`^par:${ME}:`) });
     expect(JSON.stringify(fakeDb)).not.toContain('retraitAt');
   });
 });

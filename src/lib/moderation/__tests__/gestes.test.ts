@@ -9,6 +9,8 @@ const logs: Array<{ targetUserId: string; action: string }> = [];
 const fakeDb = {
   user: { findUnique: (a: { where: { id: string } }) => findUnique(a.where.id), update: vi.fn() },
   profileReview: { upsert: vi.fn() },
+  block: { deleteMany: vi.fn() },
+  passageEcart: { deleteMany: vi.fn() },
   moderationLog: { create: ({ data }: { data: { targetUserId: string; action: string } }) => { logs.push(data); } },
 };
 vi.mock('@/lib/db', () => ({ getDb: () => fakeDb }));
