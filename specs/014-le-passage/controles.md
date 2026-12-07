@@ -154,6 +154,8 @@ merge. C'est le choix de l'opérateur.
 | `npx tsc --noEmit` | 0 erreur |
 | `npx eslint src tests --quiet` | 0 erreur |
 | E2E `--project=passage` | 21 sur 21, deux fois |
+| `next build` (sans `migrate deploy`, base locale) | réussi ; seul bruit, les journaux `getCurrentSiteTheme` du rendu statique, venus de fichiers que le lot ne modifie pas |
+| E2E après la relecture (T082) | 21 sur 21 |
 
 ### Laissés pour la suite
 
