@@ -25,7 +25,7 @@ export const LIBELLES_SIGNAL: Record<string, string> = {
   fuseau_incoherent: 'Fuseau horaire loin de la ville indiquée',
   profil_express: 'Profil rempli et likes envoyés en quelques minutes',
   // Spec 014.
-  pouce_empreinte: 'Pouce reçu d’un compte au même appareil ou à la même connexion',
+  pouce_empreinte: 'Pouce reçu d’un compte qui partage son appareil',
   pouces_anneau: 'Pouces échangés seulement avec un autre compte',
 };
 

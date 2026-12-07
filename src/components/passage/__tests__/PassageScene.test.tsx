@@ -10,6 +10,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import PassageScene, { type PassageSceneProps } from '../PassageScene';
 import type { VoisinScene } from '@/hooks/usePassage';
 import type { Palier } from '@/lib/passage/quartiers';
+import { ALLER_QUARTIERS, NOMS_QUARTIERS, PHRASES_QUARTIERS } from '@/lib/passage/copie';
 
 const V = (id: string, palier: Palier = 'tout_pres', rencontreId: string | null = null): VoisinScene => ({
   id, pseudo: `Pseudo${id}`, avatar: { v: 2 }, phrase: `Phrase ${id}`, palier, rencontreId,
@@ -111,9 +112,19 @@ describe('PassageScene', () => {
 
   it('les points de quartier mènent au quartier choisi, que le HUD nomme', async () => {
     monter();
-    fireEvent.click(screen.getByRole('button', { name: 'Aller au quartier Dans ta ville' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Aller dans ta ville' }));
     await waitFor(() => expect(screen.getByTestId('passage-quartier').textContent).toBe('Dans ta ville'));
-    expect(screen.getByRole('button', { name: 'Aller au quartier Dans ta ville' }).getAttribute('aria-current')).toBe('true');
+    expect(screen.getByRole('button', { name: 'Aller dans ta ville' }).getAttribute('aria-current')).toBe('true');
+  });
+
+  it('la phrase du quartier se lit d’une traite, pour chaque quartier', () => {
+    // Les noms de plaque (« Dans ta ville », « Ton département ») ne s'insèrent
+    // pas dans une phrase : chaque quartier a sa phrase et son libellé.
+    for (const palier of Object.keys(NOMS_QUARTIERS) as Array<keyof typeof NOMS_QUARTIERS>) {
+      expect(PHRASES_QUARTIERS[palier]).toMatch(/^Ici, les personnes que tu croises habitent .+\.$/);
+      expect(ALLER_QUARTIERS[palier]).toMatch(/^Aller /);
+      expect(ALLER_QUARTIERS[palier]).not.toMatch(/quartier/);
+    }
   });
 
   it('quelqu’un est là hors du cadre : la pastille l’indique, sans compter', async () => {

@@ -199,7 +199,7 @@ export default function CGUPage() {
       <p>
         Au Passage, les autres membres voient votre avatar, sa phrase et votre pseudo, jamais vos photos
         ni une distance chiffrée. Le pouce qu&apos;un membre donne après un échange n&apos;est visible que de
-        l&apos;équipe : il n&apos;est montré ni à la personne qui le reçoit, ni à personne d&apos;autre. Il
+        l&apos;équipe : il n&apos;est montré ni à la personne qui le reçoit ni à aucun autre membre. Il
         éclaire l&apos;équipe, mais ne décide jamais d&apos;un accueil.
       </p>
 

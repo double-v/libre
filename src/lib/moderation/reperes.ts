@@ -167,7 +167,7 @@ export const GESTES: Record<CodeGeste, Geste> = {
   accueillir: {
     libelle: 'Accueillir',
     confirme: false,
-    membreVerra: 'Tout Libre lui est ouvert : Découvrir, Messages et les profils. S’il a activé les notifications, il reçoit « Libre s’ouvre à toi. »',
+    membreVerra: 'Tout Libre lui est ouvert : Découvrir, Messages et les profils. Si les notifications sont activées sur son appareil, la notification « Libre s’ouvre à toi. » lui arrive.',
   },
   supprimer: {
     libelle: 'Supprimer le compte…',

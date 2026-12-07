@@ -56,7 +56,7 @@ describe('PassageReglages', () => {
     await user.clear(seuil);
     await user.type(seuil, '60');
     await user.click(screen.getByRole('button', { name: 'Enregistrer les réglages' }));
-    expect(await screen.findByText('Entre 1 et 50.')).toBeInTheDocument();
+    expect(await screen.findByText('Choisis un nombre entier entre 1 et 50.')).toBeInTheDocument();
     expect(appels.filter((a) => a.method === 'PUT')).toEqual([]);
   });
 

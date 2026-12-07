@@ -158,3 +158,24 @@ merge. C'est le choix de l'opérateur.
 ### Laissés pour la suite
 
 V12, V15, V16, V17, V18 et V19 sont mineurs. Ils sont remontés à l'opérateur.
+
+## T082 : relecture du français
+
+Environ 265 chaînes relues : UI membre et admin, erreurs d'API, push, export,
+CGU, confidentialité, catalogue d'avatar. 14 corrections appliquées, dont :
+
+- les quartiers : « Tu es dans le quartier « Ton département » » ne se lisait
+  pas. Chaque quartier a maintenant sa phrase (« Ici, les personnes que tu
+  croises habitent dans ton département. ») et son libellé pour le lecteur
+  d'écran (« Aller dans ton département ») ;
+- « Aucun » couvre-chef, « ni… ni… » sans virgule, ordre « Courts crépus » ;
+- « 96 px » et « 48 px » deviennent « Grand portrait » et « Petit portrait » ;
+  « Tirer un avatar au hasard » ; « Façon de se déplacer » ;
+- « avant de se voir » devient « avant d'aller plus loin » (copie inclusive) ;
+- côté admin, accords neutres (« Ce compte n'a accès… ») et un message
+  d'erreur en phrase complète ; le libellé du signal `pouce_empreinte` ne cite
+  plus la connexion, retirée par V7.
+
+Laissé de côté : « Ne plus croiser » → « Ne plus croiser {pseudo} ». Un
+pseudo long risque de faire déborder le bouton à côté de « Signaler », et
+cela n'a pas été vérifié en pixels.

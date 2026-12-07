@@ -66,6 +66,28 @@ export const NOMS_QUARTIERS = Object.freeze({
   plus_loin: 'Plus loin',
 } as const);
 
+/**
+ * La phrase du HUD et le libellé des points, par quartier. Les noms de plaque
+ * (« Dans ta ville », « Ton département ») ne s'insèrent pas dans une phrase :
+ * « le quartier « Ton département » » se lisait mal, à l'écran comme au
+ * lecteur d'écran.
+ */
+export const PHRASES_QUARTIERS = Object.freeze({
+  tout_pres: 'Ici, les personnes que tu croises habitent tout près de chez toi.',
+  ville: 'Ici, les personnes que tu croises habitent dans ta ville.',
+  departement: 'Ici, les personnes que tu croises habitent dans ton département.',
+  region: 'Ici, les personnes que tu croises habitent dans ta région.',
+  plus_loin: 'Ici, les personnes que tu croises habitent plus loin de chez toi.',
+} as const satisfies Record<keyof typeof NOMS_QUARTIERS, string>);
+
+export const ALLER_QUARTIERS = Object.freeze({
+  tout_pres: 'Aller tout près de chez toi',
+  ville: 'Aller dans ta ville',
+  departement: 'Aller dans ton département',
+  region: 'Aller dans ta région',
+  plus_loin: 'Aller plus loin',
+} as const satisfies Record<keyof typeof NOMS_QUARTIERS, string>);
+
 /** La légende sous la scène. */
 export const LEGENDE_PASSAGE =
   'Plus tu avances, plus les personnes croisées habitent loin de toi. Celles qui se reposent restent au Passage : laisse-leur un mot, elles le trouveront en revenant.';

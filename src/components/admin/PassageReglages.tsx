@@ -60,7 +60,7 @@ export default function PassageReglages() {
     for (const { cle } of CHAMPS) {
       const [min, max] = bornes[cle];
       const n = Number(valeurs[cle]);
-      if (valeurs[cle].trim() === '' || !Number.isInteger(n) || n < min || n > max) fautes[cle] = `Entre ${min} et ${max}.`;
+      if (valeurs[cle].trim() === '' || !Number.isInteger(n) || n < min || n > max) fautes[cle] = `Choisis un nombre entier entre ${min} et ${max}.`;
       else nombres[cle] = n;
     }
     setErreurs(fautes);

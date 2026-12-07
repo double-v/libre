@@ -3,7 +3,7 @@
  * FR-013, FR-043, FR-044).
  *
  * L'atelier reprend les onglets et l'aperçu du prototype adulte : trois poses,
- * trois tailles, « Tirer au hasard ». Aucun libellé n'est genré, les phrases
+ * trois tailles, « Tirer un avatar au hasard ». Aucun libellé n'est genré, les phrases
  * sont complètes, les cibles font 44 px avec le focus ring coral, et
  * l'enregistrement passe par `PUT /api/passage/avatar`. Données factices.
  */
@@ -62,7 +62,7 @@ describe('<AvatarAtelier /> : onglets et aperçu du prototype', () => {
     expect(apercu().getAttribute('data-pose')).toBe('sommeil');
     fireEvent.click(poses[1]);
     expect(apercu().getAttribute('data-pose')).toBe('marche');
-    for (const t of ['96 px', '48 px', 'Taille dans la rue']) expect(screen.getByText(t)).toBeInTheDocument();
+    for (const t of ['Grand portrait', 'Petit portrait', 'Taille dans la rue']) expect(screen.getByText(t)).toBeInTheDocument();
   });
 
   it('choisir une option change l’aperçu et le bouton se dit pressé', () => {
@@ -104,10 +104,10 @@ describe('<AvatarAtelier /> : onglets et aperçu du prototype', () => {
     expect(presses).toEqual(['Étoile', 'Fleur', 'Soleil']);
   });
 
-  it('« Tirer au hasard » change l’avatar, sans jamais de pin’s', () => {
+  it('« Tirer un avatar au hasard » change l’avatar, sans jamais de pin’s', () => {
     render(<AvatarAtelier config={INITIAL} />);
     const avant = apercu().outerHTML;
-    const tirer = screen.getByRole('button', { name: 'Tirer au hasard' });
+    const tirer = screen.getByRole('button', { name: 'Tirer un avatar au hasard' });
     let change = false;
     for (let i = 0; i < 10; i++) {
       fireEvent.click(tirer);

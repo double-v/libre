@@ -6,7 +6,7 @@ import PassageQuartier from '@/components/passage/PassageQuartier';
 import PorteBoite from '@/components/passage/PorteBoite';
 import type { Palier } from '@/lib/passage/quartiers';
 import type { VoisinScene } from '@/hooks/usePassage';
-import { NOMS_QUARTIERS, PASSAGE_VIDE } from '@/lib/passage/copie';
+import { ALLER_QUARTIERS, NOMS_QUARTIERS, PASSAGE_VIDE, PHRASES_QUARTIERS } from '@/lib/passage/copie';
 import {
   arretSuivant,
   arrets,
@@ -414,7 +414,8 @@ export default function PassageScene(props: PassageSceneProps) {
   const procheMot = voisinProcheV ? motEnAttente(voisinProcheV) : false;
 
   // Ce que dit la région vivante : la personne d'à côté, sinon le quartier. Un texte qui change est annoncé.
-  const nomQuartier = NOMS_QUARTIERS[rue.quartiers[quartier]?.palier ?? 'tout_pres'];
+  const palierCourant = rue.quartiers[quartier]?.palier ?? 'tout_pres';
+  const nomQuartier = NOMS_QUARTIERS[palierCourant];
   const annonce =
     prochain?.type === 'boite'
       ? boiteLevee
@@ -424,7 +425,7 @@ export default function PassageScene(props: PassageSceneProps) {
         ? procheEveil
           ? `${voisinProcheV.pseudo} est là en ce moment, juste à côté de toi.`
           : `${voisinProcheV.pseudo} se repose ici.`
-        : `Tu es dans le quartier « ${nomQuartier} ».`;
+        : PHRASES_QUARTIERS[palierCourant];
 
   const indiceMarche = voisins.length === 0
     ? PASSAGE_VIDE
@@ -543,7 +544,7 @@ export default function PassageScene(props: PassageSceneProps) {
               key={q.palier}
               type="button"
               onClick={() => moteur.current?.allerQuartier(i)}
-              aria-label={`Aller au quartier ${NOMS_QUARTIERS[q.palier]}`}
+              aria-label={ALLER_QUARTIERS[q.palier]}
               aria-current={i === quartier ? 'true' : undefined}
               className="grid h-11 w-11 place-items-center rounded-xl focus-visible:shadow-focus focus-visible:outline-none"
             >

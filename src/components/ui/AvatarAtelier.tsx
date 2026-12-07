@@ -59,7 +59,7 @@ const ONGLETS: [Onglet, string][] = [
 const POSES: [Pose, string][] = [['debout', 'Debout'], ['marche', 'En marche'], ['sommeil', 'Sur le perron']];
 
 const MESSAGES: Record<string, string> = {
-  phrase_refusee: 'Ta phrase ne peut pas être publiée. Elle ne doit contenir ni moyen de contact, ni mot interdit.',
+  phrase_refusee: 'Ta phrase ne peut pas être publiée. Elle ne doit contenir ni moyen de contact ni mot interdit.',
   avatar_invalide: 'Cet avatar n’a pas pu être enregistré. Recharge la page, puis réessaie.',
   rate_limited: 'Tu as beaucoup modifié ton avatar ces derniers temps. Réessaie dans une heure.',
 };
@@ -150,7 +150,7 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
     {groupe('Silhouette', 'mo', 'mo')}
     {groupe('Taille', 'ta', 'ta')}
     {groupe('Âge', 'ag', 'ag', 'La couleur des cheveux se choisit à part : rien n’est imposé par l’âge.')}
-    {groupe('Se déplace', 'mb', 'mb')}
+    {groupe('Façon de se déplacer', 'mb', 'mb')}
   </>;
   if (onglet === 'allure') options = <>
     {groupe('Allure', 'al', 'al', 'C’est ta façon de te tenir quand tu es debout dans le Passage.')}
@@ -247,13 +247,13 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
               <span className="block size-24 overflow-hidden rounded-full bg-blush dark:bg-sunken">
                 <Avatar config={cfg} cadre="portrait" fige className="size-full" />
               </span>
-              <figcaption className="text-xs text-muted">96 px</figcaption>
+              <figcaption className="text-xs text-muted">Grand portrait</figcaption>
             </figure>
             <figure className="m-0 flex flex-col items-center gap-1">
               <span className="block size-12 overflow-hidden rounded-full bg-blush dark:bg-sunken">
                 <Avatar config={cfg} cadre="portrait" fige className="size-full" />
               </span>
-              <figcaption className="text-xs text-muted">48 px</figcaption>
+              <figcaption className="text-xs text-muted">Petit portrait</figcaption>
             </figure>
             <figure className="m-0 flex flex-col items-center gap-1">
               <Avatar config={cfg} pose={pose} fige className="h-[147px] w-auto overflow-visible" />
@@ -298,7 +298,7 @@ export default function AvatarAtelier({ config, phrase: phraseInitiale = null, o
           onChange={(e) => { setPhrase(e.target.value); setEtat({ t: 'repos' }); }}
         />
         <div className="flex flex-wrap items-center gap-3">
-          <Button variant="secondary" onClick={() => changer(tirerAvatar())}>Tirer au hasard</Button>
+          <Button variant="secondary" onClick={() => changer(tirerAvatar())}>Tirer un avatar au hasard</Button>
           <Button onClick={enregistrer} loading={etat.t === 'envoi'}>Enregistrer mon avatar</Button>
         </div>
         {etat.t === 'ok' && <p role="status" className="text-sm text-content">Ton avatar est enregistré.</p>}

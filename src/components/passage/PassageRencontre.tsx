@@ -249,7 +249,7 @@ export default function PassageRencontre({ voisin, eveil, rencontre, onFermer, o
 
       {vue === 'signale' && (
         <div className="flex flex-1 flex-col gap-3 overflow-auto p-3.5">
-          <p role="status" className="text-center">Merci. Ton signalement est bien parti, une personne de l’équipe va le lire.</p>
+          <p role="status" className="text-center">Merci. Ton signalement est bien parti : une personne de l’équipe va le lire.</p>
           <p className="text-center text-sm text-muted">Tu peux aussi choisir de ne plus croiser {pseudo} au Passage.</p>
           {refus && <p role="alert" className="text-sm text-error">{refus}</p>}
           <button type="button" data-premier className={principal} disabled={envoi} onClick={ecarter}>Ne plus croiser {pseudo}</button>

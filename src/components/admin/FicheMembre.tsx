@@ -248,7 +248,7 @@ export default function FicheMembre({
     if (c.type === 'candidat') {
       return {
         repere: repereDuCas(c),
-        corps: <span className="text-sm text-content">Il n’a accès qu’au Passage et à son profil. Ses rencontres et ses pouces sont dans le bloc « Passage ».</span>,
+        corps: <span className="text-sm text-content">Ce compte n’a accès qu’au Passage et à son profil. Ses rencontres et ses pouces sont dans le bloc « Passage ».</span>,
         gestes: bouton('accueillir', () => void accueillir(), 'success'),
       };
     }
