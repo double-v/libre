@@ -17,9 +17,9 @@ beforeEach(() => {
 
 describe('features-server (#418)', () => {
   it('lit la config et met en cache', async () => {
-    fakeDb.siteConfig.findUnique.mockResolvedValue({ featuresDisabled: ['square'] });
-    expect((await getFeatures()).square).toBe(false);
-    expect((await getFeatures()).square).toBe(false);
+    fakeDb.siteConfig.findUnique.mockResolvedValue({ featuresDisabled: ['passage'] });
+    expect((await getFeatures()).passage).toBe(false);
+    expect((await getFeatures()).passage).toBe(false);
     expect(fakeDb.siteConfig.findUnique).toHaveBeenCalledTimes(1);
   });
 
@@ -34,7 +34,7 @@ describe('features-server (#418)', () => {
   it('sur panne de lecture, retombe sur les défauts : ne coupe rien, n’allume rien', async () => {
     fakeDb.siteConfig.findUnique.mockRejectedValue(new Error('boom'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await getFeatures()).toEqual({ checkin: true, crossings: true, square: true, journal_comments: false });
+    expect(await getFeatures()).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false });
   });
 
   it('lit aussi la liste des fonctionnalités activées (spec 007, R4)', async () => {
@@ -50,7 +50,7 @@ describe('features-server (#418)', () => {
 
   it('gardeFeature : null si active, 403 feature_disabled sinon', async () => {
     fakeDb.siteConfig.findUnique.mockResolvedValue({ featuresDisabled: ['crossings'] });
-    expect(await gardeFeature('square')).toBeNull();
+    expect(await gardeFeature('passage')).toBeNull();
     const refus = await gardeFeature('crossings');
     expect(refus?.status).toBe(403);
     await expect(refus!.json()).resolves.toEqual({ error: 'feature_disabled', feature: 'crossings' });

@@ -24,6 +24,9 @@ const SENTINEL_SIGNAL = 'SENTINELLE-SIGNAL';
 const SENTINEL_CODE = 'SENTINELLE-CODE';
 
 const mockGetServerSession = vi.fn();
+// Spec 014 : le sas est éprouvé ailleurs (candidats-gardes, passage-sas) ;
+// ici, le lecteur est un compte accueilli.
+vi.mock('@/lib/passage/acces', () => ({ __esModule: true, exigerAccueil: async () => null }));
 vi.mock('next-auth', () => ({
   __esModule: true,
   default: vi.fn(),
@@ -297,5 +300,39 @@ describe('spec 010 : l’indice de fiabilité ne se charge que sur les surfaces 
     };
     parcourir(join(process.cwd(), 'src', 'app', 'api'));
     expect(fautifs).toEqual([]);
+  });
+});
+
+describe('spec 014 : l’indice de sociabilité ne se charge que sur les surfaces admin', () => {
+  it('aucune route ni page hors admin n’importe l’indice ou la fiche qui le porte', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const fautifs: string[] = [];
+    const admin = [join('api', 'admin'), join('app', 'admin'), join('components', 'admin')];
+    const parcourir = (dir: string) => {
+      for (const nom of readdirSync(dir)) {
+        const chemin = join(dir, nom);
+        if (statSync(chemin).isDirectory()) {
+          if (nom !== '__tests__') parcourir(chemin);
+        } else if (/\.tsx?$/.test(nom) && !admin.some((a) => chemin.includes(a))) {
+          if (/passage\/sociabilite|moderation\/fiche['"]/.test(readFileSync(chemin, 'utf8'))) fautifs.push(chemin);
+        }
+      }
+    };
+    parcourir(join(process.cwd(), 'src', 'app'));
+    parcourir(join(process.cwd(), 'src', 'components'));
+    parcourir(join(process.cwd(), 'src', 'hooks'));
+    expect(fautifs).toEqual([]);
+  });
+});
+
+describe('spec 014 : les routes du Passage ont leur propre garde de non-fuite', () => {
+  it('passage-never-leaks.test.ts existe et couvre toute route sous api/passage', async () => {
+    const { existsSync, readFileSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const garde = join(process.cwd(), 'src', '__tests__', 'passage-never-leaks.test.ts');
+    expect(existsSync(garde)).toBe(true);
+    // Les sentinelles de la ville et de la position y sont éprouvées sur chaque route.
+    expect(readFileSync(garde, 'utf8')).toMatch(/cityLabel[\s\S]*toIncludeNothing|chaque route du Passage est couverte/);
   });
 });

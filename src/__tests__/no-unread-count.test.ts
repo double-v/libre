@@ -30,6 +30,12 @@ const FORBIDDEN: Array<{ re: RegExp; why: string }> = [
   { re: /\d+\s+non[- ]lus?/i, why: 'libellé « N non lu(s) »' },
   { re: /(?:\$\{[^}]+\}|\{[^}]+\})\s+non[- ]lus?/i, why: 'libellé « N non lu(s) » avec compteur interpolé' },
   { re: /\{[^}]*\bunread[^}]*\.length\s*\}/i, why: 'interpole une longueur de non-lus dans du JSX' },
+  // Spec 014 (US5, FR-034, P9) : le pouce ne se compte jamais côté membre, et
+  // ses données d'admin (cooptation, sociabilité) n'y entrent pas du tout.
+  { re: /\d+\s+pouces?\b/i, why: 'libellé « N pouce(s) »' },
+  { re: /(?:\$\{[^}]+\}|\{[^}]+\})\s+pouces?\b/i, why: 'libellé « N pouce(s) » avec compteur interpolé' },
+  { re: /\bpouces?(?:Recus|Donnes|Count|Total)\b|\{[^}]*\bpouces?[^}]*\.length\s*\}/i, why: 'rend un nombre de pouces' },
+  { re: /\bcooptation\b|\bsociabilite\b/i, why: 'donnée d’admin du pouce (cooptation, sociabilité) sur une surface membre' },
 ];
 
 describe('charte — aucun nombre de non-lus côté membre', () => {
@@ -48,11 +54,20 @@ describe('charte — aucun nombre de non-lus côté membre', () => {
       "aria-label={`${n} non lus`}",
       '<b>3 non lu</b>',
       '<span>{unread.length}</span>',
+      '<p>3 pouces reçus</p>',
+      'aria-label={`${n} pouces`}',
+      '<b>{poucesRecus}</b>',
+      '<b>{pouces.length}</b>',
+      'if (data.cooptation) {',
+      'const s = sociabilite(agregats);',
     ];
     for (const v of violations) {
       expect(FORBIDDEN.some(({ re }) => re.test(v)), v).toBe(true);
     }
-    const allowed = ['hasUnread: current.length > 0', 'if (ids.length === 0) return', '{hasUnread && <NotificationDot />}'];
+    const allowed = [
+      'hasUnread: current.length > 0', 'if (ids.length === 0) return', '{hasUnread && <NotificationDot />}',
+      '{peutDonnerPouce && <Button>Cette rencontre m’a fait du bien</Button>}', 'pouceDonne: boolean',
+    ];
     for (const a of allowed) {
       expect(FORBIDDEN.some(({ re }) => re.test(a)), a).toBe(false);
     }

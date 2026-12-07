@@ -17,6 +17,7 @@ import { grouperSignalements, type GroupeSignalements } from '@/lib/moderation/g
 import { duree, ilYa, vuLe } from '@/lib/moderation/temps';
 import { SENSITIVITY_LABELS, SENSITIVITY_LEVELS, type SensitivityLevel } from '@/lib/photo-sensitivity';
 import { toast } from '@/lib/toast';
+import { LIBELLES_SOCIABILITE } from '@/lib/passage/sociabilite';
 import CaseCard from './CaseCard';
 import { Avatar, FiabiliteTag, StatutTag } from './MembreRow';
 
@@ -108,7 +109,7 @@ export default function FicheMembre({
 
   /** Envoie un geste à sa route unitaire, puis recharge la fiche et la liste. */
   const agir = useCallback(
-    async (url: string, init: RequestInit, succes: string): Promise<boolean> => {
+    async (url: string, init: RequestInit, succes: string | ((corps: unknown) => string)): Promise<boolean> => {
       setOccupe(true);
       setErreur('');
       try {
@@ -118,7 +119,7 @@ export default function FicheMembre({
           setErreur(corps?.error ?? ECHEC);
           return false;
         }
-        toast(succes);
+        toast(typeof succes === 'function' ? succes(await res.json().catch(() => null)) : succes);
         setFeuille(null);
         onChange();
         await charger();
@@ -169,6 +170,14 @@ export default function FicheMembre({
     );
   const accord = (n: number, un: string, plusieurs: string) => (n > 1 ? `${n} ${plusieurs}` : un);
   const inviter = () => agir(`/api/admin/users/${uid}/invitation`, { method: 'POST' }, `${pseudo} : invitation au selfie envoyée.`);
+  // Spec 014 : `deja` dit qu'un autre modérateur a été plus rapide. Le
+  // résultat voulu est atteint ; ce n'est pas une erreur.
+  const accueillir = () =>
+    agir(`/api/admin/membres/${uid}/accueil`, { method: 'POST', body: '{}' }, (corps) =>
+      (corps as { deja?: boolean } | null)?.deja ? `${pseudo} avait déjà accès à tout Libre : rien n’a changé.` : `${pseudo} : tout Libre lui est ouvert.`);
+  const candidat = fiche.cas.some((c) => c.type === 'candidat');
+  const p = fiche.passage;
+  const passageActif = p.rencontres + p.motsEcrits + p.poucesRecus.cooptation + p.poucesRecus.autres + p.poucesDonnes > 0;
   const decision = (verificationId: string) => async (d: Decision) => {
     await agir(
       `/api/admin/verifications/${verificationId}`,
@@ -185,6 +194,7 @@ export default function FicheMembre({
   const titreCas = (c: Exclude<CasFiche, { type: 'report' }>): string => {
     if (c.type === 'verif') return 'Selfie à vérifier';
     if (c.type === 'photo') return 'Photo à revoir';
+    if (c.type === 'candidat') return 'En attente d’accueil';
     return c.doublon ? 'Doublon probable' : 'Indice';
   };
 
@@ -210,6 +220,16 @@ export default function FicheMembre({
                   </ul>
                 </details>
               )}
+              {c.echangesPassage.length > 0 && (
+                <details className="group text-sm">
+                  <Resume className="text-xs uppercase tracking-[0.06em] text-muted">Les échanges au Passage, copiés au moment du signalement</Resume>
+                  <ol className="grid gap-2">
+                    {c.echangesPassage.map((e, i) => (
+                      <li key={i} data-testid="echange-passage" className="grid gap-1"><span className="text-xs text-muted">{e.deQuiSignale ? c.auteur : pseudo}</span><Citation>{e.texte}</Citation></li>
+                    ))}
+                  </ol>
+                </details>
+              )}
             </li>
           ))}
         </ul>
@@ -225,6 +245,13 @@ export default function FicheMembre({
   }
 
   function corpsCas(c: Exclude<CasFiche, { type: 'report' }>): { corps: ReactNode; gestes: ReactNode; repere: string } {
+    if (c.type === 'candidat') {
+      return {
+        repere: repereDuCas(c),
+        corps: <span className="text-sm text-content">Ce compte n’a accès qu’au Passage et à son profil. Ses rencontres et ses pouces sont dans le bloc « Passage ».</span>,
+        gestes: bouton('accueillir', () => void accueillir(), 'success'),
+      };
+    }
     if (c.type === 'verif') {
       return {
         repere: repereDuCas({ type: 'verif' }),
@@ -324,6 +351,7 @@ export default function FicheMembre({
         <span className="flex flex-wrap gap-1">
           {m.verifie ? <CaseTag variant="ok">Vérifié</CaseTag> : <CaseTag>Non vérifié</CaseTag>}
           {m.admin && <CaseTag variant="info">Admin</CaseTag>}
+          {candidat && <CaseTag variant="info">Candidat</CaseTag>}
           <StatutTag statut={m.statut} />
           <FiabiliteTag niveau={m.fiabilite} />
         </span>
@@ -355,6 +383,33 @@ export default function FicheMembre({
 
       <div className="grid gap-3 min-[640px]:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-3">
+          {(candidat || passageActif) && (
+            <Panneau titre="Passage">
+              <dl className="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 text-sm">
+                {([
+                  ['Rencontres', p.rencontres],
+                  ['Mots écrits', p.motsEcrits],
+                  ['Pouces de cooptation', p.poucesRecus.cooptation],
+                  ['Autres pouces', p.poucesRecus.autres],
+                  ['Parmi eux, de membres vérifiés', p.poucesRecus.verifies],
+                  ['Pouces donnés', p.poucesDonnes],
+                ] as const).map(([terme, n]) => (
+                  <div key={terme} className="contents">
+                    <dt className="text-muted">{terme}</dt>
+                    <dd className="m-0 text-right font-semibold tabular-nums text-content">{n}</dd>
+                  </div>
+                ))}
+                {/* Spec 014, US5 (FR-038) : indice dérivé à la lecture, jamais stocké. */}
+                <dt className="text-muted">Sociabilité</dt>
+                <dd className="m-0 text-right font-semibold text-content">{LIBELLES_SOCIABILITE[p.sociabilite]}</dd>
+              </dl>
+              <span className="text-xs text-muted">
+                {m.accueilAt
+                  ? `Accueil ${ilYa(m.accueilAt, maintenant)}.`
+                  : 'Candidature : seuls le Passage et son profil lui sont ouverts, jusqu’à l’accueil par l’équipe.'}
+              </span>
+            </Panneau>
+          )}
           {fiche.signaux.length > 0 && (
             <Panneau titre={<>Indice de fiabilité <FiabiliteTag niveau={m.fiabilite} /></>}>
               <div className="flex flex-wrap gap-1.5">

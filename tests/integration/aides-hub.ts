@@ -25,6 +25,11 @@ export interface CompteFactice {
   lastSeenAt?: Date | null;
   deviceId?: string | null;
   photos?: string[];
+  /**
+   * Spec 014 : accueilli par défaut. Un compte factice représente un membre
+   * d'avant le sas ; un candidat se demande explicitement (`accueilAt: null`).
+   */
+  accueilAt?: Date | null;
 }
 
 /** Crée un compte et son profil ; l'adresse dérive du pseudo, en minuscules. */
@@ -43,6 +48,7 @@ export async function creerCompte(p: string, c: CompteFactice): Promise<string> 
       verifInviteeAt: c.verifInviteeAt ?? null,
       deviceId: c.deviceId ?? null,
       lastSeenAt: c.lastSeenAt ?? null,
+      accueilAt: c.accueilAt === undefined ? new Date('2026-11-01T10:00:00Z') : c.accueilAt,
       ...(c.createdAt ? { createdAt: c.createdAt } : {}),
       profile: { create: { photos: c.photos ?? [], orientation: [], relationshipType: [], interests: [] } },
     },

@@ -2,8 +2,11 @@
 /**
  * #418 — garde de non-régression : chaque route d'une fonctionnalité coupable
  * refuse (403 `feature_disabled`) quand elle est coupée, AVANT toute autre
- * vérification. Si une route de La Place, des croisements ou du check-in
+ * vérification. Si une route du Passage, des croisements ou du check-in
  * oublie sa garde, ce test la nomme.
+ *
+ * Spec 014 : La Place est retirée (T071) ; toutes les routes du Passage
+ * sont gardées par `passage`.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
@@ -20,14 +23,14 @@ const req = (methode = 'GET') => new NextRequest('http://x/api/y', { method: met
 const params = { params: Promise.resolve({ id: '00000000-0000-0000-0000-000000000000' }) };
 
 const routes: { nom: string; feature: string; appel: () => Promise<Response> }[] = [
-  { nom: 'GET /api/square/messages', feature: 'square', appel: async () => (await import('@/app/api/square/messages/route')).GET() },
-  { nom: 'POST /api/square/messages', feature: 'square', appel: async () => (await import('@/app/api/square/messages/route')).POST(req('POST')) },
-  { nom: 'GET /api/square/stream', feature: 'square', appel: async () => (await import('@/app/api/square/stream/route')).GET() },
-  { nom: 'GET /api/square/theme', feature: 'square', appel: async () => (await import('@/app/api/square/theme/route')).GET() },
-  { nom: 'GET /api/square/reset', feature: 'square', appel: async () => (await import('@/app/api/square/reset/route')).GET(req()) },
-  { nom: 'GET /api/square/presage', feature: 'square', appel: async () => (await import('@/app/api/square/presage/route')).GET(req()) },
-  { nom: 'POST /api/square/messages/[id]/react', feature: 'square', appel: async () => (await import('@/app/api/square/messages/[id]/react/route')).POST(req('POST'), params) },
-  { nom: 'POST /api/square/messages/[id]/report', feature: 'square', appel: async () => (await import('@/app/api/square/messages/[id]/report/route')).POST(req('POST'), params) },
+  { nom: 'GET /api/passage', feature: 'passage', appel: async () => (await import('@/app/api/passage/route')).GET() },
+  { nom: 'POST /api/passage/messages', feature: 'passage', appel: async () => (await import('@/app/api/passage/messages/route')).POST(req('POST')) },
+  { nom: 'GET /api/passage/rencontres/[id]', feature: 'passage', appel: async () => (await import('@/app/api/passage/rencontres/[id]/route')).GET(req(), params) },
+  { nom: 'PUT /api/passage/avatar', feature: 'passage', appel: async () => (await import('@/app/api/passage/avatar/route')).PUT(req('PUT')) },
+  { nom: 'GET /api/passage/croiser', feature: 'passage', appel: async () => (await import('@/app/api/passage/croiser/route')).GET(req()) },
+  { nom: 'POST /api/passage/pouces', feature: 'passage', appel: async () => (await import('@/app/api/passage/pouces/route')).POST(req('POST')) },
+  { nom: 'POST /api/passage/signalements', feature: 'passage', appel: async () => (await import('@/app/api/passage/signalements/route')).POST(req('POST')) },
+  { nom: 'POST /api/passage/ecarts', feature: 'passage', appel: async () => (await import('@/app/api/passage/ecarts/route')).POST(req('POST')) },
   { nom: 'GET /api/geoloc/crossings', feature: 'crossings', appel: async () => (await import('@/app/api/geoloc/crossings/route')).GET() },
   { nom: 'POST /api/circle/check-in', feature: 'checkin', appel: async () => (await import('@/app/api/circle/check-in/route')).POST(req('POST')) },
 ];
@@ -35,7 +38,7 @@ const routes: { nom: string; feature: string; appel: () => Promise<Response> }[]
 beforeEach(() => {
   vi.clearAllMocks();
   invaliderFeatures();
-  fakeDb.siteConfig.findUnique.mockResolvedValue({ featuresDisabled: ['checkin', 'crossings', 'square'] });
+  fakeDb.siteConfig.findUnique.mockResolvedValue({ featuresDisabled: ['checkin', 'crossings', 'passage'] });
 });
 
 describe('routes gardées par un interrupteur (#418)', () => {

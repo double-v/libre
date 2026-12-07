@@ -7,6 +7,7 @@ import { compteEstAdmin, journaliserRefusBaseInjoignable } from '@/lib/admin-rol
 import { getFeatures } from '@/lib/features-server';
 import { refusOrigineEcriture } from '@/lib/securite/origine';
 import type { Feature } from '@/lib/features';
+import { pageOuverteAuxCandidats } from '@/lib/passage/acces';
 import {
   PREVIEW_COOKIE_NAME,
   buildPreviewCookieHeader,
@@ -36,7 +37,7 @@ const PROTECTED_PREFIXES = [
   '/nearby',
   '/matches',
   '/messages',
-  '/square',
+  '/passage',
   '/chat',
   '/profile',
   '/settings',
@@ -65,7 +66,7 @@ function isProtectedPath(pathname: string): boolean {
 // gérées dans le bloc catch : on laisse passer, sauf en zone /admin où la
 // garde se ferme (#547).
 const FEATURE_PAR_PAGE: readonly [string, Feature][] = [
-  ['/square', 'square'],
+  ['/passage', 'passage'],
   ['/crossings', 'crossings'],
 ];
 
@@ -73,10 +74,10 @@ const USER_CHECK_TTL_MS = 30_000;
 // Borne mémoire : ce cache tourne dans un middleware sur CHAQUE navigation. On
 // plafonne le nombre d'entrées (éviction FIFO de la plus ancienne) pour qu'une
 // instance chaude vue par beaucoup d'utilisateurs distincts ne fuie pas la
-// mémoire. Même motif que le cache LRU de src/lib/giphy.ts.
+// mémoire, avec éviction de la plus ancienne entrée.
 const USER_CHECK_MAX_ENTRIES = 10_000;
 
-type UserCheck = { id: string; isBanned: boolean; role: string; lastSeenAt?: Date | null } | null;
+type UserCheck = { id: string; isBanned: boolean; role: string; lastSeenAt?: Date | null; accueilAt?: Date | null } | null;
 
 const userCheckCache = new Map<string, { value: UserCheck; expiresAt: number }>();
 
@@ -174,6 +175,12 @@ export async function proxy(request: NextRequest) {
     return response;
   }
 
+  // La Place est devenue le Passage (spec 014, R10) : les anciens liens et
+  // les favoris mènent au Passage, connecté ou non (le Passage fera le reste).
+  if (pathname === '/square' || pathname.startsWith('/square/')) {
+    return NextResponse.redirect(new URL('/passage', request.url));
+  }
+
   if (!isProtectedPath(pathname)) {
     return NextResponse.next();
   }
@@ -219,10 +226,16 @@ export async function proxy(request: NextRequest) {
     // Zone admin : jamais de cache (#547). Un rôle ADMIN mis en cache juste
     // avant une rétrogradation ou une panne ouvrirait /admin jusqu'à 30 s.
     let user = zoneAdmin ? undefined : getCachedUserCheck(userId);
+    // Un candidat en cache a pu être accueilli depuis : on relit la base avant
+    // de le renvoyer vers le Passage. Sinon le push d'accueil (vers Découvrir)
+    // mènerait jusqu'à 30 s à « section fermée ». Les candidats sont peu
+    // nombreux : ce coût de lecture reste borné.
+    if (user && !user.accueilAt) user = undefined;
     if (user === undefined) {
       user = await getDb().user.findUnique({
         where: { id: userId },
-        select: { id: true, isBanned: true, role: true, lastSeenAt: true },
+        // `accueilAt` (spec 014) : le sas, lu en base, jamais dans le JWT.
+        select: { id: true, isBanned: true, role: true, lastSeenAt: true, accueilAt: true },
       });
       setCachedUserCheck(userId, user);
     }
@@ -260,6 +273,17 @@ export async function proxy(request: NextRequest) {
     }
 
     await noterPresence(user);
+
+    // Le sas du Passage (spec 014, R3) : un candidat n'ouvre que le Passage,
+    // son propre profil et ses réglages. Ailleurs, il est renvoyé vers le
+    // Passage, avec la section demandée pour une phrase douce, jamais une
+    // erreur sèche. La zone admin suit le rôle, pas le sas. Les API se gardent
+    // elles-mêmes (`exigerAccueil`) : c'est là qu'est la vraie barrière.
+    if (!zoneAdmin && !user.accueilAt && !pageOuverteAuxCandidats(pathname)) {
+      const url = new URL('/passage', request.url);
+      url.searchParams.set('ferme', pathname.split('/')[1] ?? '');
+      return NextResponse.redirect(url);
+    }
   } catch (err) {
     // Zone admin : garde fermée (#547). Sans réponse de la base, le rôle réel
     // est inconnu ; le jeton peut être périmé ou volé, on ne s'y fie pas. On

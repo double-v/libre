@@ -120,6 +120,21 @@ function regles(now: Date): Record<RegleId, Regle> {
       return echus.length;
     },
 
+    // Spec 014 : en clair côté serveur, donc courts. Un signalement garde sa
+    // propre copie, qui suit la règle `reports`.
+    messagesPassage: async () =>
+      (await db.passageMessage.deleteMany({ where: { createdAt: { lt: seuil('messagesPassage', now) } } })).count,
+
+    // Une rencontre muette depuis un an part avec ses pouces (cascade) : la
+    // sociabilité ne se nourrit que d'une année glissante. Sans aucun mot
+    // (premier envoi échoué après l'upsert), l'âge court depuis la création.
+    rencontresPassage: async () => {
+      const limite = seuil('rencontresPassage', now);
+      return (await db.passageRencontre.deleteMany({
+        where: { OR: [{ dernierMessageAt: { lt: limite } }, { dernierMessageAt: null, createdAt: { lt: limite } }] },
+      })).count;
+    },
+
     // La preuve du consentement reste (type, version, date) ; seule la trace
     // technique s'efface.
     consentTrace: async () =>
@@ -143,6 +158,11 @@ export async function purgerRetention(now: Date = new Date()): Promise<BilanRete
     }
   }
   return bilan;
+}
+
+/** Une seule règle, pour l'admin ou les tests d'intégration sur base partagée. */
+export async function purgerRegle(id: RegleId, now: Date = new Date()): Promise<number> {
+  return regles(now)[id]();
 }
 
 /** Enregistre le bilan du dernier passage (page admin). */

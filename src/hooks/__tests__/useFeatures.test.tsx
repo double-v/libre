@@ -12,19 +12,19 @@ beforeEach(() => {
 
 describe('useFeatures', () => {
   it('répond « tout activé » d’abord, puis l’état du serveur', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ checkin: true, crossings: false, square: true }) }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ checkin: true, crossings: false, passage: true }) }));
     const { result } = renderHook(() => useFeatures());
     expect(result.current.crossings).toBe(true);
     await waitFor(() => expect(result.current.crossings).toBe(false));
   });
 
   it('une seule requête pour plusieurs consommateurs', async () => {
-    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ checkin: true, crossings: true, square: false }) });
+    const fetchSpy = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ checkin: true, crossings: true, passage: false }) });
     vi.stubGlobal('fetch', fetchSpy);
     const a = renderHook(() => useFeatures());
     const b = renderHook(() => useFeatures());
-    await waitFor(() => expect(a.result.current.square).toBe(false));
-    await waitFor(() => expect(b.result.current.square).toBe(false));
+    await waitFor(() => expect(a.result.current.passage).toBe(false));
+    await waitFor(() => expect(b.result.current.passage).toBe(false));
     expect(fetchSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -32,7 +32,7 @@ describe('useFeatures', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('réseau')));
     const { result } = renderHook(() => useFeatures());
     await new Promise((r) => setTimeout(r, 20));
-    expect(result.current).toEqual({ checkin: true, crossings: true, square: true, journal_comments: false });
+    expect(result.current).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false });
   });
 
   it('une fonctionnalité coupée par défaut ne s’allume que sur un true explicite (spec 007)', async () => {
@@ -48,10 +48,10 @@ describe('useFeatures', () => {
   });
 
   it('une réponse partielle ou malformée ne coupe rien', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ square: 'non', crossings: false }) }));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => ({ passage: 'non', crossings: false }) }));
     const { result } = renderHook(() => useFeatures());
     await waitFor(() => expect(result.current.crossings).toBe(false));
-    expect(result.current.square).toBe(true);
+    expect(result.current.passage).toBe(true);
     expect(result.current.checkin).toBe(true);
   });
 });

@@ -9,24 +9,24 @@ import { featuresDepuisConfig, configDepuisFeatures, estFeature, DEFAUTS, FEATUR
 
 describe('features (#418, spec 007)', () => {
   it('listes vides ou absentes ⇒ les défauts : trois activées, commentaires du journal coupés', () => {
-    expect(DEFAUTS).toEqual({ checkin: true, crossings: true, square: true, journal_comments: false });
+    expect(DEFAUTS).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false });
     expect(featuresDepuisConfig([], [])).toEqual(DEFAUTS);
     expect(featuresDepuisConfig(undefined, undefined)).toEqual(DEFAUTS);
     expect(featuresDepuisConfig(null, null)).toEqual(DEFAUTS);
   });
   it('coupe exactement ce qui est listé, ignore l’inconnu', () => {
-    expect(featuresDepuisConfig(['square', 'nimportequoi'], [])).toEqual({ ...DEFAUTS, square: false });
+    expect(featuresDepuisConfig(['passage', 'nimportequoi'], [])).toEqual({ ...DEFAUTS, passage: false });
   });
   it('une fonctionnalité coupée par défaut ne s’allume que par la liste des activées', () => {
     expect(featuresDepuisConfig(['journal_comments'], [])).toEqual(DEFAUTS);
     expect(featuresDepuisConfig([], ['journal_comments'])).toEqual({ ...DEFAUTS, journal_comments: true });
     // Une fonctionnalité active par défaut ne se rallume pas par cette liste : elle n'a rien à y faire.
-    expect(featuresDepuisConfig(['square'], ['square'])).toEqual({ ...DEFAUTS, square: false });
+    expect(featuresDepuisConfig(['passage'], ['passage'])).toEqual({ ...DEFAUTS, passage: false });
   });
   it('aller-retour stable vers les deux listes à stocker', () => {
-    const f = { checkin: false, crossings: true, square: false, journal_comments: true };
+    const f = { checkin: false, crossings: true, passage: false, journal_comments: true };
     const c = configDepuisFeatures(f);
-    expect(c).toEqual({ featuresDisabled: ['checkin', 'square'], featuresEnabled: ['journal_comments'] });
+    expect(c).toEqual({ featuresDisabled: ['checkin', 'passage'], featuresEnabled: ['journal_comments'] });
     expect(featuresDepuisConfig(c.featuresDisabled, c.featuresEnabled)).toEqual(f);
     expect(configDepuisFeatures(DEFAUTS)).toEqual({ featuresDisabled: [], featuresEnabled: [] });
   });

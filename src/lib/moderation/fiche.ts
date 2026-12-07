@@ -7,8 +7,10 @@ import { LIBELLES_SIGNAL, MENTION_LEGITIME } from '@/lib/fraude/libelles';
 import { texteAncienGeste } from '@/lib/verification/ancien-geste';
 import { lireMotif } from '@/lib/verification/motifs';
 import { estUuid } from './gestes';
-import { casDuMembre, statutDe, type StatutMembre } from './membres';
+import { casDuMembre, lirePassage, statutDe, type PassageFiche, type StatutMembre } from './membres';
 import { ACTIONS_CONSULTATION, LIBELLES_ACTION, MOTIFS_SIGNALEMENT } from './reperes';
+import { sociabilite, signauxDuPassage, type Sociabilite } from '@/lib/passage/sociabilite';
+import { lireEchangesPassage, type EchangePassage } from './echanges-passage';
 
 /**
  * Fiche d'un membre (spec 012, US4, contrats/api.md) : tout ce qu'il faut
@@ -34,8 +36,12 @@ export interface FicheMembre {
     invitation: string | null;
     retrait: string | null;
     admin: boolean;
+    /** Spec 014 : date d'accueil, nulle pour un candidat. Privée, admin seulement (FR-034). */
+    accueilAt: string | null;
   };
   cas: CasFiche[];
+  /** Spec 014, FR-032/FR-038 : agrégats du Passage, indice dérivé et signaux du pouce (types non tranchés). */
+  passage: PassageFiche & { sociabilite: Sociabilite; signaux: string[] };
   reponses: Array<{ id: string; cle: string; question: string; texte: string; choix: string[] }>;
   signaux: Array<{ type: string; libelle: string; force: string; date: string; extrait: string | null; legitimePossible: string | null }>;
   photos: Array<{ cle: string; url: string; voile: string | null }>;
@@ -47,6 +53,8 @@ export type CasFiche =
       type: 'report'; id: string; depuis: string; motif: string; motifLibelle: string; description: string;
       auteur: string; enAttente: number;
       reponsesAuMoment: Array<{ question: string; texte: string; choix: string[] }>;
+      /** Spec 014, US6 : les échanges du Passage copiés au signalement (vide hors Passage). */
+      echangesPassage: EchangePassage[];
     }
   | { type: 'verif'; id: string; depuis: string; verification: LigneVerification }
   | { type: 'photo'; id: string; depuis: string; cle: string; url: string; texteLu: string | null }
@@ -54,7 +62,8 @@ export type CasFiche =
       type: 'indice'; id: string; depuis: string;
       doublon: { id: string; pseudo: string } | null;
       lies: Array<{ id: string; pseudo: string | null; existe: boolean; confirme: boolean }>;
-    };
+    }
+  | { type: 'candidat'; id: string; depuis: string };
 
 /** Même forme que `VerificationRow` d'`AdminVerificationCard` (lot 1). */
 export interface LigneVerification {
@@ -96,7 +105,7 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
     where: { id },
     select: {
       id: true, displayName: true, email: true, role: true, createdAt: true, lastSeenAt: true,
-      isVerified: true, isBanned: true, retraitAt: true, verifInviteeAt: true, emailVerified: true,
+      isVerified: true, isBanned: true, retraitAt: true, verifInviteeAt: true, emailVerified: true, accueilAt: true,
       profile: { select: { photos: true } },
       profileReview: { select: { decidedAt: true } },
       profileSignals: {
@@ -116,11 +125,11 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
   const idsVerifs = casBruts.filter((c) => c.type === 'verif').map((c) => c.id);
   const lies = [...new Set([...recents].reverse().map((s) => s.autreUserId).filter((x): x is string => !!x))];
 
-  const [reports, verifs, refus, comptesLies, voiles, journal] = await Promise.all([
+  const [reports, verifs, refus, comptesLies, voiles, journal, passage] = await Promise.all([
     idsReports.length
       ? db.report.findMany({
           where: { id: { in: idsReports } },
-          select: { id: true, reason: true, description: true, answersSnapshot: true, reporter: { select: { displayName: true } } },
+          select: { id: true, reason: true, description: true, answersSnapshot: true, passageSnapshot: true, reporter: { select: { displayName: true } } },
         })
       : [],
     idsVerifs.length ? db.verificationRequest.findMany({ where: { id: { in: idsVerifs } } }) : [],
@@ -141,6 +150,7 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
       take: HISTORIQUE_MAX,
       select: { action: true, reason: true, createdAt: true, admin: { select: { displayName: true } } },
     }),
+    lirePassage(id),
   ]);
 
   const parCompte = new Map(comptesLies.map((c) => [c.id, c]));
@@ -160,6 +170,7 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
         motif: r.reason, motifLibelle: MOTIFS_SIGNALEMENT[r.reason] ?? r.reason, description: r.description,
         auteur: r.reporter.displayName, enAttente: idsReports.length,
         reponsesAuMoment: Array.isArray(r.answersSnapshot) ? (r.answersSnapshot as Snapshot).map(etiquette) : [],
+        echangesPassage: lireEchangesPassage(r.passageSnapshot),
       });
     } else if (c.type === 'verif') {
       const v = verifs.find((x) => x.id === c.id);
@@ -191,6 +202,8 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
       const appareil = new Set(recents.filter((s) => s.type === 'appareil_partage').map((s) => s.autreUserId));
       const doublon = u.emailVerified ? liste.find((l) => l.existe && !l.confirme && appareil.has(l.id)) : undefined;
       cas.push({ type: 'indice', id: c.id, depuis, doublon: doublon ? { id: doublon.id, pseudo: doublon.pseudo! } : null, lies: liste });
+    } else if (c.type === 'candidat') {
+      cas.push({ type: 'candidat', id: c.id, depuis });
     }
   }
 
@@ -218,8 +231,10 @@ export async function lireFiche(id: string): Promise<FicheMembre | null> {
       invitation: iso(u.verifInviteeAt),
       retrait: iso(u.retraitAt),
       admin: u.role === 'ADMIN',
+      accueilAt: iso(u.accueilAt),
     },
     cas,
+    passage: { ...passage, sociabilite: sociabilite(passage), signaux: signauxDuPassage(recents.map((s) => s.type)) },
     reponses: u.profileAnswers.map((a) => ({
       id: a.id, cle: a.questionKey, question: questionByKey(a.questionKey)?.label ?? a.questionKey, texte: a.text, choix: choiceLabels(a.questionKey, a.choices),
     })),

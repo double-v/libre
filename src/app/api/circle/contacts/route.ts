@@ -15,6 +15,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { addContactSchema } from '@/lib/trust/validators';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 const MAX_CONTACTS = 5;
 
@@ -25,6 +26,9 @@ export async function GET() {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const contacts = await getDb().trustContact.findMany({
       where: { ownerId: session.user.id },
@@ -74,6 +78,9 @@ export async function POST(request: NextRequest) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const ownerId = session.user.id;
 

@@ -7,6 +7,7 @@ import { likeSchema } from '@/lib/validators';
 import { pusher, getUserChannel } from '@/lib/pusher';
 import { sendPushToUser, buildPayload } from '@/lib/push/server';
 import { refusSiRetrait } from '@/lib/fraude/retrait';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 const DAILY_LIKE_LIMIT = 50;
 
@@ -16,6 +17,9 @@ export async function POST(request: Request) {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const body = await request.json();
     const parsed = likeSchema.safeParse(body);
@@ -87,12 +91,21 @@ export async function POST(request: Request) {
       data: { likerId, likedId },
     });
 
+    // Spec 014 (V4, décision du 2026-12-07) : vers un candidat, le like est
+    // gardé, mais le match attend son accueil (`accueillir`). Rien ne lui est
+    // annoncé pendant qu'il est candidat, et le likeur reçoit la réponse d'un
+    // like sans retour : le statut d'autrui ne fuit pas (FR-034).
+    const cible = await getDb().user.findUnique({ where: { id: likedId }, select: { accueilAt: true } });
+    const cibleCandidate = !!cible && !cible.accueilAt;
+
     // Check for reciprocal like (did the other person already like us?)
-    const reciprocalLike = await getDb().like.findUnique({
-      where: {
-        likerId_likedId: { likerId: likedId, likedId: likerId },
-      },
-    });
+    const reciprocalLike = cibleCandidate
+      ? null
+      : await getDb().like.findUnique({
+          where: {
+            likerId_likedId: { likerId: likedId, likedId: likerId },
+          },
+        });
 
     let matchId: string | undefined;
 

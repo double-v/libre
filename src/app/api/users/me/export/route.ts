@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { getDb } from '@/lib/db';
 import { authOptions } from '@/lib/auth';
 import { rateLimit, limits } from '@/lib/rate-limit';
+import { regle } from '@/lib/retention/regles';
 
 /**
  * RGPD art. 20 — Right to data portability
@@ -34,6 +35,9 @@ export async function GET() {
           isVerified: true,
           role: true,
           lastActive: true,
+          // Spec 014 : son propre statut au Passage. Décide aussi si le nombre
+          // de pouces reçus peut figurer (V3, plus bas).
+          accueilAt: true,
         },
       }),
       getDb().profile.findUnique({
@@ -138,6 +142,37 @@ export async function GET() {
       return NextResponse.json({ error: 'Utilisateur non trouvé' }, { status: 404 });
     }
 
+    // Le Passage (spec 014, T074). Seulement ce qui est au membre : son avatar,
+    // ses propres mots, les pouces qu'il a donnés, le **nombre** de pouces
+    // reçus, ses écarts. Jamais le mot d'autrui, jamais qui a donné un pouce.
+    // Pour un pouce donné, ni le destinataire, ni `cooptation` (il dirait si
+    // le destinataire était candidat, FR-034), ni `motif` (un indice de
+    // fraude) : la rencontre et la date suffisent à le retrouver.
+    //
+    // Candidat : pas de nombre de pouces reçus (V3, décision du 2026-12-07).
+    // Deux exports, avant et après une rencontre, rendraient vérifiable un
+    // « je te mets un pouce si… » et désigneraient le donneur (P9). Le nombre
+    // n'est même pas lu.
+    const candidat = !user?.accueilAt;
+    const [avatar, messagesEcrits, poucesDonnes, poucesRecus, ecartsFaits] = await Promise.all([
+      getDb().avatar.findUnique({ where: { userId }, select: { config: true, phrase: true, updatedAt: true } }),
+      getDb().passageMessage.findMany({
+        where: { auteurId: userId },
+        select: { rencontreId: true, texte: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      getDb().passagePouce.findMany({
+        where: { donneurId: userId },
+        select: { rencontreId: true, createdAt: true },
+        orderBy: { createdAt: 'asc' },
+      }),
+      candidat ? Promise.resolve(null) : getDb().passagePouce.count({ where: { receveurId: userId } }),
+      getDb().passageEcart.findMany({
+        where: { auteurId: userId },
+        select: { cibleId: true, createdAt: true },
+      }),
+    ]);
+
     const exportData = {
       exportDate: new Date().toISOString(),
       format: 'Libre_RGPD_Portability_v1',
@@ -174,6 +209,18 @@ export async function GET() {
       },
       privacy: {
         consents,
+      },
+      passage: {
+        avatar,
+        messagesEcrits,
+        poucesDonnes,
+        ...(poucesRecus === null ? {} : { poucesRecus }),
+        ecartsFaits,
+        note: `Les mots du Passage ne sont pas chiffrés : ils sont conservés en clair, puis effacés ${regle('messagesPassage').jours} jours après leur envoi. Seuls tes propres mots figurent ici : ceux des autres personnes leur appartiennent. ${
+          poucesRecus === null
+            ? "Tant que le reste de Libre ne t'est pas ouvert, le nombre de pouces reçus n'est pas indiqué : il permettrait de deviner qui t'en a donné un."
+            : 'Pour les pouces reçus, seul leur nombre est indiqué, jamais qui les a donnés.'
+        }`,
       },
       // Note: messages are E2E encrypted and cannot be exported in readable form
       messageContentDisclaimer: 'Le contenu de vos messages est chiffré (colonne "content" de la table "messages") et n\'est pas encore inclus en clair dans cet export. Ce n\'est pas une impossibilité technique : depuis la mise en place du coffre de clés, le service détient de quoi les déchiffrer. C\'est une limite de l\'export, appelée à être levée. Les identifiants de conversation figurent dans la section "social" ci-dessus.',

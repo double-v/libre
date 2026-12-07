@@ -27,6 +27,8 @@ const fakeDb = {
   bannedPhotoFingerprint: { deleteMany: vi.fn(async () => ({ count: 3 })) },
   bannedIdentityFingerprint: { deleteMany: vi.fn(async () => ({ count: 2 })) },
   signupTrace: { deleteMany: vi.fn(async () => ({ count: 4 })) },
+  passageMessage: { deleteMany: vi.fn(async () => ({ count: 7 })) },
+  passageRencontre: { deleteMany: vi.fn(async () => ({ count: 2 })) },
   user: { findMany: vi.fn<(args: unknown) => Promise<unknown[]>>(async () => []) },
   retentionState: { updateMany: vi.fn(), create: vi.fn(), upsert: vi.fn(), findUnique: vi.fn() },
 };
@@ -123,6 +125,20 @@ describe('purgerRetention — seuils', () => {
     const bilan = await purgerRetention(NOW);
     expect(fakeDb.signupTrace.deleteMany).toHaveBeenCalledWith({ where: { createdAt: { lt: il_y_a(7) } } });
     expect(bilan.tracesInscription).toBe(4);
+  });
+
+  it('mots du Passage : 30 jours (spec 014)', async () => {
+    const bilan = await purgerRetention(NOW);
+    expect(fakeDb.passageMessage.deleteMany).toHaveBeenCalledWith({ where: { createdAt: { lt: il_y_a(30) } } });
+    expect(bilan.messagesPassage).toBe(7);
+  });
+
+  it('rencontres du Passage : un an après le dernier mot, ou après la création si aucun mot (spec 014)', async () => {
+    const bilan = await purgerRetention(NOW);
+    expect(fakeDb.passageRencontre.deleteMany).toHaveBeenCalledWith({
+      where: { OR: [{ dernierMessageAt: { lt: il_y_a(365) } }, { dernierMessageAt: null, createdAt: { lt: il_y_a(365) } }] },
+    });
+    expect(bilan.rencontresPassage).toBe(2);
   });
 
   it('comptes en retrait sans selfie depuis 90 j : effacés entièrement, sauf selfie en examen (#437)', async () => {

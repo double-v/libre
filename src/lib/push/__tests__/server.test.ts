@@ -78,6 +78,10 @@ describe('buildPayload — rien qui identifie ou révèle (SC-006)', () => {
     ['feedback-reply', buildPayload('feedback-reply', { ...secrets, reply: 'RÉPONSE-SENTINELLE' })],
     // Spec 012, FR-010 : ni la décision, ni le motif, ni le code.
     ['verification', buildPayload('verification', { ...secrets, motif: 'MOTIF-SENTINELLE', rejectReason: 'visage', codeAttendu: '7358', status: 'rejected' })],
+    // Spec 014, R11 : ni le texte du mot, ni le pseudo, ni l'identifiant de rencontre.
+    ['passage-mot', buildPayload('passage-mot', { ...secrets, texte: 'MOT-SENTINELLE', rencontreId: 'RENCONTRE-SENTINELLE' })],
+    // Spec 014, FR-034 : ni le statut de candidat, ni l'admin qui accueille, ni les pouces.
+    ['accueil', buildPayload('accueil', { ...secrets, accueilAt: 'ACCUEIL-SENTINELLE', accueilPar: 'ADMIN-SENTINELLE', pouces: 'POUCES-SENTINELLE' })],
   ] as const;
 
   for (const [kind, payload] of cases) {
@@ -116,6 +120,19 @@ describe('buildPayload — rien qui identifie ou révèle (SC-006)', () => {
     for (const fuite of ['motif-sentinelle', 'visage', '7358', 'rejected', 'refus', 'valid']) expect(json).not.toContain(fuite);
   });
 
+  it('passage-mot : ouvre /passage, dit seulement qu’un mot est arrivé (spec 014)', () => {
+    const p = buildPayload('passage-mot', { texte: 'MOT-SENTINELLE', rencontreId: 'RENCONTRE-SENTINELLE' });
+    expect(p).toMatchObject({ kind: 'passage-mot', url: '/passage', body: 'Quelqu’un t’a laissé un mot au Passage.' });
+    expect(JSON.stringify(p)).not.toMatch(/SENTINELLE/);
+  });
+
+  it('accueil : « Libre s’ouvre à toi. », ouvre /discover, sans rien de l’accueil lui-même (spec 014, FR-033)', () => {
+    const p = buildPayload('accueil', { accueilAt: 'ACCUEIL-SENTINELLE', accueilPar: 'ADMIN-SENTINELLE', pouces: 'POUCES-SENTINELLE' });
+    expect(p).toMatchObject({ kind: 'accueil', title: 'Libre s’ouvre à toi.', url: '/discover', tag: 'accueil' });
+    expect(p.body).toBeTruthy();
+    expect(JSON.stringify(p)).not.toMatch(/SENTINELLE|candidat|pouce/i);
+  });
+
   it('admin : ouvre la file concernée', () => {
     expect(buildPayload('admin-report', {}).url).toBe('/admin/membres?filtre=report');
     expect(buildPayload('admin-feedback', {}).url).toBe('/admin/feedback');
@@ -142,6 +159,12 @@ describe('sendPushToUser', () => {
   it('TTL de 7 jours pour les notifications admin', async () => {
     fakeDb.pushSubscription.findMany.mockResolvedValue([sub('s1')]);
     await sendPushToUser('u1', buildPayload('admin-report', {}));
+    expect(mockSendNotification.mock.calls[0][2]).toEqual(expect.objectContaining({ TTL: 7 * 24 * 3600 }));
+  });
+
+  it('TTL de 7 jours pour l’accueil : la porte reste ouverte, l’annonce garde son sens une semaine', async () => {
+    fakeDb.pushSubscription.findMany.mockResolvedValue([sub('s1')]);
+    await sendPushToUser('u1', buildPayload('accueil', {}));
     expect(mockSendNotification.mock.calls[0][2]).toEqual(expect.objectContaining({ TTL: 7 * 24 * 3600 }));
   });
 

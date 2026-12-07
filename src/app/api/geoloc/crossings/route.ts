@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { gardeFeature } from '@/lib/features-server';
 import { intentionFor } from '@/lib/profile-visibility';
 import { estVisible, selectVisibilite } from '@/lib/fraude/visibilite';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export async function GET() {
   // Interrupteur admin (#418)
@@ -15,6 +16,9 @@ export async function GET() {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const userId = session.user.id;
 

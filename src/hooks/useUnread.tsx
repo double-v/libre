@@ -22,7 +22,7 @@ import { clearBadge, setBadge } from '@/lib/app-badge';
  * Le badge d'icône de l'app installée (#390) suit le même booléen : posé
  * quand des non-lus apparaissent, retiré quand tout est lu. Il vit ici et non
  * dans un composant parce qu'il doit refléter l'état même sur un écran qui ne
- * montre aucune pastille (Découvrir, La Place). À la déconnexion, c'est
+ * montre aucune pastille (Découvrir, Le Passage). À la déconnexion, c'est
  * `logout()` qui le retire, avant la fin de session.
  *
  * Hors provider (landing, admin, tests), le hook rend un état vide : `SiteNav`
@@ -35,6 +35,14 @@ export const UNREAD_CHANGED_EVENT = 'libre:unread-changed';
 interface UnreadState {
   conversationIds: readonly string[];
   hasUnread: boolean;
+  /** Un mot attend au Passage (spec 014) : présence seule, jamais un nombre. */
+  hasUnreadPassage: boolean;
+  /**
+   * Le compte est candidat (spec 014, US3-3) : la barre ne propose que le
+   * Passage et le profil. Seul `true` le pose ; un statut inconnu montre la
+   * barre complète, le proxy et les routes restant la vraie barrière.
+   */
+  candidat: boolean;
   isUnread: (conversationId: string) => boolean;
   refresh: () => void;
 }
@@ -42,6 +50,8 @@ interface UnreadState {
 const EMPTY: UnreadState = {
   conversationIds: [],
   hasUnread: false,
+  hasUnreadPassage: false,
+  candidat: false,
   isUnread: () => false,
   refresh: () => {},
 };
@@ -52,6 +62,13 @@ export function UnreadProvider({ userId, children }: { userId?: string; children
   // `null` tant que la base n'a pas répondu : on ne sait rien, on ne touche
   // pas au badge — un `[]` initial le retirerait à chaque montage.
   const [ids, setIds] = useState<readonly string[] | null>(null);
+  // Le Passage : un booléen dérivé de `readAt` côté serveur, resynchronisé aux
+  // mêmes signaux que la messagerie (événement `passage` du canal utilisateur
+  // en plus). Seul `true` l'allume : une réponse sans la clé laisse le repère éteint.
+  const [passage, setPassage] = useState(false);
+  // Le statut d'accueil voyage avec les non-lus : une requête de moins par page,
+  // et le retour au premier plan le resynchronise après un accueil.
+  const [candidat, setCandidat] = useState(false);
   const inFlight = useRef(false);
   // Un signal reçu pendant un chargement n'est pas perdu mais rejoué après :
   // la réponse en vol peut être antérieure au marquage lu qui a déclenché le
@@ -68,7 +85,11 @@ export function UnreadProvider({ userId, children }: { userId?: string; children
       fetch('/api/chat/unread', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => {
-          if (d && Array.isArray(d.conversationIds)) setIds(d.conversationIds);
+          if (d && Array.isArray(d.conversationIds)) {
+            setIds(d.conversationIds);
+            setPassage(d.passage === true);
+            setCandidat(d.candidat === true);
+          }
         })
         .catch(() => {
           // Réseau : on garde l'état précédent, la prochaine resync corrigera.
@@ -111,8 +132,11 @@ export function UnreadProvider({ userId, children }: { userId?: string; children
     if (!handle) return;
     const onNewMessage = () => refresh();
     handle.channel.bind('new-message', onNewMessage);
+    // Spec 014 : `{ rencontreId }` seul ; le rechargement dit s'il reste un mot non lu.
+    handle.channel.bind('passage', onNewMessage);
     return () => {
       handle.channel.unbind('new-message', onNewMessage);
+      handle.channel.unbind('passage', onNewMessage);
       handle.release();
     };
   }, [userId, refresh]);
@@ -134,10 +158,12 @@ export function UnreadProvider({ userId, children }: { userId?: string; children
     return {
       conversationIds: current,
       hasUnread: current.length > 0,
+      hasUnreadPassage: Boolean(userId) && passage,
+      candidat: Boolean(userId) && candidat,
       isUnread: (id) => set.has(id),
       refresh,
     };
-  }, [userId, ids, refresh]);
+  }, [userId, ids, passage, candidat, refresh]);
 
   return <UnreadContext.Provider value={value}>{children}</UnreadContext.Provider>;
 }

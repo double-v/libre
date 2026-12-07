@@ -139,7 +139,7 @@ export default function RegisterPage() {
             onChange={(e) => setDisplayName(e.target.value)}
             placeholder="Un pseudo qui vous ressemble"
           />
-          {/* Le pseudo est public (cartes, fiches, La Place) : ne pas promettre
+          {/* Le pseudo est public (cartes, fiches, Passage) : ne pas promettre
               qu'il est réservé aux matches (#459, leçon #328). */}
           <PrivacyTip tip="Un pseudo, c'est plus sûr qu'un vrai nom : c'est lui que tout le monde verra. Pas d'adresse ni de numéro." />
         </div>

@@ -56,6 +56,98 @@ export async function deciderProfil(adminId: string, userId: string, decision: D
   });
 }
 
+/**
+ * Accueillir un candidat (spec 014, US3, FR-033, menace P4).
+ *
+ * L'écriture est conditionnée à `accueil_at IS NULL` : un second clic, ou
+ * deux modérateurs qui accueillent en même temps, ne posent la date qu'une
+ * fois, et un seul journal `ACCUEIL` s'écrit, dans la même transaction que
+ * l'écriture qui a gagné. Les perdants l'apprennent (`deja`) sans erreur :
+ * le résultat qu'ils voulaient est atteint.
+ *
+ * Les matches différés (V4) naissent dans la même transaction : seul le
+ * gagnant les crée, donc jamais deux fois. Rend les comptes avec qui un
+ * match vient de naître, pour que la route les prévienne.
+ *
+ * Aucun pouce n'est exigé : l'accueil reste une décision humaine (FR-032).
+ * L'accueil n'a pas de retour en arrière dans ce lot.
+ */
+export async function accueillir(adminId: string, userId: string): Promise<'introuvable' | 'deja' | { matchesAvec: string[] }> {
+  if (!estUuid(userId)) return 'introuvable';
+  const db = getDb();
+  const issue = await db.$transaction(async (tx) => {
+    const { count } = await tx.user.updateMany({
+      where: { id: userId, accueilAt: null },
+      data: { accueilAt: new Date(), accueilPar: adminId },
+    });
+    if (count !== 1) return null;
+    await tx.moderationLog.create({ data: { adminId, targetUserId: userId, action: 'ACCUEIL', reason: null } });
+    return { matchesAvec: await creerMatchesDifferes(tx, userId) };
+  });
+  if (issue) return issue;
+  const existe = await db.user.findUnique({ where: { id: userId }, select: { id: true } });
+  return existe ? 'deja' : 'introuvable';
+}
+
+type Tx = Parameters<Parameters<ReturnType<typeof getDb>['$transaction']>[0]>[0];
+
+/**
+ * Matches différés (spec 014, V4, décision du 2026-12-07). Un like vers un
+ * candidat est gardé sans match (`api/likes`) ; à l'accueil, chaque like
+ * réciproque devient le match qu'il aurait été, s'il tient **encore** :
+ * - le compte accueilli n'est ni banni ni en retrait ;
+ * - l'autre est accueilli, ni banni ni en retrait (deux candidats qui
+ *   s'étaient likés attendent le second accueil) ;
+ * - aucun blocage, dans un sens ou dans l'autre ;
+ * - pas de match déjà là (un match d'avant la migration n'est pas doublé).
+ */
+async function creerMatchesDifferes(tx: Tx, userId: string): Promise<string[]> {
+  const moi = await tx.user.findUnique({ where: { id: userId }, select: { isBanned: true, retraitAt: true } });
+  if (!moi || moi.isBanned || moi.retraitAt) return [];
+
+  const donnes = await tx.like.findMany({ where: { likerId: userId }, select: { likedId: true } });
+  if (donnes.length === 0) return [];
+  const recus = await tx.like.findMany({
+    where: { likedId: userId, likerId: { in: donnes.map((l) => l.likedId) } },
+    select: { likerId: true },
+  });
+  const reciproques = recus.map((l) => l.likerId);
+  if (reciproques.length === 0) return [];
+
+  const [eligibles, blocages, existants] = await Promise.all([
+    tx.user.findMany({
+      where: { id: { in: reciproques }, accueilAt: { not: null }, isBanned: false, retraitAt: null },
+      select: { id: true },
+    }),
+    tx.block.findMany({
+      where: {
+        OR: [
+          { blockerId: userId, blockedId: { in: reciproques } },
+          { blockedId: userId, blockerId: { in: reciproques } },
+        ],
+      },
+      select: { blockerId: true, blockedId: true },
+    }),
+    tx.match.findMany({
+      where: { OR: [{ userA: userId, userB: { in: reciproques } }, { userB: userId, userA: { in: reciproques } }] },
+      select: { userA: true, userB: true },
+    }),
+  ]);
+  const exclus = new Set([
+    ...blocages.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId)),
+    ...existants.map((m) => (m.userA === userId ? m.userB : m.userA)),
+  ]);
+
+  const crees: string[] = [];
+  for (const { id: autre } of eligibles) {
+    if (exclus.has(autre)) continue;
+    const [userA, userB] = userId < autre ? [userId, autre] : [autre, userId];
+    await tx.match.create({ data: { userA, userB, conversation: { create: { userA, userB } } } });
+    crees.push(autre);
+  }
+  return crees;
+}
+
 export type RefusDoublon = 'introuvable' | 'confirme' | 'actif' | 'pas_lies';
 
 /**

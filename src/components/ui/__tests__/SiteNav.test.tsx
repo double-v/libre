@@ -20,6 +20,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { useSession } from 'next-auth/react';
 import SiteNav, { SiteNavView } from '../SiteNav';
+import { DEFAUTS } from '@/lib/features';
 
 vi.mock('next-auth/react', () => ({ useSession: vi.fn() }));
 const mockSession = vi.mocked(useSession);
@@ -176,7 +177,7 @@ describe('<SiteNav /> — dérivation depuis la session', () => {
  * en E2E (cf. CLAUDE.md, deux gates).
  */
 describe('<SiteNavView /> — sections de l’app (#347)', () => {
-  const sections = ['Découvrir', 'Messages', 'La Place', 'Profil'];
+  const sections = ['Découvrir', 'Messages', 'Le Passage', 'Profil'];
 
   it('renders the four sections for the authed variant when asked', () => {
     render(<SiteNavView variant="authed" showSections pathname="/discover" />);
@@ -184,7 +185,27 @@ describe('<SiteNavView /> — sections de l’app (#347)', () => {
       expect(screen.getByRole('link', { name: label })).toBeInTheDocument();
     }
     expect(screen.getByRole('link', { name: 'Messages' })).toHaveAttribute('href', '/messages');
-    expect(screen.getByRole('link', { name: 'La Place' })).toHaveAttribute('href', '/square');
+    expect(screen.getByRole('link', { name: 'Le Passage' })).toHaveAttribute('href', '/passage');
+  });
+
+  it('candidat (spec 014) : Le Passage et Profil seulement, et la marque mène au Passage', () => {
+    render(<SiteNavView variant="authed" showSections candidat pathname="/passage" />);
+    for (const label of ['Découvrir', 'Messages']) expect(screen.queryByRole('link', { name: label })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Le Passage' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Profil' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Accueil Libre' })).toHaveAttribute('href', '/passage');
+  });
+
+  it('Passage coupé : un candidat garde son Profil', () => {
+    render(<SiteNavView variant="authed" showSections candidat features={{ ...DEFAUTS, passage: false }} pathname="/profile" />);
+    expect(screen.queryByRole('link', { name: 'Le Passage' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Profil' })).toBeInTheDocument();
+  });
+
+  it('pastille du Passage quand un mot attend (spec 014), indépendante des messages', () => {
+    render(<SiteNavView variant="authed" showSections hasUnreadPassage pathname="/discover" />);
+    expect(screen.getByLabelText('Un mot t’attend au Passage')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nouveaux messages')).toBeNull();
   });
 
   it('keeps them out of the guest bar and of the authed bar that did not ask', () => {

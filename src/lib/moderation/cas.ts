@@ -8,11 +8,18 @@
  * réécrire ; ce module est pur pour être importé côté client.
  */
 
-export const TYPES_CAS = ['report', 'verif', 'photo', 'reponse', 'relecture', 'indice'] as const;
+/**
+ * `candidat` (spec 014, US3) : un compte confirmé qui attend l'accueil. C'est
+ * un **cas**, pas un filtre de statut comme « Non confirmés » : il attend une
+ * décision humaine, et l'équipe doit le voir dans « À traiter » et dans la
+ * pastille du bureau. De gravité « info », il passe après les signalements
+ * et les selfies : une file de candidats ne noie jamais un signalement.
+ */
+export const TYPES_CAS = ['report', 'verif', 'photo', 'reponse', 'relecture', 'indice', 'candidat'] as const;
 export type TypeCas = (typeof TYPES_CAS)[number];
 export type Gravite = 'bad' | 'warn' | 'info';
 
-/** Signalement grave ; selfie, photo, réponse et relecture à juger ; indice pour information. */
+/** Signalement grave ; selfie, photo, réponse et relecture à juger ; indice et candidat pour information. */
 export const GRAVITE: Record<TypeCas, Gravite> = {
   report: 'bad',
   verif: 'warn',
@@ -20,6 +27,7 @@ export const GRAVITE: Record<TypeCas, Gravite> = {
   reponse: 'warn',
   relecture: 'warn',
   indice: 'info',
+  candidat: 'info',
 };
 
 export const RANG_GRAVITE: Record<Gravite, number> = { bad: 0, warn: 1, info: 2 };
@@ -76,6 +84,7 @@ export const FILTRES = [
   { cle: 'photo', libelle: 'Photos' },
   { cle: 'reponse', libelle: 'Réponses' },
   { cle: 'indice', libelle: 'Indices' },
+  { cle: 'candidats', libelle: 'Candidats' },
   { cle: 'douteux', libelle: 'Douteux' },
   { cle: 'verifies', libelle: 'Vérifiés' },
   { cle: 'masques', libelle: 'Masqués' },
@@ -86,8 +95,8 @@ export const FILTRES = [
 export type Filtre = (typeof FILTRES)[number]['cle'];
 
 /** Les filtres de travail portent un nombre de cas ; les autres, aucun (FR-014). */
-export const FILTRES_TRAVAIL: ReadonlySet<Filtre> = new Set(['atraiter', 'verif', 'report', 'photo', 'reponse', 'indice']);
-export type Compteurs = Record<'atraiter' | 'verif' | 'report' | 'photo' | 'reponse' | 'indice', number>;
+export const FILTRES_TRAVAIL: ReadonlySet<Filtre> = new Set(['atraiter', 'verif', 'report', 'photo', 'reponse', 'indice', 'candidats']);
+export type Compteurs = Record<'atraiter' | 'verif' | 'report' | 'photo' | 'reponse' | 'indice' | 'candidats', number>;
 
 export const TRIS = [
   { cle: 'urgence', libelle: 'Trier par urgence' },

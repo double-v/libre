@@ -6,6 +6,7 @@ import { canSeePractices, intentionFor } from '@/lib/profile-visibility';
 import { veiledPhotoKeys } from '@/lib/photo-veil';
 import { answersFor } from '@/lib/answers';
 import { estVisible, selectVisibilite } from '@/lib/fraude/visibilite';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export async function GET(
   request: Request,
@@ -18,6 +19,13 @@ export async function GET(
     }
 
     const { id } = await params;
+
+    // Spec 014 (sas) : le profil détaillé d'autrui est fermé aux candidats ;
+    // le sien reste lisible (aperçu de son profil public).
+    if (id !== session.user.id) {
+      const refusAccueil = await exigerAccueil(session.user.id);
+      if (refusAccueil) return refusAccueil;
+    }
 
     const user = await getDb().user.findUnique({
       where: { id },

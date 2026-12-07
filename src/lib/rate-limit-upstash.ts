@@ -194,9 +194,6 @@ export const limits: Record<string, RateLimitPreset> = {
   like: { limit: 50, windowMs: 86_400_000 },
   report: { limit: 5, windowMs: 3_600_000 },
   api: { limit: 60, windowMs: 60_000 },
-  squareMessage: { limit: 10, windowMs: 60_000 },
-  squareReaction: { limit: 5, windowMs: 60_000 },
-  squareReport: { limit: 3, windowMs: 3_600_000 },
   // Renommage du pseudo (#459) : quelques essais pour trouver le bon, pas de
   // quoi changer d'identité en boucle pour échapper aux signalements.
   pseudo: { limit: 5, windowMs: 3_600_000 },
@@ -210,6 +207,19 @@ export const limits: Record<string, RateLimitPreset> = {
   verifCodeIp: { limit: 30, windowMs: 3_600_000 },
   verifEnvoi: { limit: 6, windowMs: 3_600_000 },
   verifEnvoiIp: { limit: 20, windowMs: 3_600_000 },
+  // Mots du Passage (spec 014, FR-022) : de quoi tenir une conversation vive,
+  // pas de quoi inonder. Par IP, plus large : un foyer partage la sienne.
+  passageMessage: { limit: 10, windowMs: 60_000 },
+  passageMessageIp: { limit: 30, windowMs: 60_000 },
+  // Un candidat n'ouvre qu'un nombre limité de rencontres par jour.
+  passageNouvelleRencontre: { limit: 10, windowMs: 86_400_000 },
+  // Atelier d'avatar (spec 014, contrat PUT /api/passage/avatar) : de quoi
+  // essayer, pas de quoi faire de la phrase de rue un canal de messages.
+  passageAvatar: { limit: 30, windowMs: 3_600_000 },
+  // Présence en direct (spec 014, contrat GET /api/passage/croiser) : une
+  // résolution par arrivée dans le canal, de quoi suivre une rue animée, pas
+  // de quoi éprouver des jetons en masse.
+  passageCroiser: { limit: 60, windowMs: 60_000 },
 };
 
 export function rateLimitHeaders(

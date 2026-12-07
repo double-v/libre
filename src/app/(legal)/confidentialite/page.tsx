@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { REGLES_RETENTION } from '@/lib/retention/regles';
+import { REGLES_RETENTION, regle } from '@/lib/retention/regles';
 
 export const metadata: Metadata = {
   title: 'Politique de confidentialité',
@@ -69,7 +69,8 @@ export default function ConfidentialitePage() {
       <h3>2.4 Données de communication</h3>
       <ul>
         <li>Messages envoyés dans les conversations (chiffrés sur votre appareil, conservés chiffrés — voir §8.1 pour ce que cela protège exactement)</li>
-        <li>Messages publics dans le &quot;Carré&quot; (pseudonymes, contenu)</li>
+        <li>Mots échangés au Passage, conservés en clair (voir §5 et §8.1)</li>
+        <li>Votre avatar et sa phrase, visibles des membres qui se promènent au Passage</li>
       </ul>
 
       <h3>2.5 Données techniques</h3>
@@ -106,6 +107,8 @@ export default function ConfidentialitePage() {
           l&apos;équipe à vérifier le code ; elle ne décide jamais à sa place.
         </li>
         <li>Favoris (likes), blocages, matchs</li>
+        <li>Pouces donnés après un échange au Passage, visibles de l&apos;équipe seulement</li>
+        <li>Accueil d&apos;un nouveau compte : sa date et le membre de l&apos;équipe qui l&apos;a décidé</li>
         <li>Indices de sécurité calculés sur votre compte (voir §4 et §11)</li>
         <li>Journal de modération (actions des administrateurs, et invitations automatiques à la vérification)</li>
       </ul>
@@ -137,7 +140,7 @@ export default function ConfidentialitePage() {
             <td>Art. 9(2)(a)</td>
           </tr>
           <tr>
-            <td>Communications (messages E2E, Carré)</td>
+            <td>Communications (messages E2E, Passage)</td>
             <td>Exécution du contrat</td>
             <td>Art. 6(1)(b)</td>
           </tr>
@@ -251,7 +254,7 @@ export default function ConfidentialitePage() {
             §6 ne disait que des sous-traitants, le lecteur de la case art. 9
             n'apprenait jamais que sa donnée se lit par autrui. */}
         <li><strong>Les autres membres</strong>{' '}: ce que votre fiche montre (bio, photos, genre, orientation, intérêts, pratiques). La messagerie reste chiffrée sur votre appareil, conservée chiffrée — ce que cela protège exactement est détaillé en §8.1.</li>
-        <li><strong>L&apos;équipe Libre</strong>{' '}: administrateurs pour la modération (contenu du Carré, signalements, demandes de vérification)</li>
+        <li><strong>L&apos;équipe Libre</strong>{' '}: administrateurs pour la modération (mots du Passage signalés, signalements, demandes de vérification)</li>
         <li><strong>Cloudflare</strong>{' '}: fournisseur de sécurité (Turnstile anti-bot, CDN). Politique de confidentialité : <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">cloudflare.com/privacypolicy</a></li>
         <li><strong>Vercel</strong>{' '}: hébergement de l&apos;application. Politique de confidentialité : <a href="https://vercel.com/legal/privacy-policy" target="_blank" rel="noopener noreferrer">vercel.com/legal/privacy-policy</a></li>
         <li><strong>Neon</strong>{' '}: hébergement de la base de données (l&apos;ensemble des données décrites au §2), dans la région AWS eu-central-1 (Francfort, Allemagne). Politique : <a href="https://neon.tech/privacy-policy" target="_blank" rel="noopener noreferrer">neon.tech/privacy-policy</a></li>
@@ -316,6 +319,12 @@ export default function ConfidentialitePage() {
       <p>
         <strong>Combien de temps.</strong>{' '}Vos messages vivent aussi longtemps que la conversation. Quand un
         match se termine ou que votre compte est supprimé, ils disparaissent avec — clé comprise.
+      </p>
+      <p>
+        <strong>Le Passage, lui, n&apos;est pas chiffré.</strong>{' '}Les mots qu&apos;on s&apos;y laisse sont
+        conservés en clair sur nos serveurs pendant {regle('messagesPassage').jours} jours, puis effacés.
+        C&apos;est ce qui permet à l&apos;équipe de lire les derniers échanges quand l&apos;une des deux
+        personnes signale l&apos;autre. Le panneau de rencontre le rappelle, sous les mots échangés.
       </p>
 
       {/* ─── 9. Vos droits ─── */}
@@ -427,6 +436,12 @@ export default function ConfidentialitePage() {
         un profil jusqu&apos;à sa vérification, ou de bannir un compte. Vous pouvez contester une décision
         et demander une intervention humaine en écrivant à{' '}
         <a href="mailto:dpo@getlibre.fr">dpo@getlibre.fr</a>, ou vous opposer à ce traitement (art. 21).
+      </p>
+      <p>
+        Un nouveau compte commence par le Passage, et le reste de Libre s&apos;ouvre après son accueil par
+        l&apos;équipe. Cet accueil est toujours décidé par une personne, jamais par l&apos;application. Les
+        pouces reçus au Passage et l&apos;indice de fiabilité l&apos;éclairent, sans jamais en décider : un
+        compte sans aucun pouce peut être accueilli.
       </p>
 
       {/* ─── 12. Mineurs ─── */}

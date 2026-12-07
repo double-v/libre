@@ -13,7 +13,7 @@ import { render, screen } from '@testing-library/react';
 // La page lit l'interrupteur `checkin` côté serveur (#483).
 let checkin = false;
 vi.mock('@/lib/features-server', () => ({
-  getFeatures: async () => ({ checkin, crossings: true, square: true, journal_comments: false }),
+  getFeatures: async () => ({ checkin, crossings: true, passage: true, journal_comments: false }),
 }));
 
 const { default: FaqPage } = await import('../page');

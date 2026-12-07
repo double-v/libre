@@ -98,6 +98,246 @@
   );
 }
 
+/* ── Le Passage (spec 014) : avatars « Affiche » et scène ─────────────────────
+   Cf. DESIGN.md § Le Passage. Les couleurs d'avatar (--av-*) sont des valeurs
+   NOMMÉES, pas des color-mix des tokens de marque : la couleur d'une personne
+   ne change pas avec le skin de celle qui la regarde (un pull « Corail » reste
+   corail sous arcade). Le décor (--passage-*) se pose par ciel, sur le
+   conteneur de la scène (data-ciel="jour|soir|nuit"), et se décline par mode ;
+   :root porte le jour (aperçus hors scène, atelier). Garde :
+   src/__tests__/passage-tokens.test.ts (catalogue couvert, perron ≥ 3:1). */
+:root {
+  /* Peaux : douze teintes de la plus foncée à la plus claire, puis deux imaginaires. */
+  --av-peau-1: #3A2219; --av-peau-2: #4E2D1E; --av-peau-3: #683D27; --av-peau-4: #855334;
+  --av-peau-5: #A26A43; --av-peau-6: #BA8152; --av-peau-7: #CD9766; --av-peau-8: #DCAD84;
+  --av-peau-9: #E8C29E; --av-peau-10: #F1D2B6; --av-peau-11: #F7E0CD; --av-peau-12: #FCEDE2;
+  --av-peau-13: #B9D9C4; --av-peau-14: #CFC2EE;
+  /* Cheveux, du noir au blanc, puis fantaisie. */
+  --av-ch-noir: #1D1411; --av-ch-brun: #3D2A20; --av-ch-chatain: #6A432E; --av-ch-roux: #A4472A;
+  --av-ch-blondfonce: #B4874C; --av-ch-blond: #E2C07A; --av-ch-gris: #9C9590; --av-ch-blanc: #ECE7E2;
+  --av-ch-corail: #E8634A; --av-ch-prune: #7A3B5C; --av-ch-menthe: #7FB8A4; --av-ch-encre: #2C3A5E;
+  /* Tissus. */
+  --av-t-corail: #E8634A; --av-t-abricot: #F4B58A; --av-t-miel: #E8A04E; --av-t-rose: #F7D4CB;
+  --av-t-sauge: #8FB096; --av-t-canard: #2F6E73; --av-t-prune: #7A3B5C; --av-t-nuit: #2E2A44;
+  --av-t-creme: #FBF1E6; --av-t-olive: #7C8240; --av-t-brique: #A8322A; --av-t-jean: #4D5F80;
+  --av-t-anthracite: #3B3537;
+  /* Maquillage. */
+  --av-mq-corail: #E8634A; --av-mq-prune: #8E3B66; --av-mq-rose: #E58A9C; --av-mq-brique: #A8322A;
+  --av-mq-nude: #B9786A; --av-mq-or: #E8A04E;
+  /* Encre et ombre : --av-fonce est la base du côté à l'ombre (color-mix), --av-ombre
+     la teinte du dégradé « d'un seul côté » de l'Affiche. */
+  --av-encre: #24141A;
+  --av-fonce: #1A0E12;
+  --av-clair: #FFFFFF;
+  --av-filet: rgb(42 23 18 / 0.14);
+  --av-ombre: #2A1712;
+  --av-ombre-sol: rgb(42 23 18 / 0.16);
+  /* Matières. */
+  --av-chaussure: #3A2620;
+  --av-socket: #6F6560;
+  --av-metal: #B9B1AC;
+  --av-or: #FFD27A;
+  --av-bois: #8A5A3C;
+  --av-verre: rgb(255 255 255 / 0.25);
+  --av-fauteuil: #3A3437;
+  --av-motif: rgb(255 255 255 / 0.36);
+  /* Détails de peau : la variante -fonce sert aux quatre peaux les plus foncées. */
+  --av-vitiligo: #F6E4D8;
+  --av-rousseur: #6B3422;
+  --av-rousseur-fonce: #120806;
+  --av-cicatrice: #8E4A3A;
+  --av-cicatrice-fonce: #F4D9C8;
+  --av-grain: #3A1E16;
+
+  /* Scène : jour, clair. */
+  --passage-ciel-haut: #FDF0ED;
+  --passage-ciel-bas: #FADCCF;
+  --passage-horizon: #F4B58A;
+  --passage-astre: #FFE9C4;
+  --passage-silhouette-loin: rgb(196 80 58 / 0.09);
+  --passage-silhouette-proche: rgb(196 80 58 / 0.15);
+  --passage-facade-1: #F5E6D8;
+  --passage-facade-2: #F7D4CB;
+  --passage-facade-3: #EFD8C0;
+  --passage-toit: #DC9580;
+  --passage-fenetre: #FFFBF6;
+  --passage-fenetre-allumee: #FFE6B0;
+  --passage-porte: #C98A70;
+  --passage-lampe: #8E5E4B;
+  --passage-lampe-tete: #FFEBC0;
+  --passage-sol: #EDD9C7;
+  --passage-sol-joint: rgb(138 42 27 / 0.08);
+  --passage-bordure: #D9BBA4;
+  --passage-halo: rgb(255 210 122 / 0);
+  --passage-perron: #D9B79C;
+  --passage-perron-bord: #9C6B52;
+  --passage-perron-arete: rgb(255 255 255 / 0.45);
+  --passage-perron-lueur: rgb(255 210 122 / 0);
+}
+/* Jour, sombre : un jour assourdi, pour ne pas éblouir en mode sombre. */
+:root.dark {
+  /* Sur un fond sombre, le filet s'éclaircit : il détache une silhouette foncée
+     (cheveux noirs, pantalon nuit) sans dessiner de contour. */
+  --av-filet: rgb(255 236 220 / 0.18);
+  --av-ombre-sol: rgb(0 0 0 / 0.35);
+  --av-fauteuil: #6C6266;
+  --passage-ciel-haut: #2B1D26;
+  --passage-ciel-bas: #3D2A30;
+  --passage-horizon: #7A4A3E;
+  --passage-astre: #E8C9A0;
+  --passage-silhouette-loin: rgb(253 243 238 / 0.05);
+  --passage-silhouette-proche: rgb(253 243 238 / 0.08);
+  --passage-facade-1: #3A2830;
+  --passage-facade-2: #43303A;
+  --passage-facade-3: #36242B;
+  --passage-toit: #5A3640;
+  --passage-fenetre: #2A1C22;
+  --passage-fenetre-allumee: #E8C890;
+  --passage-porte: #4F3038;
+  --passage-lampe: #5A4048;
+  --passage-lampe-tete: #FFE0A8;
+  --passage-sol: #3A2A2E;
+  --passage-sol-joint: rgb(255 255 255 / 0.06);
+  --passage-bordure: #4A363C;
+  --passage-halo: rgb(255 210 122 / 0.12);
+  --passage-perron: #5E4248;
+  --passage-perron-bord: #B08A90;
+  --passage-perron-arete: rgb(255 236 220 / 0.4);
+  --passage-perron-lueur: rgb(255 210 122 / 0.12);
+}
+[data-ciel='jour'] {
+  --passage-ciel-haut: #FDF0ED;
+  --passage-ciel-bas: #FADCCF;
+  --passage-horizon: #F4B58A;
+  --passage-astre: #FFE9C4;
+  --passage-silhouette-loin: rgb(196 80 58 / 0.09);
+  --passage-silhouette-proche: rgb(196 80 58 / 0.15);
+  --passage-facade-1: #F5E6D8;
+  --passage-facade-2: #F7D4CB;
+  --passage-facade-3: #EFD8C0;
+  --passage-toit: #DC9580;
+  --passage-fenetre: #FFFBF6;
+  --passage-fenetre-allumee: #FFE6B0;
+  --passage-porte: #C98A70;
+  --passage-lampe: #8E5E4B;
+  --passage-lampe-tete: #FFEBC0;
+  --passage-sol: #EDD9C7;
+  --passage-sol-joint: rgb(138 42 27 / 0.08);
+  --passage-bordure: #D9BBA4;
+  --passage-halo: rgb(255 210 122 / 0);
+  --passage-perron: #D9B79C;
+  --passage-perron-bord: #9C6B52;
+  --passage-perron-arete: rgb(255 255 255 / 0.45);
+  --passage-perron-lueur: rgb(255 210 122 / 0);
+}
+.dark [data-ciel='jour'] {
+  --passage-ciel-haut: #2B1D26;
+  --passage-ciel-bas: #3D2A30;
+  --passage-horizon: #7A4A3E;
+  --passage-astre: #E8C9A0;
+  --passage-silhouette-loin: rgb(253 243 238 / 0.05);
+  --passage-silhouette-proche: rgb(253 243 238 / 0.08);
+  --passage-facade-1: #3A2830;
+  --passage-facade-2: #43303A;
+  --passage-facade-3: #36242B;
+  --passage-toit: #5A3640;
+  --passage-fenetre: #2A1C22;
+  --passage-fenetre-allumee: #E8C890;
+  --passage-porte: #4F3038;
+  --passage-lampe: #5A4048;
+  --passage-lampe-tete: #FFE0A8;
+  --passage-sol: #3A2A2E;
+  --passage-sol-joint: rgb(255 255 255 / 0.06);
+  --passage-bordure: #4A363C;
+  --passage-halo: rgb(255 210 122 / 0.12);
+  --passage-perron: #5E4248;
+  --passage-perron-bord: #B08A90;
+  --passage-perron-arete: rgb(255 236 220 / 0.4);
+  --passage-perron-lueur: rgb(255 210 122 / 0.12);
+}
+/* Soir, clair : coucher chaud (prune → corail → abricot), fenêtres qui s'allument. */
+[data-ciel='soir'] {
+  --passage-ciel-haut: #6A3550;
+  --passage-ciel-bas: #D9735C;
+  --passage-horizon: #F4B58A;
+  --passage-astre: #FFD9A0;
+  --passage-silhouette-loin: rgb(106 53 80 / 0.22);
+  --passage-silhouette-proche: rgb(106 53 80 / 0.32);
+  --passage-facade-1: #D9A08B;
+  --passage-facade-2: #C98A7C;
+  --passage-facade-3: #E0B097;
+  --passage-toit: #8A4A4C;
+  --passage-fenetre: #8C5A58;
+  --passage-fenetre-allumee: #FFD27A;
+  --passage-porte: #7A3F3A;
+  --passage-lampe: #6B4436;
+  --passage-lampe-tete: #FFD27A;
+  --passage-sol: #DCB5A0;
+  --passage-sol-joint: rgb(60 20 30 / 0.08);
+  --passage-bordure: #C79C88;
+  --passage-halo: rgb(255 210 122 / 0.26);
+  --passage-perron: #C9957C;
+  --passage-perron-bord: #7A4440;
+  --passage-perron-arete: rgb(255 240 225 / 0.5);
+  --passage-perron-lueur: rgb(255 210 122 / 0.18);
+}
+.dark [data-ciel='soir'] {
+  --passage-ciel-haut: #2E1424;
+  --passage-ciel-bas: #5E2C34;
+  --passage-horizon: #9A5440;
+  --passage-astre: #F0C890;
+  --passage-silhouette-loin: rgb(106 53 80 / 0.3);
+  --passage-silhouette-proche: rgb(106 53 80 / 0.42);
+  --passage-facade-1: #4A2830;
+  --passage-facade-2: #552F38;
+  --passage-facade-3: #5A3438;
+  --passage-toit: #3E1E28;
+  --passage-fenetre: #2E1A20;
+  --passage-fenetre-allumee: #FFD27A;
+  --passage-porte: #3A1C22;
+  --passage-lampe: #4A2E30;
+  --passage-lampe-tete: #FFD27A;
+  --passage-sol: #3E2628;
+  --passage-sol-joint: rgb(255 255 255 / 0.05);
+  --passage-bordure: #523438;
+  --passage-halo: rgb(255 210 122 / 0.24);
+  --passage-perron: #6A444A;
+  --passage-perron-bord: #C4949A;
+  --passage-perron-arete: rgb(255 226 190 / 0.45);
+  --passage-perron-lueur: rgb(255 210 122 / 0.2);
+}
+/* Nuit, les deux modes. Le perron est CORRIGÉ par rapport au prototype (marche
+   #27151C sur trottoir #26151B, contraste 1,00) : aplat plus clair, bord qui
+   tient 3:1 contre le sol, et une lueur de porte qui éclaire ses abords. */
+[data-ciel='nuit'], .dark[data-ciel='nuit'] {
+  --av-filet: rgb(255 236 220 / 0.18);
+  --av-ombre-sol: rgb(0 0 0 / 0.35);
+  --av-fauteuil: #6C6266;
+  --passage-ciel-haut: #12090F;
+  --passage-ciel-bas: #1C1016;
+  --passage-horizon: #43202A;
+  --passage-astre: #FDF3EE;
+  --passage-silhouette-loin: rgb(253 243 238 / 0.05);
+  --passage-silhouette-proche: rgb(253 243 238 / 0.085);
+  --passage-facade-1: #2B1820;
+  --passage-facade-2: #321C25;
+  --passage-facade-3: #27151C;
+  --passage-toit: #3E2430;
+  --passage-fenetre: #1A0E14;
+  --passage-fenetre-allumee: #FFD27A;
+  --passage-porte: #3D2129;
+  --passage-lampe: #3D2832;
+  --passage-lampe-tete: #FFD27A;
+  --passage-sol: #26151B;
+  --passage-sol-joint: rgb(255 255 255 / 0.045);
+  --passage-bordure: #331E26;
+  --passage-halo: rgb(255 210 122 / 0.3);
+  --passage-perron: #5A3A44;
+  --passage-perron-bord: #C9A0A8;
+  --passage-perron-arete: rgb(255 226 190 / 0.55);
+  --passage-perron-lueur: rgb(255 210 122 / 0.28);
+}
+
 /* ── Thèmes (cf. DESIGN.md § Theming — Mode × Thème) ─────────────────────────
    Chaque thème redéfinit les tokens en blocs *mode-aware*, en sélecteur
    d'ATTRIBUT (pas `html[…]`) → **nestable** : clair `[data-theme="x"]`,
@@ -543,6 +783,98 @@ html[data-theme='retro'] [data-lobby] {
   --spacing-section: 72px;
   --spacing-gutter: 24px;
   --spacing-grid: 20px;
+
+  /* Le Passage (spec 014, DESIGN.md § Le Passage) — indirection var() : la valeur
+     vit dans :root et se redéfinit par mode et par ciel (data-ciel). Génèrent
+     bg-av-peau-3, fill-passage-perron… */
+  --color-av-peau-1: var(--av-peau-1);
+  --color-av-peau-2: var(--av-peau-2);
+  --color-av-peau-3: var(--av-peau-3);
+  --color-av-peau-4: var(--av-peau-4);
+  --color-av-peau-5: var(--av-peau-5);
+  --color-av-peau-6: var(--av-peau-6);
+  --color-av-peau-7: var(--av-peau-7);
+  --color-av-peau-8: var(--av-peau-8);
+  --color-av-peau-9: var(--av-peau-9);
+  --color-av-peau-10: var(--av-peau-10);
+  --color-av-peau-11: var(--av-peau-11);
+  --color-av-peau-12: var(--av-peau-12);
+  --color-av-peau-13: var(--av-peau-13);
+  --color-av-peau-14: var(--av-peau-14);
+  --color-av-ch-noir: var(--av-ch-noir);
+  --color-av-ch-brun: var(--av-ch-brun);
+  --color-av-ch-chatain: var(--av-ch-chatain);
+  --color-av-ch-roux: var(--av-ch-roux);
+  --color-av-ch-blondfonce: var(--av-ch-blondfonce);
+  --color-av-ch-blond: var(--av-ch-blond);
+  --color-av-ch-gris: var(--av-ch-gris);
+  --color-av-ch-blanc: var(--av-ch-blanc);
+  --color-av-ch-corail: var(--av-ch-corail);
+  --color-av-ch-prune: var(--av-ch-prune);
+  --color-av-ch-menthe: var(--av-ch-menthe);
+  --color-av-ch-encre: var(--av-ch-encre);
+  --color-av-t-corail: var(--av-t-corail);
+  --color-av-t-abricot: var(--av-t-abricot);
+  --color-av-t-miel: var(--av-t-miel);
+  --color-av-t-rose: var(--av-t-rose);
+  --color-av-t-sauge: var(--av-t-sauge);
+  --color-av-t-canard: var(--av-t-canard);
+  --color-av-t-prune: var(--av-t-prune);
+  --color-av-t-nuit: var(--av-t-nuit);
+  --color-av-t-creme: var(--av-t-creme);
+  --color-av-t-olive: var(--av-t-olive);
+  --color-av-t-brique: var(--av-t-brique);
+  --color-av-t-jean: var(--av-t-jean);
+  --color-av-t-anthracite: var(--av-t-anthracite);
+  --color-av-mq-corail: var(--av-mq-corail);
+  --color-av-mq-prune: var(--av-mq-prune);
+  --color-av-mq-rose: var(--av-mq-rose);
+  --color-av-mq-brique: var(--av-mq-brique);
+  --color-av-mq-nude: var(--av-mq-nude);
+  --color-av-mq-or: var(--av-mq-or);
+  --color-av-encre: var(--av-encre);
+  --color-av-fonce: var(--av-fonce);
+  --color-av-clair: var(--av-clair);
+  --color-av-filet: var(--av-filet);
+  --color-av-ombre: var(--av-ombre);
+  --color-av-ombre-sol: var(--av-ombre-sol);
+  --color-av-chaussure: var(--av-chaussure);
+  --color-av-socket: var(--av-socket);
+  --color-av-metal: var(--av-metal);
+  --color-av-or: var(--av-or);
+  --color-av-bois: var(--av-bois);
+  --color-av-verre: var(--av-verre);
+  --color-av-fauteuil: var(--av-fauteuil);
+  --color-av-motif: var(--av-motif);
+  --color-av-vitiligo: var(--av-vitiligo);
+  --color-av-rousseur: var(--av-rousseur);
+  --color-av-rousseur-fonce: var(--av-rousseur-fonce);
+  --color-av-cicatrice: var(--av-cicatrice);
+  --color-av-cicatrice-fonce: var(--av-cicatrice-fonce);
+  --color-av-grain: var(--av-grain);
+  --color-passage-ciel-haut: var(--passage-ciel-haut);
+  --color-passage-ciel-bas: var(--passage-ciel-bas);
+  --color-passage-horizon: var(--passage-horizon);
+  --color-passage-astre: var(--passage-astre);
+  --color-passage-silhouette-loin: var(--passage-silhouette-loin);
+  --color-passage-silhouette-proche: var(--passage-silhouette-proche);
+  --color-passage-facade-1: var(--passage-facade-1);
+  --color-passage-facade-2: var(--passage-facade-2);
+  --color-passage-facade-3: var(--passage-facade-3);
+  --color-passage-toit: var(--passage-toit);
+  --color-passage-fenetre: var(--passage-fenetre);
+  --color-passage-fenetre-allumee: var(--passage-fenetre-allumee);
+  --color-passage-porte: var(--passage-porte);
+  --color-passage-lampe: var(--passage-lampe);
+  --color-passage-lampe-tete: var(--passage-lampe-tete);
+  --color-passage-sol: var(--passage-sol);
+  --color-passage-sol-joint: var(--passage-sol-joint);
+  --color-passage-bordure: var(--passage-bordure);
+  --color-passage-halo: var(--passage-halo);
+  --color-passage-perron: var(--passage-perron);
+  --color-passage-perron-bord: var(--passage-perron-bord);
+  --color-passage-perron-arete: var(--passage-perron-arete);
+  --color-passage-perron-lueur: var(--passage-perron-lueur);
 }
 
 /* Base typography: 18px base, 1.6 line-height, Geist Sans
@@ -1331,4 +1663,147 @@ input::placeholder, textarea::placeholder {
   .prose :where(th, td) { @apply min-w-24 border-b border-hairline px-3 py-2 text-left align-top; }
   .prose :where(th) { @apply font-semibold text-content; }
   .prose :where(hr) { @apply my-8 border-hairline; }
+}
+
+/* ── Avatars du Passage : la vie au repos (spec 014, DESIGN.md § Le Passage) ──
+   Le poids passe d'une jambe à l'autre, le haut du corps respire, la tête
+   balance, l'écharpe flotte ; en marche, jambes et bras alternent et le
+   fauteuil roule ; assoupi, seul le souffle reste, plus lent. Chaque partie
+   porte son pivot en style (repère du dessin). Les keyframes sont préfixées
+   `av-` pour ne rien écraser. `--d` désynchronise une rue entière. */
+.av .c-corps { animation: av-poids 6.4s var(--ease-in-out-soft) var(--d, 0s) infinite alternate; }
+.av .c-haut { animation: av-respire 3.4s ease-in-out var(--d, 0s) infinite; }
+.av .c-tete { animation: av-balance 5s var(--ease-in-out-soft) var(--d, 0s) infinite alternate; }
+.av .c-echarpe { animation: av-echarpe 2.6s var(--ease-in-out-soft) var(--d, 0s) infinite alternate; }
+.av-marche .c-j0, .av-marche .c-b1 { animation: av-pas-a 0.5s ease-in-out infinite alternate; }
+.av-marche .c-j1, .av-marche .c-b0 { animation: av-pas-b 0.5s ease-in-out infinite alternate; }
+.av-marche .c-haut { animation: av-rebond 0.25s ease-in-out infinite alternate; }
+.av-marche .c-corps { animation: none; }
+.av-marche .c-roue { animation: av-roue 1.1s linear infinite; }
+.av-sommeil .c-corps, .av-sommeil .c-tete, .av-sommeil .c-echarpe { animation: none; }
+.av-sommeil .c-haut { animation: av-respire-lent 5.6s ease-in-out var(--d, 0s) infinite; }
+.av-fige, .av-fige * { animation: none !important; }
+@keyframes av-poids { from { transform: rotate(-0.9deg); } to { transform: rotate(0.9deg); } }
+@keyframes av-respire { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.2px); } }
+@keyframes av-respire-lent { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.6px); } }
+@keyframes av-balance { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
+@keyframes av-echarpe { from { transform: rotate(-7deg); } to { transform: rotate(6deg); } }
+@keyframes av-pas-a { from { transform: rotate(16deg); } to { transform: rotate(-16deg); } }
+@keyframes av-pas-b { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+@keyframes av-rebond { from { transform: translateY(0); } to { transform: translateY(-2.4px); } }
+@keyframes av-roue { to { transform: rotate(360deg); } }
+/* Mouvement réduit : l'avatar est FIGÉ, pas accéléré. Le bloc global ramène les
+   animations à 80 ms et une itération : une silhouette s'arrêterait penchée. */
+@media (prefers-reduced-motion: reduce) {
+  .av, .av * { animation: none !important; }
+}
+
+/* ── La scène du Passage (spec 014, US1, DESIGN.md § PassageScene) ──
+   La rue en parallaxe. Le décor ne lit que les familles --passage-* (posées
+   par data-ciel) et --av-* ; l'interface par-dessus (HUD, flèches, étiquettes)
+   reprend les tokens de l'app. Les positions (caméra, marche) sont posées en
+   transform par la boucle de la scène : rien ici ne dépend d'un réseau. Le HUD
+   est une surface translucide de l'app, lisible sur les trois ciels. */
+.ps-scene {
+  --ps-hauteur: clamp(430px, 62vh, 540px);
+  --ps-av: 132px;
+  --ps-pieds: 56px;
+  --ps-trottoir: 104px;
+  --ps-hud: color-mix(in srgb, var(--surface) 84%, transparent);
+  --ps-hud-bord: color-mix(in srgb, var(--content) 12%, transparent);
+  position: relative;
+  height: var(--ps-hauteur);
+  overflow: hidden;
+  border-radius: var(--rad-card);
+  background: linear-gradient(180deg, var(--passage-ciel-haut) 0%, var(--passage-ciel-bas) 58%, var(--passage-horizon) 100%);
+  box-shadow: var(--elev-soft);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  isolation: isolate;
+}
+@media (min-width: 900px) { .ps-scene { --ps-av: 150px; --ps-hauteur: clamp(460px, 64vh, 540px); } }
+@media (max-width: 480px) { .ps-scene { border-radius: 22px; } }
+.ps-scene:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; }
+/* Le rythme global des paragraphes (p { margin-bottom }) n'a pas cours dans la scène : ses panneaux espacent par `gap`. */
+.ps-scene p { margin-bottom: 0; }
+
+.ps-couche { position: absolute; left: 0; bottom: var(--ps-trottoir); will-change: transform; pointer-events: none; }
+.ps-couche svg { display: block; }
+.ps-astre { position: absolute; right: 14%; top: 13%; width: 54px; height: 54px; border-radius: 50%; background: var(--passage-astre);
+  box-shadow: 0 0 60px 18px color-mix(in srgb, var(--passage-astre) 55%, transparent); pointer-events: none; }
+[data-ciel='nuit'] .ps-astre { width: 38px; height: 38px; top: 11%; background: transparent; box-shadow: inset -11px -4px 0 0 var(--passage-astre); }
+.ps-etoile { position: absolute; border-radius: 50%; background: var(--passage-astre); opacity: 0; pointer-events: none; }
+[data-ciel='nuit'] .ps-etoile { opacity: 0.75; animation: ps-scintille var(--dur, 3s) ease-in-out infinite; }
+.ps-nuage { position: absolute; border-radius: 999px; background: color-mix(in srgb, var(--passage-astre) 55%, transparent); filter: blur(1.5px); pointer-events: none; }
+[data-ciel='nuit'] .ps-nuage { display: none; }
+
+.ps-monde { position: absolute; left: 0; top: 0; bottom: 0; will-change: transform; }
+.ps-sol { position: absolute; left: 0; bottom: 0; height: var(--ps-trottoir); }
+.ps-trottoir { position: absolute; left: 0; right: 0; top: 0; height: 70px;
+  background:
+    repeating-linear-gradient(90deg, var(--passage-sol-joint) 0 2px, transparent 2px 54px),
+    linear-gradient(180deg, var(--passage-sol-joint) 0 2px, transparent 2px),
+    var(--passage-sol); }
+.ps-bordure { position: absolute; left: 0; right: 0; top: 66px; height: 6px; background: var(--passage-bordure); }
+.ps-chaussee { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; background: color-mix(in srgb, var(--passage-bordure) 70%, var(--passage-lampe)); }
+.ps-facades { position: absolute; left: 0; bottom: var(--ps-trottoir); pointer-events: none; overflow: visible; }
+
+.ps-lampe { position: absolute; bottom: 84px; width: 40px; height: 190px; pointer-events: none; }
+.ps-lampe::after { content: ""; position: absolute; left: 50%; bottom: -34px; width: 190px; height: 46px; transform: translateX(-50%);
+  background: radial-gradient(ellipse at center, var(--passage-halo), transparent 70%); }
+
+.ps-plaque { position: absolute; bottom: 70px; display: flex; flex-direction: column; align-items: center; pointer-events: none; }
+.ps-plaque span:first-child { font-family: var(--head-font); font-weight: 700; font-size: 15px; line-height: 1; padding: 9px 14px 7px; border-radius: 12px;
+  background: var(--passage-fenetre-allumee); color: var(--coral-dark); border: 2.4px solid var(--av-encre); white-space: nowrap; box-shadow: 0 3px 0 var(--av-encre); }
+.ps-plaque span:last-child { width: 6px; height: 64px; background: var(--passage-lampe); border-radius: 3px; margin-top: -2px; }
+
+.ps-trace { position: absolute; pointer-events: none; color: color-mix(in srgb, var(--coral) 55%, var(--passage-fenetre)); opacity: 0.85; }
+.ps-mot { position: absolute; bottom: 40px; width: 30px; height: 24px; pointer-events: none; z-index: 6; }
+.ps-mot-pour-toi::before { content: ""; position: absolute; inset: -14px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--av-or) 55%, transparent), transparent 70%); animation: ps-lueur 2.4s ease-in-out infinite; }
+.ps-etiq { position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); white-space: nowrap; font-family: var(--head-font); font-weight: 700; font-size: 13px; line-height: 1;
+  padding: 6px 9px 4px; border-radius: 999px; background: var(--coral); color: var(--av-clair); }
+
+/* Les membres de la rue. Le pied de la figurine est à 98 % de son cadre. */
+.ps-membre { position: absolute; left: 0; bottom: calc(var(--ps-pieds) - var(--ps-av) * 0.02); width: calc(var(--ps-av) * 0.65); height: var(--ps-av); z-index: 5; pointer-events: none; will-change: transform; }
+.ps-membre .ps-flip { width: 100%; height: 100%; transition: transform var(--motion-base, 240ms) var(--ease-out-soft); }
+.ps-membre.ps-gauche .ps-flip { transform: scaleX(-1); }
+.ps-membre svg.av { width: 100%; height: 100%; display: block; overflow: visible; }
+.ps-membre.ps-eveil::before { content: ""; position: absolute; left: 50%; bottom: 0; width: 190%; height: 40%; transform: translateX(-50%);
+  background: radial-gradient(ellipse at 50% 88%, color-mix(in srgb, var(--av-or) 55%, transparent), color-mix(in srgb, var(--coral) 16%, transparent) 45%, transparent 70%);
+  animation: ps-halo 3.2s ease-in-out infinite; z-index: -1; }
+.ps-membre.ps-moi { z-index: 8; }
+.ps-repere { position: absolute; left: 50%; top: -8%; transform: translateX(-50%); width: 26px; height: 26px; border-radius: 50%; background: var(--coral);
+  display: grid; place-items: center; color: var(--av-clair); animation: ps-repere 2.4s ease-in-out infinite; }
+.ps-songe { position: absolute; left: 66%; top: 22%; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--ps-hud); border: 1px solid var(--ps-hud-bord); color: var(--muted); animation: ps-songe 4s ease-in-out var(--d, 0s) infinite; }
+.ps-porte-voisin { position: absolute; bottom: calc(var(--ps-trottoir) - 2px); width: 120px; height: 150px; pointer-events: none; }
+
+.ps-boite { position: absolute; bottom: 52px; width: 44px; height: 70px; pointer-events: none; z-index: 6; }
+.ps-boite-levee::before { content: ""; position: absolute; left: -22px; top: -16px; width: 88px; height: 70px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--av-or) 60%, transparent), transparent 70%); animation: ps-lueur 2.4s ease-in-out infinite; }
+.ps-boite .ps-drapeau { transform-origin: 39.5px 26px; transform: rotate(90deg); transition: transform var(--motion-slow, 400ms) var(--ease-celebrate); }
+.ps-boite-levee .ps-drapeau { transform: rotate(0deg); }
+
+/* Le HUD. */
+.ps-hud { background: var(--ps-hud); border: 1px solid var(--ps-hud-bord); backdrop-filter: blur(6px); color: var(--content); }
+.ps-fleche { touch-action: none; }
+.ps-fleche[data-appui='true'] { background: var(--coral); color: var(--av-clair); transform: scale(0.95); }
+.ps-etiquette { position: absolute; z-index: 21; width: max-content; max-width: 230px; transform: translateX(-50%); pointer-events: none; }
+.ps-etiquette::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; margin-left: -6px; transform: rotate(45deg);
+  background: var(--surface); border-right: 1px solid var(--ps-hud-bord); border-bottom: 1px solid var(--ps-hud-bord); }
+.ps-lueur-eveil { animation: ps-lueur 2s ease-in-out infinite; }
+.ps-apparait { animation: ps-apparait var(--motion-base, 240ms) var(--ease-out-soft); }
+
+@keyframes ps-scintille { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.85; } }
+@keyframes ps-lueur { 0%, 100% { opacity: 0.55; transform: scale(0.94); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes ps-halo { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes ps-repere { 0%, 100% { transform: translate(-50%, 0); } 50% { transform: translate(-50%, -4px); } }
+@keyframes ps-songe { 0%, 100% { transform: translateY(0); opacity: 0.95; } 50% { transform: translateY(-4px); opacity: 0.7; } }
+@keyframes ps-apparait { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes ps-monte { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ps-panneau { animation: ps-monte var(--motion-base, 240ms) var(--ease-out-soft); }
+/* Mouvement réduit : la rue passe de plan fixe en plan fixe ; rien ne clignote ni ne flotte. */
+@media (prefers-reduced-motion: reduce) {
+  .ps-scene *, .ps-scene *::before, .ps-scene *::after { animation: none !important; transition: none !important; }
 }

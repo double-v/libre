@@ -51,6 +51,9 @@ export interface StepSeekingProps {
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const toggle = (arr: string[], v: string) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 
+/** Ce choix décide aussi des croisements au Passage (spec 014) : une phrase, sans détail technique. */
+export const CROISEMENTS_PASSAGE = 'Ce choix décide aussi des personnes que tu croises au Passage.';
+
 const LABEL = 'mb-1.5 flex items-baseline justify-between text-xs font-semibold uppercase tracking-wider text-muted';
 
 export default function StepSeeking({
@@ -156,6 +159,8 @@ export default function StepSeeking({
                 />
               ))}
             </div>
+            {/* Spec 014 (T076) : la réciprocité du Passage (`seCroisent`) lit ce même choix. */}
+            <p className="mt-2 text-sm text-muted">{CROISEMENTS_PASSAGE}</p>
             {questionGenre && (
               <QuestionPortesIdentite
                 critère="genre"

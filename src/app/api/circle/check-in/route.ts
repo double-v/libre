@@ -33,6 +33,7 @@ import { getDb } from '@/lib/db';
 import { startCheckinSchema } from '@/lib/trust/checkin-validators';
 import { expireOverdueCheckins } from '@/lib/trust/expire';
 import { gardeFeature } from '@/lib/features-server';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export async function POST(request: NextRequest) {
   // Interrupteur admin (#418)
@@ -47,6 +48,9 @@ export async function POST(request: NextRequest) {
         { status: 401 },
       );
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
     const userId = session.user.id;
 
     // 2. Parse body

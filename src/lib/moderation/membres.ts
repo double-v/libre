@@ -41,6 +41,8 @@ function tableGravite(): Prisma.Sql {
  *   lui-même laisse le contact en ligne, le cas reste ouvert ;
  * - `indice` : au moins un autre signal non tranché — un cas par membre, daté
  *   du plus ancien (spec 010/011, page Indices) ;
+ * - `candidat` (spec 014) : `accueil_at` nul, e-mail confirmé, ni banni ni
+ *   en retrait — un cas par membre, daté de son inscription ;
  * - `reponse` et `relecture` n'ont pas encore de source : aucune réponse
  *   n'attend de modération hors signalement (spec 009), et le masquage
  *   arrive avec la spec 012 US6.
@@ -72,7 +74,55 @@ function cteCas(uid: string | null = null): Prisma.Sql {
         FROM sig s JOIN users u ON u.id = s.uid
         WHERE s.type <> 'contact_photo' AND NOT u."isBanned"
         GROUP BY s.uid
+      UNION ALL
+      SELECT 'candidat', u.id::text, u.id, u."createdAt"
+        FROM users u
+        WHERE u.accueil_at IS NULL AND u."emailVerified" IS NOT NULL AND NOT u."isBanned" AND u."retraitAt" IS NULL
+          ${pour(Prisma.sql`u.id`)}
     )`;
+}
+
+/**
+ * Agrégats du Passage d'un membre (spec 014, FR-032), comptés en base : le
+ * nombre de rencontres, de mots qu'il a écrits, et ses pouces reçus. Des
+ * nombres seulement — ni texte de mot, ni identité de donneur (FR-034).
+ *
+ * `verifies` compte les pouces de membres vérifiés par selfie, quel que soit
+ * leur statut de cooptation : c'est une mise en valeur, pas une troisième
+ * part (spec 014, hypothèses). `cooptation + autres` fait le total.
+ */
+function agregatsPassage(uid: Prisma.Sql): Prisma.Sql {
+  return Prisma.sql`
+    (SELECT COUNT(*)::int FROM passage_rencontres pr WHERE pr.user_a = ${uid} OR pr.user_b = ${uid}) AS rencontres,
+    (SELECT COUNT(*)::int FROM passage_messages pm WHERE pm.auteur_id = ${uid}) AS mots_ecrits,
+    (SELECT json_build_object(
+        'cooptation', COUNT(*) FILTER (WHERE pp.cooptation),
+        'verifies', COUNT(*) FILTER (WHERE d."isVerified"),
+        'autres', COUNT(*) FILTER (WHERE NOT pp.cooptation))
+      FROM passage_pouces pp JOIN users d ON d.id = pp.donneur_id
+      WHERE pp.receveur_id = ${uid}) AS pouces`;
+}
+
+export interface PoucesRecus {
+  cooptation: number;
+  verifies: number;
+  autres: number;
+}
+
+export interface PassageFiche {
+  rencontres: number;
+  motsEcrits: number;
+  poucesRecus: PoucesRecus;
+  poucesDonnes: number;
+}
+
+/** Le bloc Passage de la fiche (contrats/api.md) : les agrégats de la liste, et les pouces donnés. */
+export async function lirePassage(uid: string): Promise<PassageFiche> {
+  const [l] = await getDb().$queryRaw<Array<{ rencontres: number; mots_ecrits: number; pouces: PoucesRecus; donnes: number }>>(Prisma.sql`
+    SELECT ${agregatsPassage(Prisma.sql`${uid}::uuid`)},
+      (SELECT COUNT(*)::int FROM passage_pouces pd WHERE pd.donneur_id = ${uid}::uuid) AS donnes
+  `);
+  return { rencontres: l.rencontres, motsEcrits: l.mots_ecrits, poucesRecus: l.pouces, poucesDonnes: l.donnes };
 }
 
 /** Niveau de fiabilité en SQL, même règle que `niveauFiabilite` (spec 010, FR-013/FR-014). */
@@ -101,6 +151,10 @@ export interface MembreListe {
   statut: StatutMembre;
   fiabilite: NiveauFiabilite;
   cas: CasListe[];
+  /** Filtre `candidats` seulement (spec 014, FR-032) : agrégats du Passage. */
+  rencontres?: number;
+  motsEcrits?: number;
+  pouces?: PoucesRecus;
 }
 
 interface Ligne {
@@ -118,6 +172,9 @@ interface Ligne {
   n: number;
   niveau: number;
   cas: Array<{ type: TypeCas; id: string; depuis: string }> | null;
+  rencontres?: number;
+  mots_ecrits?: number;
+  pouces?: PoucesRecus;
 }
 
 /**
@@ -145,6 +202,7 @@ function filtreSql(filtre: Filtre): Prisma.Sql {
     case 'verifies': return Prisma.sql`m.verifie`;
     case 'masques': return Prisma.sql`m.retrait`;
     case 'bannis': return Prisma.sql`m.banni`;
+    case 'candidats': return Prisma.sql`EXISTS (SELECT 1 FROM cas c WHERE c.uid = m.id AND c.type = 'candidat')`;
     case 'nonconf': return Prisma.sql`NOT m.confirme`;
     case 'tous': return Prisma.sql`TRUE`;
   }
@@ -226,6 +284,7 @@ export async function listerMembres(p: {
     )
     SELECT m.id::text AS id, m.pseudo, m.photo, m.inscrit, m.vu, m.verifie, m.banni, m.retrait, m.confirme,
       m.rang, m.temps_urgence, m.n, m.niveau, m.cas
+      ${p.filtre === 'candidats' ? Prisma.sql`, ${agregatsPassage(Prisma.sql`m.id`)}` : Prisma.empty}
     FROM m
     WHERE ${filtreSql(p.filtre)} AND ${recherche} AND ${apresSql(p.curseur)}
     ORDER BY ${ordreSql(p.tri)}
@@ -244,6 +303,7 @@ export async function listerMembres(p: {
       statut: statutDe(l),
       fiabilite: NIVEAUX[l.niveau] ?? 'fiable',
       cas: (l.cas ?? []).map((c) => ({ type: c.type, id: c.id, gravite: GRAVITE[c.type], depuis: new Date(c.depuis + (c.depuis.endsWith('Z') ? '' : 'Z')).toISOString() })),
+      ...(l.pouces ? { rencontres: l.rencontres, motsEcrits: l.mots_ecrits, pouces: l.pouces } : {}),
     })),
     curseur: lignes.length > TAILLE_PAGE ? curseurDe(p.tri, page[page.length - 1]) : null,
   };
@@ -252,6 +312,7 @@ export async function listerMembres(p: {
 /**
  * Compteurs des filtres de travail (FR-014) : un seul `COUNT` groupé sur les
  * mêmes cas que la liste, qui remplace les trois `count` de `countAdminQueues`.
+ * « À traiter » compte tous les cas, candidats compris (spec 014).
  */
 export async function compterCas(): Promise<Compteurs> {
   const lignes = await getDb().$queryRaw<Array<{ type: TypeCas; n: number }>>(Prisma.sql`
@@ -266,6 +327,7 @@ export async function compterCas(): Promise<Compteurs> {
     photo: par.photo ?? 0,
     reponse: par.reponse ?? 0,
     indice: par.indice ?? 0,
+    candidats: par.candidat ?? 0,
   };
 }
 

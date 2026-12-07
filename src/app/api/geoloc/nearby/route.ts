@@ -6,6 +6,7 @@ import { haversineDistance } from '@/lib/geoloc';
 import { rateLimit, limits } from '@/lib/rate-limit';
 import { intentionFor } from '@/lib/profile-visibility';
 import { estVisible, selectVisibilite } from '@/lib/fraude/visibilite';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 export async function GET() {
   try {
@@ -13,6 +14,9 @@ export async function GET() {
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+    // Spec 014 (sas) : fermé aux candidats, et fermé si la base ne répond pas.
+    const refusAccueil = await exigerAccueil(session.user.id);
+    if (refusAccueil) return refusAccueil;
 
     const rl = await rateLimit(`geoloc:${session.user.id}`, limits.geoloc.limit, limits.geoloc.windowMs);
     if (!rl.success) {

@@ -47,11 +47,11 @@ describe('GET /api/admin/queues', () => {
 
   it('rend les cas du hub et les retours ouverts', async () => {
     session('ADMIN');
-    compterCas.mockResolvedValue({ atraiter: 9, verif: 3, report: 2, photo: 1, reponse: 1, indice: 2 });
+    compterCas.mockResolvedValue({ atraiter: 12, verif: 3, report: 2, photo: 1, reponse: 1, indice: 2, candidats: 3 });
     fakeDb.feedback.count.mockResolvedValue(5);
     const res = await GET();
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ atraiter: 9, reports: 2, verifications: 3, profils: 4, feedback: 5 });
+    expect(await res.json()).toEqual({ atraiter: 12, reports: 2, verifications: 3, profils: 4, candidats: 3, feedback: 5 });
     expect(fakeDb.feedback.count).toHaveBeenCalledWith({ where: { status: 'open' } });
   });
 
@@ -59,6 +59,6 @@ describe('GET /api/admin/queues', () => {
     session('ADMIN');
     compterCas.mockRejectedValue(new Error('db down'));
     fakeDb.feedback.count.mockResolvedValue(2);
-    expect(await (await GET()).json()).toEqual({ atraiter: 0, reports: 0, verifications: 0, profils: 0, feedback: 2 });
+    expect(await (await GET()).json()).toEqual({ atraiter: 0, reports: 0, verifications: 0, profils: 0, candidats: 0, feedback: 2 });
   });
 });

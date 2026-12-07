@@ -24,6 +24,9 @@ export const LIBELLES_SIGNAL: Record<string, string> = {
   inscriptions_groupees: 'Plusieurs inscriptions depuis la même connexion',
   fuseau_incoherent: 'Fuseau horaire loin de la ville indiquée',
   profil_express: 'Profil rempli et likes envoyés en quelques minutes',
+  // Spec 014.
+  pouce_empreinte: 'Pouce reçu d’un compte qui partage son appareil',
+  pouces_anneau: 'Pouces échangés seulement avec un autre compte',
 };
 
 /**
@@ -35,6 +38,7 @@ export const MENTION_LEGITIME: Record<string, string> = {
   inscriptions_groupees: 'Peut être légitime : même box, même lieu public.',
   fuseau_incoherent: 'Peut être légitime : voyage ou expatriation.',
   profil_express: 'Peut être légitime : personne efficace.',
+  pouces_anneau: 'Peut être légitime : une seule belle rencontre de part et d’autre.',
 };
 
 export const LIBELLES_NIVEAU: Record<string, string> = {

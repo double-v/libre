@@ -17,7 +17,7 @@ vi.mock('next-auth/jwt', () => ({ __esModule: true, getToken: mockGetToken }));
 const findUnique = vi.fn();
 const updateMany = vi.fn();
 vi.mock('@/lib/db', () => ({ __esModule: true, getDb: () => ({ user: { findUnique, updateMany } }) }));
-const mockGetFeatures = vi.fn(async () => ({ checkin: true, crossings: true, square: true }));
+const mockGetFeatures = vi.fn(async () => ({ checkin: true, crossings: true, passage: true }));
 vi.mock('@/lib/features-server', () => ({ __esModule: true, getFeatures: () => mockGetFeatures() }));
 
 // Aucune preview dans ces tests : on neutralise le module.
@@ -32,6 +32,8 @@ vi.mock('@/lib/site-theme-preview', () => ({
 const { proxy, _resetProxyUserCache } = await import('../proxy');
 
 const USER = 'user-1';
+// Spec 014 : comptes accueillis ici ; le sas a son propre test (proxy-candidats).
+const ACCUEILLI = new Date('2026-01-01T00:00:00Z');
 function req(path = '/discover'): NextRequest {
   return new NextRequest(`http://localhost${path}`);
 }
@@ -40,7 +42,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   _resetProxyUserCache();
   mockGetToken.mockResolvedValue({ id: USER });
-  findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER' });
+  findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: ACCUEILLI });
   updateMany.mockReset();
   updateMany.mockResolvedValue({ count: 1 });
 });
@@ -50,6 +52,17 @@ describe('proxy — cache court du contrôle user (#146)', () => {
     await proxy(req());
     await proxy(req('/matches'));
     expect(findUnique).toHaveBeenCalledTimes(1);
+  });
+
+  it('un candidat en cache, accueilli entre-temps, passe tout de suite (revue V14)', async () => {
+    // Le push « Libre s'ouvre à toi » mène vers /discover : un candidat vu
+    // dans les 30 s ne doit pas être renvoyé vers « section fermée ».
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: null });
+    const avant = await proxy(req('/profile'));
+    expect(avant.headers.get('location')).toBeNull();
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: new Date() });
+    const apres = await proxy(req('/discover'));
+    expect(apres.headers.get('location') ?? '').not.toContain('/passage');
   });
 
   it('après expiration du TTL (30 s), refait le findUnique', async () => {
@@ -71,7 +84,7 @@ describe('proxy — cache court du contrôle user (#146)', () => {
       expect(r1.status).toBe(200); // NextResponse.next()
 
       // L'utilisateur est banni en base APRÈS la mise en cache.
-      findUnique.mockResolvedValue({ id: USER, isBanned: true, role: 'USER' });
+      findUnique.mockResolvedValue({ id: USER, isBanned: true, role: 'USER', accueilAt: ACCUEILLI });
 
       // Toujours dans le TTL : valeur cachée (non banni) → encore autorisé.
       vi.advanceTimersByTime(10_000);
@@ -91,7 +104,7 @@ describe('proxy — cache court du contrôle user (#146)', () => {
 
 describe('proxy — pas de régression sécurité (#146)', () => {
   it('user banni → redirect account_banned', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: true, role: 'USER' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: true, role: 'USER', accueilAt: ACCUEILLI });
     const r = await proxy(req());
     expect(r.status).toBe(307);
     expect(r.headers.get('location')).toContain('error=account_banned');
@@ -104,7 +117,7 @@ describe('proxy — pas de régression sécurité (#146)', () => {
   });
 
   it('non-admin sur /admin → redirect vers /', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: ACCUEILLI });
     const r = await proxy(req('/admin'));
     expect(r.status).toBe(307);
     expect(new URL(r.headers.get('location') as string).pathname).toBe('/');
@@ -119,11 +132,11 @@ describe('proxy — pas de régression sécurité (#146)', () => {
 });
 
 describe('proxy — pages des fonctionnalités coupées (#418)', () => {
-  it('renvoie /square vers /en-pause?f=square quand La Place est coupée', async () => {
-    mockGetFeatures.mockResolvedValue({ checkin: true, crossings: true, square: false });
-    const res = await proxy(req('/square'));
+  it('renvoie /passage vers /en-pause?f=passage quand le Passage est coupé', async () => {
+    mockGetFeatures.mockResolvedValue({ checkin: true, crossings: true, passage: false });
+    const res = await proxy(req('/passage'));
     expect(res.status).toBe(307);
-    expect(new URL(res.headers.get('location')!).pathname + new URL(res.headers.get('location')!).search).toBe('/en-pause?f=square');
+    expect(new URL(res.headers.get('location')!).pathname + new URL(res.headers.get('location')!).search).toBe('/en-pause?f=passage');
   });
 
   it('laisse passer /crossings quand tout est actif, et ne lit pas les interrupteurs ailleurs', async () => {
@@ -144,7 +157,7 @@ describe('proxy — présence au jour près (#498)', () => {
 
   it('déjà vu aujourd’hui → aucune écriture', async () => {
     const jour = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), new Date().getUTCDate()));
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', lastSeenAt: jour });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', lastSeenAt: jour, accueilAt: ACCUEILLI });
     await proxy(req('/discover'));
     expect(updateMany).not.toHaveBeenCalled();
   });
@@ -163,21 +176,21 @@ describe('proxy — zone /admin fermée quand la base ne répond pas (#547)', ()
   });
 
   it('admin réel en base → /admin passe', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN', accueilAt: ACCUEILLI });
     const r = await proxy(req('/admin'));
     expect(r.status).toBe(200);
     expect(r.headers.get('location')).toBeNull();
   });
 
   it('rétrogradé en base alors que le JWT dit encore ADMIN → redirect vers /', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: ACCUEILLI });
     const r = await proxy(req('/admin/users'));
     expect(r.status).toBe(307);
     expect(new URL(r.headers.get('location') as string).pathname).toBe('/');
   });
 
   it('rôle absent en base → redirect vers /', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: null });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: null, accueilAt: ACCUEILLI });
     const r = await proxy(req('/admin'));
     expect(new URL(r.headers.get('location') as string).pathname).toBe('/');
   });
@@ -214,10 +227,10 @@ describe('proxy — zone /admin fermée quand la base ne répond pas (#547)', ()
   });
 
   it('zone /admin sans cache : rétrogradé pendant le TTL → refusé tout de suite', async () => {
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN', accueilAt: ACCUEILLI });
     const r1 = await proxy(req('/admin'));
     expect(r1.status).toBe(200);
-    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER' });
+    findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'USER', accueilAt: ACCUEILLI });
     const r2 = await proxy(req('/admin'));
     expect(r2.status).toBe(307);
     expect(new URL(r2.headers.get('location') as string).pathname).toBe('/');
@@ -226,7 +239,7 @@ describe('proxy — zone /admin fermée quand la base ne répond pas (#547)', ()
   it('zone /admin sans cache : panne juste après un passage admin → refusé', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN' });
+      findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN', accueilAt: ACCUEILLI });
       expect((await proxy(req('/discover'))).status).toBe(200); // met le rôle en cache
       findUnique.mockRejectedValue(new Error('connexion refusée'));
       const r = await proxy(req('/admin'));
@@ -243,7 +256,7 @@ describe('proxy — zone /admin fermée quand la base ne répond pas (#547)', ()
       findUnique.mockRejectedValueOnce(new Error('connexion refusée'));
       const r1 = await proxy(req('/admin'));
       expect(r1.status).toBe(307);
-      findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN' });
+      findUnique.mockResolvedValue({ id: USER, isBanned: false, role: 'ADMIN', accueilAt: ACCUEILLI });
       const r2 = await proxy(req('/admin'));
       expect(r2.status).toBe(200);
     } finally {

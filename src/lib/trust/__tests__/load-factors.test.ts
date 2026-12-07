@@ -15,7 +15,6 @@ vi.mock('@/lib/db', () => ({
       findUniqueOrThrow: async () => ({ emailVerified: new Date(), isBanned: false, createdAt: new Date() }),
     },
     verificationRequest: { findFirst: async () => null },
-    squareReaction: { findFirst: async () => null },
     match: { count: async () => 0 },
     trustContact: { findFirst: async () => null },
     report: { findFirst: reportFindFirst },

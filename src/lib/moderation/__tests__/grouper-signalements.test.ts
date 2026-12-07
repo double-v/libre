@@ -3,7 +3,7 @@ import type { CasFiche } from '../fiche';
 import { grouperSignalements } from '../grouper-signalements';
 
 const report = (id: string, motif: string, depuis: string): CasFiche => ({
-  type: 'report', id, depuis, motif, motifLibelle: motif, description: '', auteur: 'x', enAttente: 0, reponsesAuMoment: [],
+  type: 'report', id, depuis, motif, motifLibelle: motif, description: '', auteur: 'x', enAttente: 0, reponsesAuMoment: [], echangesPassage: [],
 });
 const indice: CasFiche = { type: 'indice', id: 'i', depuis: '2026-11-01T00:00:00Z', doublon: null, lies: [] };
 

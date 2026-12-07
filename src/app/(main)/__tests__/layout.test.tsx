@@ -13,7 +13,7 @@
  */
 import { LAUNCH_COPY } from '@/lib/lancement';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import { useSession } from 'next-auth/react';
 import MainLayout from '../layout';
 
@@ -78,9 +78,9 @@ describe('MainLayout — shell migration (#280)', () => {
       'href',
       '/messages',
     );
-    expect(within(tabBar).getByRole('link', { name: 'La Place' })).toHaveAttribute(
+    expect(within(tabBar).getByRole('link', { name: 'Le Passage' })).toHaveAttribute(
       'href',
-      '/square',
+      '/passage',
     );
     expect(within(tabBar).getByRole('link', { name: 'Profil' })).toHaveAttribute(
       'href',
@@ -141,7 +141,7 @@ describe('MainLayout — fondations desktop (#347)', () => {
       </MainLayout>,
     );
     const topNav = screen.getByRole('navigation', { name: 'Navigation principale' });
-    for (const label of ['Découvrir', 'Messages', 'La Place', 'Profil']) {
+    for (const label of ['Découvrir', 'Messages', 'Le Passage', 'Profil']) {
       expect(within(topNav).getByRole('link', { name: label })).toBeInTheDocument();
     }
     // usePathname est figé sur /discover par le mock du fichier.
@@ -173,5 +173,61 @@ describe('MainLayout — fondations desktop (#347)', () => {
     expect(screen.queryByRole('navigation', { name: 'Navigation des sections' })).toBeNull();
     // SiteNav reste : on peut toujours se déconnecter.
     expect(screen.getByRole('navigation', { name: 'Navigation principale' })).toBeInTheDocument();
+  });
+});
+
+/**
+ * Le sas du Passage (spec 014, US3-3) : un candidat ne se voit proposer que le
+ * Passage et son profil, dans les deux barres. Le statut arrive avec les
+ * non-lus (`GET /api/chat/unread`) ; le proxy reste la vraie barrière.
+ */
+describe('MainLayout — barre du candidat (spec 014)', () => {
+  function repondre(corps: Record<string, unknown>) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: true, json: async () => ({ conversationIds: [], ...corps }) } as Response)),
+    );
+  }
+
+  it('un candidat ne voit que Le Passage et Profil, sans délai ni nombre', async () => {
+    repondre({ candidat: true });
+    render(
+      <MainLayout>
+        <p>Contenu app</p>
+      </MainLayout>,
+    );
+    const tabBar = screen.getByRole('navigation', { name: 'Navigation des sections' });
+    await waitFor(() => expect(within(tabBar).queryByRole('link', { name: 'Découvrir' })).toBeNull());
+    expect(within(tabBar).getAllByRole('link').map((l) => l.textContent)).toEqual(['Le Passage', 'Profil']);
+    const topNav = screen.getByRole('navigation', { name: 'Navigation principale' });
+    expect(within(topNav).queryByRole('link', { name: 'Messages' })).toBeNull();
+    expect(within(topNav).getByRole('link', { name: 'Le Passage' })).toHaveAttribute('href', '/passage');
+    // La marque ramène au Passage : Découvrir le renverrait aussitôt.
+    expect(within(topNav).getByRole('link', { name: 'Accueil Libre' })).toHaveAttribute('href', '/passage');
+    expect(tabBar.textContent).not.toMatch(/\d/);
+  });
+
+  it('un compte accueilli garde ses quatre sections', async () => {
+    repondre({ candidat: false });
+    render(
+      <MainLayout>
+        <p>Contenu app</p>
+      </MainLayout>,
+    );
+    const tabBar = screen.getByRole('navigation', { name: 'Navigation des sections' });
+    await waitFor(() => expect(within(tabBar).getAllByRole('link')).toHaveLength(4));
+  });
+
+  it('un mot qui attend allume la pastille du Passage, sans nombre', async () => {
+    repondre({ passage: true });
+    render(
+      <MainLayout>
+        <p>Contenu app</p>
+      </MainLayout>,
+    );
+    const tabBar = screen.getByRole('navigation', { name: 'Navigation des sections' });
+    const lien = within(tabBar).getByRole('link', { name: /Le Passage/ });
+    await waitFor(() => expect(within(lien).getByLabelText('Un mot t’attend au Passage')).toBeInTheDocument());
+    expect(within(tabBar).queryByLabelText('Nouveaux messages')).toBeNull();
   });
 });

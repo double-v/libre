@@ -10,6 +10,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockGetServerSession = vi.fn();
+// Spec 014 : le sas est éprouvé ailleurs (candidats-gardes, passage-sas) ;
+// ici, le lecteur est un compte accueilli.
+vi.mock('@/lib/passage/acces', () => ({ __esModule: true, exigerAccueil: async () => null }));
 vi.mock('next-auth', () => ({ __esModule: true, default: vi.fn(), getServerSession: mockGetServerSession }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 
@@ -71,12 +74,28 @@ beforeEach(() => {
   fakeDb.like.create.mockResolvedValue({});
   fakeDb.like.findUnique.mockResolvedValue(null);
   fakeDb.match.create.mockResolvedValue({ id: 'match-1', conversation: { id: 'conv-1' } });
-  fakeDb.user.findUnique.mockResolvedValue({ displayName: 'Camille', profile: { photos: ['p.jpg'] } });
+  fakeDb.user.findUnique.mockResolvedValue({ accueilAt: new Date('2026-11-01'), displayName: 'Camille', profile: { photos: ['p.jpg'] } });
   mockTrigger.mockResolvedValue({});
   mockSendPushToUser.mockResolvedValue(undefined);
 });
 
 describe('POST /api/likes — push sur match', () => {
+  it('V4 : vers un candidat, le like est gardé sans match, sans Pusher et sans push', async () => {
+    // Un candidat qui avait liké avant la migration : le match attend son
+    // accueil (`accueillir`). Rien ne lui est annoncé pendant qu'il est candidat,
+    // et le likeur reçoit la même réponse qu'un like sans retour.
+    reciprocal();
+    fakeDb.user.findUnique.mockResolvedValue({ accueilAt: null, displayName: 'Camille', profile: { photos: ['p.jpg'] } });
+    const res = await POST(req());
+    expect(res.status).toBe(201);
+    expect(await res.json()).toEqual({ liked: true, match: false });
+    expect(fakeDb.like.create).toHaveBeenCalledWith({ data: { likerId: ME, likedId: OTHER } });
+    expect(fakeDb.match.create).not.toHaveBeenCalled();
+    await Promise.all(afterTasks);
+    expect(mockTrigger).not.toHaveBeenCalled();
+    expect(mockSendPushToUser).not.toHaveBeenCalled();
+  });
+
   it('sans réciproque : like créé, aucun push', async () => {
     const res = await POST(req());
     expect(res.status).toBe(201);

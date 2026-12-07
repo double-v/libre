@@ -107,7 +107,7 @@ test('Outils mène aux pages existantes, et les anciennes adresses répondent to
   const page = await c.newPage();
   await page.goto('/admin/outils');
   await expect(page.getByRole('heading', { level: 1, name: 'Outils' })).toBeVisible({ timeout: 30_000 });
-  const attendus = ['/admin/logs', '/admin/square', '/admin/circle/alerts', '/admin/journal', '/admin/features', '/admin/appearance', '/admin/rate-limits', '/admin/retention'];
+  const attendus = ['/admin/logs', '/admin/mots-bannis', '/admin/circle/alerts', '/admin/journal', '/admin/features', '/admin/appearance', '/admin/rate-limits', '/admin/retention'];
   const liens = await page.getByRole('main').getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')));
   expect(liens.sort()).toEqual([...attendus].sort());
   await expect(page.getByRole('navigation', { name: 'Sections du bureau' }).locator('visible=true').getByRole('link', { name: /^Outils/ })).toHaveAttribute('aria-current', 'page');

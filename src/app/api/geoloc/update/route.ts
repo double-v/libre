@@ -6,6 +6,7 @@ import { geolocUpdateSchema } from '@/lib/validators';
 import { haversineDistance, roundDistance, isWithinRadius } from '@/lib/geoloc';
 import { rateLimit, limits } from '@/lib/rate-limit';
 import { estVisible } from '@/lib/fraude/visibilite';
+import { exigerAccueil } from '@/lib/passage/acces';
 
 const CROSSING_RADIUS_M = 500;
 const CROSSING_COOLDOWN_H = 24;
@@ -73,6 +74,13 @@ export async function POST(request: Request) {
         cityLabel: null,
       },
     });
+
+    // Spec 014 (sas) : un candidat enregistre sa position (le Passage en tire
+    // ses quartiers), mais ne croise personne : aucun croisement créé, aucun
+    // identifiant renvoyé. Fermé aussi si la base ne répond pas.
+    if (await exigerAccueil(userId)) {
+      return NextResponse.json({ crossings: [] }, { status: 200 });
+    }
 
     // Fetch all other users with non-default positions
     const otherProfiles = await getDb().profile.findMany({

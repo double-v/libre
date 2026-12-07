@@ -44,8 +44,8 @@ function wrapper({ children }: { children: ReactNode }) {
   return <UnreadProvider userId="me">{children}</UnreadProvider>;
 }
 
-function respond(ids: string[]) {
-  return Promise.resolve({ ok: true, json: () => Promise.resolve({ conversationIds: ids }) });
+function respond(ids: string[], passage?: boolean) {
+  return Promise.resolve({ ok: true, json: () => Promise.resolve({ conversationIds: ids, ...(passage === undefined ? {} : { passage }) }) });
 }
 
 beforeEach(() => {
@@ -90,6 +90,52 @@ describe('useUnread', () => {
     fetchMock.mockImplementation(() => respond([]));
     act(() => { window.dispatchEvent(new Event('libre:unread-changed')); });
     await waitFor(() => expect(result.current.hasUnread).toBe(false));
+  });
+
+  it('hasUnreadPassage suit le booléen `passage` de la réponse, faux par défaut (spec 014)', async () => {
+    const { result } = renderHook(() => useUnread(), { wrapper });
+    await waitFor(() => expect(result.current.hasUnread).toBe(true));
+    expect(result.current.hasUnreadPassage).toBe(false); // réponse sans la clé
+    fetchMock.mockImplementation(() => respond([], true));
+    act(() => { window.dispatchEvent(new Event('libre:unread-changed')); });
+    await waitFor(() => expect(result.current.hasUnreadPassage).toBe(true));
+    expect(result.current.hasUnread).toBe(false); // la messagerie reste indépendante
+  });
+
+  it('un mot du Passage (événement `passage`) recharge, et lire le mot éteint le repère', async () => {
+    fetchMock.mockImplementation(() => respond([], false));
+    const { result } = renderHook(() => useUnread(), { wrapper });
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+    expect(result.current.hasUnreadPassage).toBe(false);
+    fetchMock.mockImplementation(() => respond([], true));
+    act(() => bound['passage']?.({ rencontreId: 'r1' }));
+    await waitFor(() => expect(result.current.hasUnreadPassage).toBe(true));
+    fetchMock.mockImplementation(() => respond([], false));
+    act(() => { window.dispatchEvent(new Event('libre:unread-changed')); });
+    await waitFor(() => expect(result.current.hasUnreadPassage).toBe(false));
+  });
+
+  it('se désabonne aussi de l’événement `passage` au démontage', async () => {
+    const { unmount } = renderHook(() => useUnread(), { wrapper });
+    await waitFor(() => expect(mockSubscribeUserChannel).toHaveBeenCalled());
+    unmount();
+    expect(fakeChannel.unbind).toHaveBeenCalledWith('passage', expect.any(Function));
+  });
+
+  it('candidat suit la réponse, ne se pose que sur `true` et se resynchronise après un accueil (spec 014)', async () => {
+    fetchMock.mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ conversationIds: [], candidat: true }) }));
+    const { result } = renderHook(() => useUnread(), { wrapper });
+    await waitFor(() => expect(result.current.candidat).toBe(true));
+    // Accueilli entre-temps : le retour au premier plan rouvre la barre complète.
+    fetchMock.mockImplementation(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ conversationIds: [], candidat: 'oui' }) }));
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+    act(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    await waitFor(() => expect(result.current.candidat).toBe(false));
+  });
+
+  it('hors provider, hasUnreadPassage est faux', () => {
+    const { result } = renderHook(() => useUnread());
+    expect(result.current.hasUnreadPassage).toBe(false);
   });
 
   it('rend sa référence de canal au démontage', async () => {

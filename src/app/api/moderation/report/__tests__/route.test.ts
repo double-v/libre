@@ -83,6 +83,24 @@ describe('POST /api/moderation/report — push admin', () => {
   });
 });
 
+describe('POST /api/moderation/report — la réponse ne rend rien de la personne signalée', () => {
+  // Revue métier V2 : la route renvoyait la ligne `Report` entière, avec la
+  // copie des réponses de la cible. Un candidat (route ouverte depuis le
+  // Passage) lisait ainsi les réponses de n'importe quel voisin.
+  it('répond { ok: true }, sans copie des réponses ni identifiants', async () => {
+    fakeDb.report.create.mockResolvedValue({
+      id: 'r9', reporterId: ME, reportedId: REPORTED, reason: 'other', status: 'pending',
+      answersSnapshot: [{ questionKey: 'q', choices: [], text: 'SENTINELLE-REPONSE' }],
+    });
+    const res = await POST(req({ reportedId: REPORTED, reason: 'other' }));
+    expect(res.status).toBe(201);
+    const corps = await res.text();
+    expect(JSON.parse(corps)).toEqual({ ok: true });
+    for (const fuite of ['SENTINELLE-REPONSE', REPORTED]) expect(corps).not.toContain(fuite);
+    expect(fakeDb.report.create.mock.calls.at(-1)![0].select).toEqual({ id: true });
+  });
+});
+
 describe('POST /api/moderation/report — signal de faux profil (spec 006, #443)', () => {
   it('un signalement « faux profil » devient un signal fort, dédupliqué par signalement', async () => {
     fakeDb.report.create.mockResolvedValue({ id: 'r42', reporterId: ME, reportedId: REPORTED, reason: 'fake', status: 'pending' });

@@ -5,7 +5,7 @@ import { authOptions } from '@/lib/auth';
 import { reportSchema } from '@/lib/validators';
 import { sendPushToAdmins, buildPayload } from '@/lib/push/server';
 import { rateLimit, limits } from '@/lib/rate-limit';
-import { enregistrerSignal } from '@/lib/fraude/signaux';
+import { signauxDuSignalement } from '@/lib/moderation/signaler';
 
 export async function POST(request: Request) {
   try {
@@ -53,26 +53,21 @@ export async function POST(request: Request) {
         status: 'pending',
         ...(answersSnapshot ? { answersSnapshot } : {}),
       },
+      // Rien de la ligne ne repart vers l'auteur : elle porte la copie des
+      // réponses de la personne signalée, que l'auteur n'a pas à lire
+      // (`answersFor`, spec 009 ; sas des candidats, spec 014).
+      select: { id: true },
     });
 
-    // « Faux profil » alimente la file « Profils à vérifier » (spec 006) : un
-    // signal par signalement, jamais bloquant pour la personne qui signale.
-    if (reason === 'fake') {
-      await enregistrerSignal({ userId: reportedId, type: 'signalement_faux', force: 'fort', cle: report.id });
-    }
-    // « Semble mineur » (#437) : en tête de la même file. Pas de retrait
-    // automatique — il serait détournable pour masquer un adulte ; l'admin
-    // décide, et « Demander une vérification » met le compte en retrait.
-    if (reason === 'minor') {
-      await enregistrerSignal({ userId: reportedId, type: 'signalement_mineur', force: 'fort', cle: report.id });
-    }
+    // Faux profil, semble mineur : signaux de fiabilité (spec 006, #437).
+    await signauxDuSignalement(reason, reportedId, report.id);
 
     // #393 : prévenir les admins hors de l'app, après la réponse. Charge utile
     // sans motif ni identité (SC-006) — « quelque chose attend », c'est tout.
     // Best-effort : ne change jamais le statut de la réponse.
     after(() => sendPushToAdmins(buildPayload('admin-report', {})).catch(() => {}));
 
-    return NextResponse.json({ report }, { status: 201 });
+    return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {
     console.error('Report creation error:', error);
     return NextResponse.json(

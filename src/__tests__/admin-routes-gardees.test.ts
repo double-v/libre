@@ -95,6 +95,10 @@ describe('routes /api/admin', () => {
     expect(fichiers.length).toBeGreaterThan(30);
   });
 
+  it('les écritures du sas sont couvertes (spec 014, T044)', () => {
+    expect(fichiers).toContain(path.join('membres', '[id]', 'accueil', 'route.ts'));
+  });
+
   it.each(fichiers.map((f) => [f]))('%s : sans session, refus et aucune lecture', async (relatif) => {
     for (const { methode, status } of await appeler(relatif)) {
       expect([401, 403, 404], `${methode} ${relatif} a répondu ${status}`).toContain(status);

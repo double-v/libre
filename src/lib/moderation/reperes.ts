@@ -47,6 +47,7 @@ export const REPERES: Record<TypeCas, string> = {
   reponse: 'Un moyen de contact, même écrit en toutes lettres, n’a pas sa place dans une réponse.',
   indice: 'Un indice ne suffit jamais pour sanctionner. Le selfie lève le doute sans rien retirer au membre.',
   relecture: 'Relis le profil corrigé : s’il respecte les règles, rends-le visible.',
+  candidat: 'Accueille quand le profil te semble sincère. Les pouces éclairent la décision sans la prendre : une candidature sans pouce peut être accueillie.',
 };
 
 const REPERE_ARGENT = 'Une demande d’argent à quelqu’un rencontré sur Libre suffit pour bannir, même au premier signalement.';
@@ -65,7 +66,8 @@ export type CodeGeste =
   | 'garder' | 'voiler' | 'lever_voile' | 'retirer_photo'
   | 'retirer_reponse'
   | 'rien' | 'inviter' | 'supprimer_doublon'
-  | 'mettre_en_retrait' | 'rendre_visible' | 'debannir' | 'supprimer';
+  | 'mettre_en_retrait' | 'rendre_visible' | 'debannir' | 'supprimer'
+  | 'accueillir';
 
 export interface Geste {
   libelle: string;
@@ -159,6 +161,14 @@ export const GESTES: Record<CodeGeste, Geste> = {
     confirme: false,
     membreVerra: 'Il peut de nouveau se connecter et retrouve son compte tel qu’il était.',
   },
+  // Spec 014, US3 : sans feuille de confirmation, comme valider un selfie.
+  // Le geste ouvre, il ne retire rien ; l'écriture conditionnelle le rend
+  // idempotent.
+  accueillir: {
+    libelle: 'Accueillir',
+    confirme: false,
+    membreVerra: 'Tout Libre lui est ouvert : Découvrir, Messages et les profils. Si les notifications sont activées sur son appareil, la notification « Libre s’ouvre à toi. » lui arrive.',
+  },
   supprimer: {
     libelle: 'Supprimer le compte…',
     confirme: true,
@@ -190,6 +200,10 @@ export const LIBELLES_ACTION: Record<string, string> = {
   PROFILE_REVIEW_VERIFICATION: 'Mis en retrait jusqu’au selfie',
   PROFILE_REVIEW_BANNI: 'Banni après examen des indices',
   SQUARE_BAN: 'Exclu de La Place',
+  // Spec 014 : même colonne (`squareBannedUntil`), nouveau nom de geste.
+  PASSAGE_EXCLUSION: 'Exclu du Passage',
+  ACCUEIL: 'Accueil : tout Libre lui est ouvert',
+  SET_PASSAGE_REGLAGES: 'Réglages du Passage modifiés',
 };
 
 /**

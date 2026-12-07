@@ -16,7 +16,6 @@ const ZERO: TrustFactors = {
   emailVerified: false,
   selfieVerified: false,
   accountAgeDays: 0,
-  hasLaPlaceMessage: false,
   validatedMatchesCount: 0,
   hasTrustCircle: false,
   hasActiveReport: false,
@@ -64,15 +63,14 @@ describe('scoreFactors', () => {
     expect(scoreFactors({ ...ZERO, validatedMatchesCount: 3 })).toBe(10);
   });
 
-  it('La Place + cercle + 3 matchs = +25 (cumul 5+10+10)', () => {
+  it('cercle + 3 matchs = +20 (cumul 10+10)', () => {
     expect(
       scoreFactors({
         ...ZERO,
-        hasLaPlaceMessage: true,        // +5
         hasTrustCircle: true,            // +10
         validatedMatchesCount: 3,        // +5 + +5 = +10
       }),
-    ).toBe(25);
+    ).toBe(20);
   });
 
   it('signalement actif = -15', () => {
@@ -92,19 +90,18 @@ describe('scoreFactors', () => {
     ).toBe(10);
   });
 
-  it('combinaison "user premium" = 100 (tous facteurs positifs max)', () => {
+  it('combinaison "user premium" = 80 (tous facteurs positifs au max)', () => {
     expect(
       scoreFactors({
         emailVerified: true,             // +10
         selfieVerified: true,             // +20
         accountAgeDays: 400,              // +30 (30+90+365)
-        hasLaPlaceMessage: true,          // +5
         validatedMatchesCount: 5,         // +10 (1 palier + 1 palier)
         hasTrustCircle: true,             // +10
         hasActiveReport: false,
         wasBanned: false,
       }),
-    ).toBe(85);
+    ).toBe(80);
   });
 
   it('combinaison "user à risque" = -30 (banni seul)', () => {
@@ -175,7 +172,6 @@ describe('scoreFactors + bandFor round-trip', () => {
       emailVerified: true,
       selfieVerified: true,
       accountAgeDays: 400,
-      hasLaPlaceMessage: true,
       validatedMatchesCount: 5,
       hasTrustCircle: true,
       hasActiveReport: false,
@@ -226,14 +222,13 @@ describe('factorsToDisplay', () => {
       emailVerified: true,
       selfieVerified: true,
       accountAgeDays: 400,
-      hasLaPlaceMessage: true,
       validatedMatchesCount: 5,
       hasTrustCircle: true,
       hasActiveReport: false,
       wasBanned: false,
     });
-    // selfie + 3 paliers âge + email + cercle + LaPlace + 2 paliers matchs = 9
-    expect(out).toHaveLength(9);
+    // selfie + 3 paliers âge + email + cercle + 2 paliers matchs = 8
+    expect(out).toHaveLength(8);
     expect(out.every((f) => f.achieved === true)).toBe(true);
     expect(out.every((f) => f.delta > 0)).toBe(true);
   });
@@ -289,7 +284,6 @@ describe('factorsToDisplay', () => {
       emailVerified: true,
       selfieVerified: true,
       accountAgeDays: 100,
-      hasLaPlaceMessage: true,
       validatedMatchesCount: 4,
       hasTrustCircle: true,
       hasActiveReport: true,

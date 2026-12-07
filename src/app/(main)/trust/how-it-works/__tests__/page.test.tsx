@@ -10,7 +10,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
 // La page lit les interrupteurs côté serveur (#509).
-let features = { checkin: false, crossings: true, square: true, journal_comments: false };
+let features = { checkin: false, crossings: true, passage: true, journal_comments: false };
 vi.mock('@/lib/features-server', () => ({
   getFeatures: async () => features,
 }));
@@ -19,7 +19,7 @@ const { default: TrustHowItWorksPage } = await import('../page');
 const vue = async () => render(await TrustHowItWorksPage());
 
 beforeEach(() => {
-  features = { checkin: false, crossings: true, square: true, journal_comments: false };
+  features = { checkin: false, crossings: true, passage: true, journal_comments: false };
 });
 
 describe('<TrustHowItWorksPage />', () => {
@@ -69,12 +69,7 @@ describe('<TrustHowItWorksPage />', () => {
     expect(screen.getByText('Déclarer ton Cercle')).toBeInTheDocument();
   });
 
-  it('montre La Place (+5) seulement quand elle est ouverte', async () => {
-    const ouverte = await vue();
-    expect(ouverte.container.textContent).toMatch(/La Place/);
-    ouverte.unmount();
-
-    features = { ...features, square: false };
+  it('ne parle plus de La Place, retirée par la spec 014', async () => {
     const { container } = await vue();
     expect(container.textContent).not.toMatch(/La Place/);
   });

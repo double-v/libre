@@ -23,7 +23,6 @@ export interface TrustFactors {
   emailVerified: boolean;          // +10 si true
   selfieVerified: boolean;         // +20 si true (status = 'approved' d'un VerificationRequest)
   accountAgeDays: number;          // paliers 30/90/365 → +10/+10/+10
-  hasLaPlaceMessage: boolean;      // +5 si au moins un SquareMessage
   validatedMatchesCount: number;   // +5 si ≥1, +5 (cumulé) si ≥3 → +10 si ≥3
   hasTrustCircle: boolean;         // +10 si au moins un TrustContact
   hasActiveReport: boolean;        // -15 si au moins un Report reçu non-rejeté
@@ -73,7 +72,6 @@ export function factorsToDisplay(f: TrustFactors): TrustFactorDisplay[] {
   });
   if (f.emailVerified) out.push({ label: 'Email vérifié', delta: 10, achieved: true });
   if (f.hasTrustCircle) out.push({ label: 'Cercle déclaré', delta: 10, achieved: true });
-  if (f.hasLaPlaceMessage) out.push({ label: 'A réagi sur La Place', delta: 5, achieved: true });
   out.push({
     label: '1 match validé',
     delta: 5,
@@ -104,7 +102,6 @@ export function scoreFactors(f: TrustFactors): number {
   if (f.accountAgeDays >= 30) score += 10;
   if (f.accountAgeDays >= 90) score += 10;
   if (f.accountAgeDays >= 365) score += 10;
-  if (f.hasLaPlaceMessage) score += 5;
   if (f.validatedMatchesCount >= 1) score += 5;
   if (f.validatedMatchesCount >= 3) score += 5; // cumulé → +10 total à partir de 3
   if (f.hasTrustCircle) score += 10;
@@ -159,16 +156,6 @@ export async function loadFactors(
     select: { id: true },
   });
 
-  // A interagi sur La Place = au moins une SquareReaction posée.
-  // NB: SquareMessage (le message lui-même) est anonyme — pas de relation User.
-  // Le plan dit "≥1 message La Place" : on interprète comme "≥1 interaction
-  // observable côté user authentifié" (réaction). Cf. commentaire chantier 01
-  // plan.md si l'interprétation doit passer à "≥1 message signé" plus tard.
-  const laPlaceInteraction = await db.squareReaction.findFirst({
-    where: { userId },
-    select: { id: true },
-  });
-
   // Matchs validés = count des Match où le user est userA ou userB
   // (le plan dit "matchs validés" — en V1 un match n'a pas de champ validatedAt,
   // on prend juste l'existence d'un match comme proxy).
@@ -204,7 +191,6 @@ export async function loadFactors(
     emailVerified: user.emailVerified !== null,
     selfieVerified: approvedVerification !== null,
     accountAgeDays,
-    hasLaPlaceMessage: laPlaceInteraction !== null,
     validatedMatchesCount: matchCount,
     hasTrustCircle: trustCircle !== null,
     hasActiveReport: activeReport !== null,
