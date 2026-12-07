@@ -80,7 +80,7 @@ Chaque décision suit le format : décision, raison, alternatives écartées. Le
 
 - **Décision** : table `passage_pouces` (unique `[rencontreId, donneurId]`), avec `cooptation` booléen et `motif` quand il est faux : `receveur_accueilli`, `donneur_non_eligible`, `quota`, `empreinte_partagee`.
   - **Éligibilité du donneur** : accueilli, compte d'au moins 14 jours, ni banni ni retiré ni exclu du Passage, quota non atteint (réglable, 3 par 7 jours).
-  - **Empreinte partagée** : même `User.deviceId`, ou même `ipHash` dans `SignupTrace` (7 jours). Le dépôt n'a pas d'empreinte HMAC d'appareil pour les comptes actifs ; on reprend la comparaison déjà faite à l'inscription.
+  - **Empreinte partagée** : même `User.deviceId`. La comparaison de l'`ipHash` de `SignupTrace` a été retirée le 2026-12-07 (V7) : la trace est purgée à 7 jours, le donneur a 14 jours au moins, la parade ne se déclenchait jamais.
   - **Signaux de fiabilité** : deux nouveaux types dans `src/lib/fraude/signaux.ts`, `pouce_empreinte` (fort) et `pouces_anneau` (faible : A et B ne reçoivent leurs pouces que l'un de l'autre). `pouces_anneau` rejoint `TYPES_CONTEXTE`.
   - **Indice de sociabilité** : `src/lib/passage/sociabilite.ts`, dérivé à la lecture et importé seulement sous `/api/admin`, avec la même garde de fichiers que la fiabilité.
 - **Seuil N et quota** : `SiteConfig.passageSeuilPouce` (5, bornes 1–50) et `SiteConfig.passageQuotaCooptation` (3, bornes 0–20), **sans `@map`** (piège connu de `SiteConfig`).

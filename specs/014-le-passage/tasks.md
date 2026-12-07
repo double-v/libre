@@ -189,7 +189,7 @@
   - `receveur_accueilli` ;
   - `donneur_non_eligible` (candidat, moins de 14 j, banni, exclu) ;
   - `quota` (3 par 7 j glissants, puis réglable) ;
-  - `empreinte_partagee` (même `deviceId`, même `ipHash` de `SignupTrace`).
+  - `empreinte_partagee` (même `deviceId` ; l'`ipHash` de `SignupTrace` a été retiré le 2026-12-07, V7).
 
   **Rouge attendu.**
 - [x] T056 [US5] Implémenter `src/lib/passage/pouces.ts` et ajouter les types `pouce_empreinte` (fort) et `pouces_anneau` (faible, contexte) dans `src/lib/fraude/signaux.ts` et `src/lib/fraude/fiabilite.ts` (`TYPES_CONTEXTE`). Rendre T055 vert

@@ -29,7 +29,7 @@ Le dépôt est public : l'attaquant connaît le code, les seuils, les paliers et
 
 | # | Menace | Parade | Exigence |
 |---|---|---|---|
-| P6 | Un multicompte se coopte lui-même | Le donneur doit être **accueilli** et ancien de 14 jours : un compte neuf ne coopte personne. Une empreinte partagée (deviceId, ipHash) annule la cooptation et lève un signal fort | FR-036, FR-037 |
+| P6 | Un multicompte se coopte lui-même | Le donneur doit être **accueilli** et ancien de 14 jours : un compte neuf ne coopte personne. Un même appareil (`deviceId`) annule la cooptation et lève un signal fort. La connexion à l'inscription n'est pas comparée : sa trace est purgée à 7 jours, avant les 14 jours du donneur, et la garder plus longtemps n'a pas été retenu (décision du 2026-12-07). Limite connue : `deviceId` est fourni par le client | FR-036, FR-037 |
 | P7 | Une ferme de vieux comptes accueillis | Quota de 3 cooptations par 7 jours, signal `pouces_anneau`, et validation humaine : **le pouce n'est jamais une clé** | FR-036, US3-5 |
 | P8 | Pouce forcé par 5 messages vides ou d'un seul côté | Au moins un message de chaque côté, seuil calculé côté serveur, pouce unique par rencontre | FR-035 |
 | P9 | Pouce monnayé, pression sur le candidat | Le candidat ne sait jamais s'il a reçu un pouce, ni combien : la promesse est invérifiable. Le signalement couvre ce comportement | FR-039 |

@@ -172,14 +172,19 @@ describe('POST /api/passage/pouces (T057)', () => {
     expect(await signaux(autre, 'pouce_empreinte')).toEqual([{ force: 'fort' }]);
   });
 
-  it('même connexion à l’inscription : sans cooptation', async () => {
+  it('la connexion à l’inscription n’entre pas en compte (décision du 2026-12-07)', async () => {
+    // La trace d'inscription est purgée à 7 jours et le donneur a 14 jours
+    // d'ancienneté au moins : la parade ne pouvait jamais se déclencher (V7).
+    // Elle est retirée plutôt que de garder l'IP plus longtemps.
     const moi = await compte();
     const autre = await compte({ pseudo: '', accueilAt: null });
     const ipHash = `${P}-ip`;
     await getDb().signupTrace.createMany({ data: [{ userId: moi, ipHash }, { userId: autre, ipHash }] });
     session.id = moi;
     expect((await donner(await rencontre(moi, autre))).status).toBe(201);
-    expect(await pouces(moi)).toEqual([{ receveurId: autre, cooptation: false, motif: 'empreinte_partagee' }]);
+    expect(await pouces(moi)).toEqual([{ receveurId: autre, cooptation: true, motif: null }]);
+    await viderApres();
+    expect(await signaux(autre, 'pouce_empreinte')).toEqual([]);
   });
 
   it('un anneau de pouces lève pouces_anneau (faible) chez les deux', async () => {

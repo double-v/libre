@@ -30,7 +30,6 @@ function ctx(surcharge: {
     maintenant: MAINTENANT,
     quota: 3,
     cooptationsRecentes: 0,
-    ipPartagee: false,
     donneur: { accueilAt: ilYa(60), createdAt: ilYa(90), isBanned: false, retraitAt: null, squareBannedUntil: null, deviceId: 'appareil-donneur', ...donneur },
     receveur: { accueilAt: null, deviceId: 'appareil-receveur', ...receveur },
     ...reste,
@@ -87,25 +86,21 @@ describe('evaluerCooptation', () => {
       expect(evaluerCooptation(ctx({ receveur: { deviceId: 'appareil-donneur' } }))).toEqual({ cooptation: false, motif: 'empreinte_partagee', empreinte: true });
     });
 
-    it('même connexion à l’inscription (ipHash de SignupTrace)', () => {
-      expect(evaluerCooptation(ctx({ ipPartagee: true }))).toEqual({ cooptation: false, motif: 'empreinte_partagee', empreinte: true });
-    });
-
     it('deux appareils inconnus ne sont pas « le même appareil »', () => {
       expect(evaluerCooptation(ctx({ donneur: { deviceId: null }, receveur: { deviceId: null } })).cooptation).toBe(true);
       expect(evaluerCooptation(ctx({ donneur: { deviceId: '' }, receveur: { deviceId: '' } })).cooptation).toBe(true);
     });
 
     it('l’empreinte l’emporte sur le quota : la fraude est nommée', () => {
-      expect(evaluerCooptation(ctx({ ipPartagee: true, cooptationsRecentes: 3 }))).toMatchObject({ motif: 'empreinte_partagee', empreinte: true });
+      expect(evaluerCooptation(ctx({ receveur: { deviceId: 'appareil-donneur' }, cooptationsRecentes: 3 }))).toMatchObject({ motif: 'empreinte_partagee', empreinte: true });
     });
 
     it('rapportée même quand le donneur n’est pas éligible', () => {
-      expect(evaluerCooptation(ctx({ ipPartagee: true, donneur: { accueilAt: null } }))).toEqual({ cooptation: false, motif: 'donneur_non_eligible', empreinte: true });
+      expect(evaluerCooptation(ctx({ receveur: { deviceId: 'appareil-donneur' }, donneur: { accueilAt: null } }))).toEqual({ cooptation: false, motif: 'donneur_non_eligible', empreinte: true });
     });
 
     it('sans objet quand le receveur est déjà accueilli : rien à gagner, pas de signal', () => {
-      expect(evaluerCooptation(ctx({ ipPartagee: true, receveur: { accueilAt: ilYa(1) } }))).toEqual({ cooptation: false, motif: 'receveur_accueilli', empreinte: false });
+      expect(evaluerCooptation(ctx({ receveur: { accueilAt: ilYa(1), deviceId: 'appareil-donneur' } }))).toEqual({ cooptation: false, motif: 'receveur_accueilli', empreinte: false });
     });
   });
 });

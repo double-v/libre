@@ -27,8 +27,6 @@ export type ContexteCooptation = {
   quota: number;
   /** Cooptations comptées pour ce donneur dans la fenêtre glissante. */
   cooptationsRecentes: number;
-  /** Une même empreinte d'IP d'inscription (`SignupTrace`, 7 jours) chez les deux comptes. */
-  ipPartagee: boolean;
   donneur: { accueilAt: Date | null; createdAt: Date; isBanned: boolean; retraitAt: Date | null; squareBannedUntil: Date | null; deviceId: string | null };
   receveur: { accueilAt: Date | null; deviceId: string | null };
 };
@@ -55,7 +53,11 @@ function donneurEligible(d: ContexteCooptation['donneur'], maintenant: Date): bo
 export function evaluerCooptation(ctx: ContexteCooptation): Cooptation {
   if (ctx.receveur.accueilAt) return { cooptation: false, motif: 'receveur_accueilli', empreinte: false };
   const memeAppareil = !!ctx.donneur.deviceId && ctx.donneur.deviceId === ctx.receveur.deviceId;
-  const empreinte = memeAppareil || ctx.ipPartagee;
+  // Seul l'appareil fait l'empreinte. L'IP d'inscription (`SignupTrace`) est
+  // purgée à 7 jours, alors qu'un donneur a 14 jours au moins : la comparer ne
+  // pouvait jamais rien trouver, et la garder plus longtemps n'a pas été voulu
+  // (décision du 2026-12-07, V7).
+  const empreinte = memeAppareil;
   if (!donneurEligible(ctx.donneur, ctx.maintenant)) return { cooptation: false, motif: 'donneur_non_eligible', empreinte };
   if (empreinte) return { cooptation: false, motif: 'empreinte_partagee', empreinte };
   if (ctx.cooptationsRecentes >= ctx.quota) return { cooptation: false, motif: 'quota', empreinte };
@@ -82,20 +84,17 @@ export function seuilAtteint(r: { nbMessages: number; aEcritA: boolean; aEcritB:
   return r.nbMessages >= seuil && r.aEcritA && r.aEcritB;
 }
 
-/** Ce qu'il faut savoir des deux comptes pour décider, en quatre lectures sélectives. */
+/** Ce qu'il faut savoir des deux comptes pour décider, en trois lectures sélectives. */
 export async function lireContexteCooptation(donneurId: string, receveurId: string, quota: number, maintenant = new Date()): Promise<ContexteCooptation | null> {
   const db = getDb();
   const selectDonneur = { accueilAt: true, createdAt: true, isBanned: true, retraitAt: true, squareBannedUntil: true, deviceId: true } as const;
-  const [donneur, receveur, cooptationsRecentes, traces] = await Promise.all([
+  const [donneur, receveur, cooptationsRecentes] = await Promise.all([
     db.user.findUnique({ where: { id: donneurId }, select: selectDonneur }),
     db.user.findUnique({ where: { id: receveurId }, select: { accueilAt: true, deviceId: true } }),
     db.passagePouce.count({ where: { donneurId, cooptation: true, createdAt: { gte: new Date(maintenant.getTime() - FENETRE_QUOTA_JOURS * JOUR) } } }),
-    db.signupTrace.findMany({ where: { userId: { in: [donneurId, receveurId] } }, select: { userId: true, ipHash: true } }),
   ]);
   if (!donneur || !receveur) return null;
-  const ipsDonneur = new Set(traces.filter((t) => t.userId === donneurId).map((t) => t.ipHash));
-  const ipPartagee = traces.some((t) => t.userId === receveurId && ipsDonneur.has(t.ipHash));
-  return { maintenant, quota, cooptationsRecentes, ipPartagee, donneur, receveur };
+  return { maintenant, quota, cooptationsRecentes, donneur, receveur };
 }
 
 /**
