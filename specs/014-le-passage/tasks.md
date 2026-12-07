@@ -245,7 +245,7 @@
 - [x] T080 Tests de mutation ciblés : retirer `exigerAccueil` d'une route fermée, la condition « un de chaque côté », la grille de 0,1° ou la 404 uniforme de `croiser` fait chaque fois échouer au moins un test. Consigner le résultat dans la PR
 - [x] T081 Trois revues avant la sortie du brouillon : `/code-review high`, `/revue-metier` (la PR écrit des données de membres et change l'accès) et `/security-review`. Corriger les constats `important`
 - [x] T082 Relecture française de toute la copie livrée (UI, CGU, PR), en phrases complètes et sans jargon
-- [ ] T083 Activer le Passage côté Pusher : vérifier que les canaux de présence sont disponibles dans l'offre et que les **client events restent OFF** (action de l'opérateur dans le tableau de bord, consignée dans la PR)
+- [x] T083 Activer le Passage côté Pusher : vérifier que les canaux de présence sont disponibles dans l'offre et que les **client events restent OFF** (action de l'opérateur dans le tableau de bord, consignée dans la PR)
 
 ---
 

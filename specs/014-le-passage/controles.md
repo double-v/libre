@@ -181,3 +181,19 @@ CGU, confidentialité, catalogue d'avatar. 14 corrections appliquées, dont :
 Laissé de côté : « Ne plus croiser » → « Ne plus croiser {pseudo} ». Un
 pseudo long risque de faire déborder le bouton à côté de « Signaler », et
 cela n'a pas été vérifié en pixels.
+
+## T083 : Pusher
+
+Constat du 2026-12-07 : Pusher n'avait jamais été configuré. Aucune variable
+`PUSHER_*` n'existait sur Vercel, et le temps réel (chat, `new-match`) se
+repliait en silence depuis mai. L'opérateur a créé l'app le jour même :
+
+- cluster `eu`, valeur par défaut du code ;
+- **client events OFF** (#152) ;
+- les six variables (`PUSHER_APP_ID`, `PUSHER_KEY`, `PUSHER_SECRET`,
+  `PUSHER_CLUSTER`, `NEXT_PUBLIC_PUSHER_KEY`, `NEXT_PUBLIC_PUSHER_CLUSTER`)
+  posées en Production, noms vérifiés par `vercel env ls`.
+
+La CSP autorise déjà `wss://ws-*.pusher.com`. Le temps réel s'allumera au
+déploiement du merge, pour le Passage comme pour le chat, qui ne l'a jamais
+eu en prod.
