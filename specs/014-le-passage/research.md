@@ -10,7 +10,7 @@ Chaque décision suit le format : décision, raison, alternatives écartées. Le
 
 ## R2 — Migration de l'existant : règle appliquée une fois, en SQL
 
-- **Décision** : `UPDATE users SET accueil_at = now() WHERE "createdAt" < now() - interval '30 days'`, dans la migration, sur le modèle de `20260921120000_onboarding_step`.
+- **Décision** : `UPDATE users SET accueil_at = now() WHERE "createdAt" < now() - interval '30 days' AND "emailVerified" IS NOT NULL`, dans la migration, sur le modèle de `20260921120000_onboarding_step`.
 - **Point d'attention** : la migration tourne au **build Vercel de la prévisualisation**, sur la base de production partagée. C'est donc à la première prévisualisation de la PR que les comptes de moins de 30 jours deviennent candidats en base. Le code de `main` ignore la colonne, donc rien ne change pour eux tant que la PR n'est pas mergée. Les comptes créés entre la prévisualisation et le merge naissent candidats, ce qui est voulu.
 - **Écartées** : une date de coupure codée en dur, qui ne tolère pas un report de livraison.
 
@@ -94,7 +94,7 @@ Chaque décision suit le format : décision, raison, alternatives écartées. Le
   - **Redirections** : le proxy renvoie `/square` vers `/passage`.
   - **Navigation** : dans `APP_SECTIONS`, La Place devient Le Passage (`/passage`).
   - **Confiance** : `src/lib/trust/compute-level.ts` ne compte plus `squareReaction`.
-  - **Tables** : les tables `square_*` restent en base, sans code. Leur suppression viendra dans un lot ultérieur, car on ne fait pas de migration destructive dans ce lot.
+  - **Tables** : les tables `square_*` restent en base, sans code. Leur suppression viendra dans un lot ultérieur. Leurs contenus, eux, sont vidés par la migration (décision du 2026-12-07) : sans code, plus rien ne les effaçait.
 - **Raison** : décision de l'opérateur. Bonus de coût : la fonction SSE longue disparaît.
 
 ## R11 — Notifications et non-lu

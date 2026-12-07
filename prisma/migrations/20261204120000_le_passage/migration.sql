@@ -1,5 +1,6 @@
--- Spec 014 « Le Passage ». Additive seulement : les tables `square_*`
--- restent en base, sans code ; leur suppression viendra dans un lot ultérieur.
+-- Spec 014 « Le Passage ». Les tables `square_*` restent en base, sans code ;
+-- leur suppression viendra dans un lot ultérieur. Leurs contenus, eux, sont
+-- vidés dès maintenant (étape 11).
 
 -- 1. Le sas (R1) : nul = candidat. Un compte créé hors de l'inscription
 --    (seed, script) naît donc candidat : la garde ferme par défaut.
@@ -111,11 +112,13 @@ ALTER TABLE "passage_ecarts" ADD CONSTRAINT "passage_ecarts_auteur_id_fkey"
 ALTER TABLE "passage_ecarts" ADD CONSTRAINT "passage_ecarts_cible_id_fkey"
     FOREIGN KEY ("cible_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
--- 9. Décision opérateur (R2) : un compte de plus de 30 jours est réputé
---    accueilli ; les plus récents deviennent candidats. Ne touche que les
---    lignes encore nulles : idempotent. `accueil_par` reste nul (= migration).
+-- 9. Décision opérateur (R2) : un compte confirmé de plus de 30 jours est
+--    réputé accueilli ; les plus récents deviennent candidats. Un compte jamais
+--    confirmé n'a jamais été membre : il reste candidat, sinon un compte dormant
+--    contournerait le sas (V8). Ne touche que les lignes encore nulles :
+--    idempotent. `accueil_par` reste nul (= migration).
 UPDATE "users" SET "accueil_at" = now()
-WHERE "createdAt" < now() - interval '30 days' AND "accueil_at" IS NULL;
+WHERE "createdAt" < now() - interval '30 days' AND "emailVerified" IS NOT NULL AND "accueil_at" IS NULL;
 
 -- 10. Interrupteurs : on ne réécrit RIEN. Cette migration s'applique sur la
 --     base partagée dès la prévisualisation, alors que `main` lit encore
@@ -123,3 +126,12 @@ WHERE "createdAt" < now() - interval '30 days' AND "accueil_at" IS NULL;
 --     production avant le merge, puis livrerait le Passage éteint. La valeur
 --     `square` reste dans la liste, ignorée par le nouveau code (`FEATURES`
 --     ne la connaît plus) ; `passage`, absent, naît allumé.
+
+-- 11. Décision opérateur (V10) : La Place n'a plus de code, donc plus aucune
+--     règle d'effacement, et la politique de confidentialité ne la nomme plus.
+--     Ses contenus partent ici. Attention : la migration s'applique sur la base
+--     partagée dès la prévisualisation, et vide donc La Place servie par `main`
+--     avant le merge. C'est voulu.
+DELETE FROM "square_message_reports";
+DELETE FROM "square_reactions";
+DELETE FROM "square_messages";

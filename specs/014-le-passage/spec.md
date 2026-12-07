@@ -223,7 +223,7 @@ L'opérateur peut couper le Passage avec l'interrupteur de fonctionnalités, ré
 
 **Pilotage**
 
-- **FR-040**: Le Passage MUST remplacer La Place (décision du 2026-12-04). L'onglet « La Place » de la barre mobile et de la navigation devient « Le Passage », et la barre garde quatre onglets : Découvrir, Messages, Le Passage, Profil. La page et les routes membres de La Place MUST être retirées : leurs adresses renvoient vers le Passage. Ses données suivent la rétention existante, et ses tables pourront être supprimées dans un lot ultérieur. Les outils admin de La Place (thèmes, mots bannis) qui servent au Passage sont conservés, les autres retirés.
+- **FR-040**: Le Passage MUST remplacer La Place (décision du 2026-12-04). L'onglet « La Place » de la barre mobile et de la navigation devient « Le Passage », et la barre garde quatre onglets : Découvrir, Messages, Le Passage, Profil. La page et les routes membres de La Place MUST être retirées : leurs adresses renvoient vers le Passage. Ses contenus (messages, réactions, signalements) sont effacés par la migration du lot (décision du 2026-12-07), et ses tables pourront être supprimées dans un lot ultérieur. Les outils admin de La Place (thèmes, mots bannis) qui servent au Passage sont conservés, les autres retirés.
 - **FR-041**: Le Passage MUST avoir son interrupteur dans la liste des fonctionnalités coupables. Toute route API du Passage commence par la garde de fonctionnalité, et la garde de test des routes MUST les couvrir.
 - **FR-042**: Les réglages N et le quota MUST être modifiables dans l'admin, validés par bornes et journalisés.
 - **FR-043**: Toute animation du Passage et de l'atelier MUST avoir sa variante « mouvement réduit ». Toutes les cibles MUST faire au moins 44 px, avec un focus ring coral. Le Passage MUST être utilisable au clavier (flèches, tabulation vers les avatars proches).
@@ -254,7 +254,7 @@ L'opérateur peut couper le Passage avec l'interrupteur de fonctionnalités, ré
 
 ## Assumptions
 
-- **Membres existants** (décision du 2026-12-04, prise sur la mesure) : seuls les comptes créés **plus de 30 jours avant la mise en service** sont accueillis automatiquement. Les plus récents deviennent candidats et rejoignent la file, où la modération peut les accueillir d'un geste. C'est voulu contre les faux profils récents, la priorité n°1.
+- **Membres existants** (décision du 2026-12-04, prise sur la mesure) : seuls les comptes **confirmés** créés **plus de 30 jours avant la mise en service** sont accueillis automatiquement. Un compte jamais confirmé n'a jamais été membre : il reste candidat (décision du 2026-12-07). Les plus récents deviennent candidats et rejoignent la file, où la modération peut les accueillir d'un geste. C'est voulu contre les faux profils récents, la priorité n°1.
 - L'éligibilité d'un promeneur n'exige pas le selfie vérifié, car moins de 5 membres actifs le sont. Un pouce de membre vérifié est seulement mis en valeur dans la file.
 - Le profil détaillé, les photos et les intentions restent régis par les décisions existantes (réciprocité miroir, questions en miroir). Le Passage n'expose que l'avatar, le pseudo, une courte phrase de rue facultative et le quartier.
 - La phrase de rue est soumise à la même validation que la bio (contact externe, mots bannis), et limitée à 80 caractères.

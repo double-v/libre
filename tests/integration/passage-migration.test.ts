@@ -31,25 +31,39 @@ const UPDATES = SQL.split('\n')
   .map((s) => s.trim())
   .filter((s) => s.startsWith('UPDATE'));
 const UPDATE_ACCUEIL = UPDATES.find((s) => s.includes('"users"'))!;
+/** Les `DELETE` de la migration (V10), dans l'ordre du fichier. */
+const DELETES = SQL.split('\n')
+  .filter((l) => !l.trim().startsWith('--'))
+  .join('\n')
+  .split(';')
+  .map((s) => s.trim())
+  .filter((s) => s.startsWith('DELETE'));
 const UPDATES_SITE_CONFIG = UPDATES.filter((s) => s.includes('"site_config"'));
 const SQL_SANS_COMMENTAIRES = SQL.split('\n').filter((l) => !l.trim().startsWith('--')).join('\n');
 
 class Annuler extends Error {}
 
 const JOUR = 24 * 60 * 60 * 1000;
-const EMAILS = ['passage-mig-40j@exemple.test', 'passage-mig-10j@exemple.test', 'passage-mig-deja@exemple.test'];
+const EMAILS = [
+  'passage-mig-40j@exemple.test',
+  'passage-mig-10j@exemple.test',
+  'passage-mig-deja@exemple.test',
+  'passage-mig-40j-jamais-confirme@exemple.test',
+];
 
 async function nettoyer() {
   await getDb().user.deleteMany({ where: { email: { in: EMAILS } } });
 }
 
-async function creer(email: string, ageJours: number, accueilAt: Date | null = null) {
+async function creer(email: string, ageJours: number, accueilAt: Date | null = null, confirme = true) {
+  const createdAt = new Date(Date.now() - ageJours * JOUR);
   return getDb().user.create({
     data: {
       email,
       normalizedEmail: email,
       displayName: 'Factice',
-      createdAt: new Date(Date.now() - ageJours * JOUR),
+      createdAt,
+      emailVerified: confirme ? createdAt : null,
       accueilAt,
     },
     select: { id: true },
@@ -63,6 +77,49 @@ describe('migration le_passage', () => {
   it('trouve les instructions à tester dans le fichier', () => {
     expect(UPDATE_ACCUEIL).toMatch(/interval '30 days'/);
     expect(UPDATE_ACCUEIL).toMatch(/"accueil_at" IS NULL/);
+  });
+
+  it('un compte de 40 jours jamais confirmé reste candidat (V8)', async () => {
+    // « L'existant » de R2, ce sont des membres : un compte dormant jamais
+    // confirmé, par exemple ouvert pendant la vague de faux profils, n'a
+    // jamais été membre et ne doit pas contourner le sas.
+    const dormant = await creer(EMAILS[3], 40, null, false);
+    await expect(
+      getDb().$transaction(async (tx) => {
+        await tx.$executeRawUnsafe(UPDATE_ACCUEIL);
+        const u = await tx.user.findUniqueOrThrow({ where: { id: dormant.id }, select: { accueilAt: true } });
+        expect(u.accueilAt).toBeNull();
+        throw new Annuler();
+      }),
+    ).rejects.toBeInstanceOf(Annuler);
+  });
+
+  it('vide les messages, réactions et signalements de La Place, sans toucher aux comptes (V10)', async () => {
+    // La Place n'a plus de code : sans ces DELETE, ses contenus resteraient
+    // en base sans règle d'effacement, alors que la politique ne les nomme plus.
+    await expect(
+      getDb().$transaction(async (tx) => {
+        const email = 'passage-mig-place@exemple.test';
+        const auteur = await tx.user.create({ data: { email, normalizedEmail: email, displayName: 'Factice' }, select: { id: true } });
+        const m = await tx.squareMessage.create({ data: { pseudonym: 'Passant', content: 'factice', type: 'text' } });
+        await tx.squareReaction.create({ data: { messageId: m.id, userId: auteur.id, emoji: '👍' } });
+        await tx.squareMessageReport.create({ data: { messageId: m.id, reporterId: auteur.id, reason: 'factice' } });
+
+        expect(DELETES.length).toBeGreaterThan(0);
+        for (const d of DELETES) await tx.$executeRawUnsafe(d);
+
+        expect(await tx.squareMessage.count()).toBe(0);
+        expect(await tx.squareReaction.count()).toBe(0);
+        expect(await tx.squareMessageReport.count()).toBe(0);
+        expect(await tx.user.count({ where: { id: auteur.id } })).toBe(1);
+        throw new Annuler();
+      }),
+    ).rejects.toBeInstanceOf(Annuler);
+  });
+
+  it('ne supprime que dans les tables de La Place (V10)', () => {
+    expect(DELETES.length).toBe(3);
+    for (const d of DELETES) expect(d).toMatch(/^DELETE FROM "square_(messages|reactions|message_reports)"$/);
   });
 
   it('accueille un compte de 40 jours, laisse candidat un compte de 10 jours, et se rejoue sans rien changer', async () => {

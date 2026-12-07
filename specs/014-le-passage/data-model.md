@@ -1,6 +1,6 @@
 # Modèle de données — Spec 014 « Le Passage »
 
-Il n'y a qu'une migration, additive et écrite à la main : `prisma/migrations/2026120412xxxx_le_passage/migration.sql`. Les tables `square_*` sont conservées : leur suppression viendra dans un lot ultérieur.
+Il n'y a qu'une migration, additive et écrite à la main : `prisma/migrations/2026120412xxxx_le_passage/migration.sql`. Les tables `square_*` sont conservées : leur suppression viendra dans un lot ultérieur. Leurs contenus sont vidés par la migration (décision du 2026-12-07).
 
 ## Colonnes ajoutées
 
