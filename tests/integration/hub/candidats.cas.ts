@@ -179,7 +179,7 @@ describe('file des candidats (T042)', () => {
 
   it('accueilli, le candidat quitte la file, et sa fiche le dit', async () => {
     const { accueillir } = await import('@/lib/moderation/gestes');
-    expect(await accueillir(admin, ids['Cb-candidat-recent'])).toBeNull();
+    expect(await accueillir(admin, ids['Cb-candidat-recent'])).toEqual({ matchesAvec: [] });
     const { corps } = await appeler({ filtre: 'candidats', q: P });
     expect(corps.membres.map((m: { pseudo: string }) => m.pseudo)).not.toContain('Cb-candidat-recent');
     const f = await fiche(ids['Cb-candidat-recent']);

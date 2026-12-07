@@ -93,14 +93,14 @@ describe('accueilli', () => {
 });
 
 describe('cache de 30 s', () => {
-  it('un accueil se voit à l’expiration du cache, pas avant', async () => {
+  it('un accueil se voit tout de suite : un candidat en cache est relu (revue V14)', async () => {
+    // Le push d'accueil mène à /discover : le cache ne doit pas renvoyer le
+    // compte, accueilli entre-temps, vers le Passage pendant 30 s.
     vi.useFakeTimers();
     try {
       compte(null);
       expect((await proxy(req('/discover'))).status).toBe(307);
       compte(new Date());
-      expect((await proxy(req('/discover'))).status).toBe(307);
-      vi.advanceTimersByTime(30_001);
       expect((await proxy(req('/discover'))).status).toBe(200);
     } finally {
       vi.useRealTimers();
