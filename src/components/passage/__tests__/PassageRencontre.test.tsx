@@ -45,7 +45,7 @@ describe('PassageRencontre', () => {
 
   it('un voisin qui se repose : on dépose un mot, la phrase de rue est rappelée', () => {
     monter();
-    expect(screen.getByText(/Galet se repose\. Ton mot l’attendra ici/)).toBeInTheDocument();
+    expect(screen.getByText('Galet se repose. Ton mot l’attendra ici, devant sa porte, pendant un mois au plus.')).toBeInTheDocument();
     expect(screen.getByText('« Je marche le soir. »')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Déposer mon mot' })).toBeInTheDocument();
   });

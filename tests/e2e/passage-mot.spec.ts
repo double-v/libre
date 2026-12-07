@@ -29,7 +29,7 @@ test('un mot déposé attend son destinataire, qui le lit et répond', async ({ 
   const panneau = page.getByRole('dialog');
   await panneau.getByLabel('Ton mot').fill(mot);
   await panneau.getByRole('button', { name: 'Déposer mon mot' }).click();
-  await expect(page.getByText('Ton mot l’attendra ici, jusqu’à son retour.')).toBeVisible();
+  await expect(page.getByText('Ton mot l’attendra ici pendant un mois au plus.')).toBeVisible();
 
   // Le destinataire se connecte.
   const lecteur = await contexteDe(browser, { id: VOISINS[pseudo], pseudo }, MOBILE, { reducedMotion: 'reduce' });
@@ -49,7 +49,7 @@ test('un mot déposé attend son destinataire, qui le lit et répond', async ({ 
   await expect(panneau2.getByText(mot).last()).toBeVisible();
   await panneau2.getByLabel('Ton mot').fill(reponse);
   await panneau2.getByRole('button', { name: 'Déposer mon mot' }).click();
-  await expect(page2.getByText('Ton mot l’attendra ici, jusqu’à son retour.')).toBeVisible();
+  await expect(page2.getByText('Ton mot l’attendra ici pendant un mois au plus.')).toBeVisible();
 
   // Ciboulette a désormais un mot qui l'attend : un booléen, jamais un nombre.
   const nonLus = await (await ecrivain.request.get('/api/chat/unread')).json();

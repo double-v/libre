@@ -64,7 +64,7 @@ export default function PassagePage() {
         const id = voisinOuvert.id;
         setMotsDeposes((s) => new Set(s).add(id));
         fermer();
-        toast('Ton mot l’attendra ici, jusqu’à son retour.', { tone: 'success' });
+        toast('Ton mot l’attendra ici pendant un mois au plus.', { tone: 'success' });
       }
       return r;
     },

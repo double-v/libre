@@ -167,7 +167,7 @@ export default function PassageRencontre({ voisin, eveil, rencontre, onFermer, o
           <div className="flex flex-1 flex-col gap-2.5 p-3.5">
             {!aEchange && !rencontre.chargement && (
               <p className={`rounded-2xl px-3 py-2 text-center text-[13.5px] ${eveil ? 'bg-gold/15 text-coral-dark dark:text-gold' : 'text-muted'}`}>
-                {eveil ? 'Vous êtes là en même temps. Dis bonjour, simplement.' : `${pseudo} se repose. Ton mot l’attendra ici, devant sa porte, jusqu’à son retour.`}
+                {eveil ? 'Vous êtes là en même temps. Dis bonjour, simplement.' : `${pseudo} se repose. Ton mot l’attendra ici, devant sa porte, pendant un mois au plus.`}
               </p>
             )}
             {voisin.phrase && !aEchange && <p className="text-center text-[13px] text-muted">« {voisin.phrase} »</p>}
