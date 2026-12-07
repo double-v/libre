@@ -349,7 +349,8 @@ describe('after() : prévenir sans rien dire', () => {
   it('un message passe le lexique de l’arnaque, au nom de son auteur', async () => {
     await envoyer({ voisinId: VOISIN, texte: TEXTE });
     await attendreAfter();
-    expect(mockLexique).toHaveBeenCalledWith(ME, TEXTE);
+    // Sans extrait (V9) : le mot ne doit pas survivre à ses 30 jours dans la fiche admin.
+    expect(mockLexique).toHaveBeenCalledWith(ME, TEXTE, { sansExtrait: true });
   });
 
   it('une panne Pusher ne change pas la réponse, et le push part quand même', async () => {

@@ -97,8 +97,9 @@ export async function POST(request: Request) {
       } catch (err) {
         console.error('passage.push.failed', { reason: (err as Error)?.message?.slice(0, 80) });
       }
-      // `signalerLexique` ne lève jamais (best-effort interne).
-      await signalerLexique(moi, texte);
+      // `signalerLexique` ne lève jamais (best-effort interne). Sans extrait :
+      // le mot est promis à 30 jours, lu sur signalement seulement (V9).
+      await signalerLexique(moi, texte, { sansExtrait: true });
     });
 
     return NextResponse.json({ rencontreId: rencontre.id, message: { id: message.id, deMoi: true, texte: message.texte, createdAt: message.createdAt } }, { status: 201 });

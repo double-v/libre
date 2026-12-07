@@ -78,11 +78,22 @@ export function detecterLexique(texte: string): TermeRepere[] {
  * Vocabulaire d'arnaque (spec 010, FR-004) : un signal fort par terme, jamais
  * de refus — « coupon » ou « tarif » peuvent être innocents ; un humain ou le
  * selfie tranche. Best-effort.
+ *
+ * `sansExtrait` : le signal ne garde que le terme. Pour un mot du Passage
+ * (spec 014, V9), promis à 30 jours et lu sur signalement seulement : un
+ * extrait vivrait un an dans la fiche admin. La clé reste le terme, donc la
+ * déduplication ne change pas.
  */
-export async function signalerLexique(userId: string, texte: string, options: { inviter?: boolean } = {}): Promise<void> {
+export async function signalerLexique(
+  userId: string,
+  texte: string,
+  options: { inviter?: boolean; sansExtrait?: boolean } = {},
+): Promise<void> {
+  const { sansExtrait, ...optionsSignal } = options;
   try {
     for (const { terme, extrait } of detecterLexique(texte)) {
-      await enregistrerSignal({ userId, type: 'lexique_arnaque', force: 'fort', cle: terme, extrait }, options);
+      const signal = { userId, type: 'lexique_arnaque', force: 'fort', cle: terme } as const;
+      await enregistrerSignal(sansExtrait ? signal : { ...signal, extrait }, optionsSignal);
     }
   } catch (err) {
     console.warn('fraude.lexique.failed', { message: (err as Error)?.message?.slice(0, 80) });
