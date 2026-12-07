@@ -828,7 +828,7 @@ La rationalisation CSS passe par cette couche. **Aucun composant ne devrait êtr
 | `CountChip` | n > 0, n = 0 (rendu nul) | — | Tout compteur de file admin ad hoc (#391) |
 | `SeverityStripe` | bad, warn, info, aucune | — | Bandes de gravité du hub Membres (spec 012) |
 | `CaseTag` | — | bad, warn, info, ok, neutre | Étiquettes de cas, de statut et de fiabilité du back-office (spec 012) |
-| `BottomSheet` | ouverte, fermée, focus piégé | bas d'écran (< 900 px), centrée (≥ 900 px) | Confirmations à motif du back-office (spec 012) ; `window.prompt` |
+| `BottomSheet` | ouverte, fermée, focus piégé ; largeur `standard` (520 px) ou `large` | bas d'écran (< 900 px), centrée (≥ 900 px) ; `large` : `min(1440px, 94vw)` × 92 vh au-delà de 900 px | Confirmations à motif du back-office (spec 012) ; atelier d'avatar en `large` (#580) ; `window.prompt` |
 
 ### Règles
 
@@ -1465,6 +1465,11 @@ bleu = pour information, vert = validé, avec leur pendant sombre.
   variantes ajoutées : `success` (valider, garder : fond vert de statut) et
   `danger-outline` (retirer, refuser : contour et texte rouges) ; le geste
   irréversible reste `danger` (plein).
+  Variante **`largeur="large"`** (#580), pour un outil plutôt qu'une
+  confirmation (atelier d'avatar) : au-delà de 900 px, `min(1440px, 94vw)` de
+  large et 92 vh de haut, contenu calé en haut ; en dessous, feuille du bas
+  inchangée. Les actions principales d'un outil s'y collent en bas
+  (`sticky bottom-0`, ≥ 900 px seulement) pour rester visibles.
 
 ### Coque du bureau et hub Membres — amendement du 2026-11-18 (#568)
 
