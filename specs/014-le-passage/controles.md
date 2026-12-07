@@ -100,3 +100,61 @@ La variante n'était pas couverte au départ : la garde statique voit l'appel,
 et les tests unitaires de la route simulent le sas. `passage-sas` vérifiait
 le comportement réel sur trois lectures seulement ; il couvre désormais une
 écriture, `POST /api/likes`, refusée sans rien écrire en base.
+
+## T081 : trois revues
+
+Trois revues sur le lot complet, le 2026-12-07 :
+
+- **`/code-review high`** : 9 constats ;
+- **`/revue-metier`** : 22 constats retenus par le vérificateur (V1 à V22) ;
+- **sécurité** : aucun constat exploitable. La skill `/security-review`
+  échoue sur ce checkout (`origin/HEAD` inconnu) ; un sous-agent l'a remplacée,
+  avec la même consigne.
+
+### Corrigés sans décision d'opérateur
+
+| Constat | Correctif |
+|---|---|
+| V1 | le mode invisible s'applique au Passage |
+| V2 | `POST /api/moderation/report` ne renvoie plus les réponses de la cible |
+| V5 | la boîte ne se lève plus sur un mot effacé par la rétention |
+| V6 | (0,0) n'est plus une position |
+| V11 | phrases de refus |
+| V14 | un candidat accueilli n'est plus renvoyé au Passage par le cache du proxy |
+| V20 | la page en pause ne promet plus d'accueil « bientôt » |
+| V21 | commentaire des interrupteurs |
+
+V13 est démenti sur PostgreSQL réel : l'upsert de `trouverOuCreer` est natif.
+Le test reste comme garde.
+
+### Décisions de l'opérateur (2026-12-07), appliquées
+
+Chaque correctif part d'un test rouge.
+
+| Constat | Décision | Preuve |
+|---|---|---|
+| V3 | l'export d'un candidat omet le nombre de pouces reçus, sans même le lire, et la note le dit ; P27 amendé (P9 prime) | `tiers-never-leak` |
+| V4 | un like vers un candidat est gardé sans match ni annonce ; le match naît à l'accueil s'il tient encore (ni blocage, ni retrait, ni bannissement, l'autre accueilli), et l'autre reçoit le push `match` | `likes/route.test`, intégration `passage-match-differe` (8 cas) ; mutants « blocage ignoré » et « retrait ignoré » tués |
+| V7 | la parade « même connexion à l'inscription » est retirée du code, de P6, de FR-036 et des tests ; seul l'appareil fait l'empreinte | intégration `passage-pouces` |
+| V8 | la migration n'accueille que les comptes **confirmés** de plus de 30 jours | intégration `passage-migration` |
+| V9 | un mot du Passage lève le signal du lexique sans extrait | `lexique-sans-extrait`, `passage/messages` |
+| V10 | la migration vide `square_messages`, `square_reactions` et `square_message_reports` ; les tables partent dans un lot ultérieur | intégration `passage-migration` |
+| copie | « Ton mot l'attendra ici pendant un mois au plus. », dans le toast et sous la porte du voisin | `PassageRencontre.test`, E2E `passage-mot` |
+| V22 | baisse de 85 à 80 acceptée | rien à faire |
+
+**Attention, V10** : la migration s'applique sur la base partagée dès la
+prévisualisation Vercel. La Place servie par `main` est donc vidée avant le
+merge. C'est le choix de l'opérateur.
+
+### Gates après les décisions
+
+| Gate | Résultat |
+|---|---|
+| `npm run test:db` | 3 769 réussis, 2 échecs, corrigés puis relancés : le test du cache du proxy affirmait encore l'avant-V14, et le hub lisait l'ancien retour d'`accueillir` |
+| `npx tsc --noEmit` | 0 erreur |
+| `npx eslint src tests --quiet` | 0 erreur |
+| E2E `--project=passage` | 21 sur 21, deux fois |
+
+### Laissés pour la suite
+
+V12, V15, V16, V17, V18 et V19 sont mineurs. Ils sont remontés à l'opérateur.
