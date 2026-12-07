@@ -124,6 +124,13 @@ describe('GET /api/users/me/export — identité des tiers', () => {
       expect(fakeDb.passageEcart.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { auteurId: ME, herite: false } }));
     });
 
+    it('les blocages hérités d’un compte du même appareil n’apparaissent ni dans les miens ni dans ceux que j’ai reçus', async () => {
+      await GET();
+      // L'appareil a pu changer de mains : le nouveau compte n'apprend pas qu'un ancien était bloqué.
+      expect(fakeDb.block.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { blockerId: ME, herite: false } }));
+      expect(fakeDb.block.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { blockedId: ME, herite: false } }));
+    });
+
     it('ne dit ni qui a donné un pouce, ni si un pouce a compté, ni pourquoi', async () => {
       const texte = await (await GET()).text();
       expect(texte).not.toContain(TIERS);

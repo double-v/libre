@@ -108,8 +108,11 @@ export async function GET() {
         where: { blockerId: userId, herite: false },
         select: { blockedId: true, createdAt: true },
       }),
+      // Un blocage hérité d'un ancien compte du même appareil ne vise pas ce
+      // membre : l'appareil a pu changer de mains (don, revente). Ne pas le lui
+      // montrer, ni lui apprendre qu'un ancien compte de cet appareil était bloqué.
       getDb().block.findMany({
-        where: { blockedId: userId },
+        where: { blockedId: userId, herite: false },
         select: { createdAt: true },
       }),
       getDb().report.findMany({

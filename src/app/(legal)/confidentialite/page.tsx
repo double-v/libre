@@ -11,7 +11,7 @@ export default function ConfidentialitePage() {
     <article className="prose prose-gray dark:prose-invert max-w-none">
       <h1>Politique de confidentialité</h1>
       <p className="text-sm text-muted">
-        Dernière mise à jour : 21 septembre 2026
+        Dernière mise à jour : 7 décembre 2026
       </p>
 
       <p>
@@ -192,7 +192,11 @@ export default function ConfidentialitePage() {
           possède déjà : un compte bloqué par plusieurs personnes en peu de temps, des « j&apos;aime »
           envoyés en rafale juste après l&apos;inscription, un vocabulaire typique des arnaques au
           paiement (coupons prépayés, rencontres tarifées), un appareil ou une adresse e-mail déjà
-          utilisés par un compte banni, plusieurs inscriptions depuis la même connexion. Pour ces
+          utilisés par un compte banni, plusieurs inscriptions depuis la même connexion. Quand un
+          nouveau compte s&apos;inscrit depuis un appareil déjà utilisé par un compte que des membres
+          ont bloqué ou écarté au Passage, ces blocages et écarts s&apos;appliquent aussi au nouveau
+          compte, sans que personne en soit prévenu. Un appareil peut changer de mains : si ce
+          n&apos;est pas la même personne, l&apos;équipe lève ces blocages après vérification. Pour ces
           comparaisons, l&apos;identifiant d&apos;appareil, l&apos;adresse e-mail et l&apos;adresse IP sont
           transformés en empreintes chiffrées, illisibles sans une clé que seuls nos serveurs
           détiennent. Aucun de ces indices n&apos;est envoyé à un tiers ni analysé par une
