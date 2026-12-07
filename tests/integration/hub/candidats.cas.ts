@@ -167,6 +167,7 @@ describe('file des candidats (T042)', () => {
       motsEcrits: 4,
       poucesRecus: { cooptation: 1, verifies: 1, autres: 2 },
       poucesDonnes: 1,
+      ecartsRecus: 0,
       sociabilite: 'chaleureux',
       signaux: [],
     });

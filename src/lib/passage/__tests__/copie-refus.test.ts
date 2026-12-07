@@ -21,6 +21,12 @@ describe('phraseDuRefus', () => {
     expect(phraseDuRefus({ code: 'feature_disabled', statut: 403 })).toBe(COPY_EN_PAUSE.membre);
   });
 
+  it('mots sans réponse : une phrase qui dit d’attendre, sans chiffre', () => {
+    const phrase = phraseDuRefus({ code: 'message_refuse', motif: 'attente', statut: 409 });
+    expect(phrase).toBe('Attends sa réponse avant de lui écrire à nouveau.');
+    expect(phrase).not.toMatch(/\d/);
+  });
+
   it('un code inconnu garde la phrase générale', () => {
     expect(phraseDuRefus({ code: 'inconnu', statut: 400 })).toBe(PAR_DEFAUT);
   });

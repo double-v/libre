@@ -72,14 +72,45 @@ export function nonLue(
 }
 
 /**
+ * Mots d'affilée sans réponse de l'autre. Les plafonds par minute comptent par
+ * compte, pas par destinataire : sans cette règle, on pouvait écrire en boucle
+ * à quelqu'un qui ne répond jamais. Avant toute réponse, peu de mots : on se
+ * présente, on n'insiste pas. Une fois l'échange engagé, de quoi parler en
+ * direct en plusieurs lignes.
+ */
+export const MOTS_SANS_REPONSE = Object.freeze({ avantReponse: 3, apresReponse: 10 });
+
+/** L'auteur a atteint le plafond de mots sans réponse ; la route répond par le motif `attente`. */
+export class AttendsSaReponse extends Error {
+  constructor() {
+    super('attends_sa_reponse');
+    this.name = 'AttendsSaReponse';
+  }
+}
+
+/**
  * Écrit le message, compte, marque l'écriture de l'auteur et le marque lu :
  * tout ou rien. `dernierMessageAt` reprend l'horodatage du message, pour que
  * `luParX = dernierMessageAt` soit une égalité exacte.
+ *
+ * La ligne de la rencontre est verrouillée (`FOR UPDATE`) avant de compter les
+ * mots sans réponse : sans verrou, une rafale d'envois simultanés lirait le
+ * même compte et passerait tout entière sous le plafond.
  */
 export async function ajouterMessage(rencontreId: string, auteurId: string, texte: string) {
   return getDb().$transaction(async (tx) => {
-    const r = await tx.passageRencontre.findUnique({ where: { id: rencontreId }, select: { userA: true } });
+    await tx.$queryRaw`SELECT 1 FROM passage_rencontres WHERE id = ${rencontreId}::uuid FOR UPDATE`;
+    const r = await tx.passageRencontre.findUnique({ where: { id: rencontreId }, select: { userA: true, aEcritA: true, aEcritB: true } });
     if (!r) throw new Error('rencontre_absente');
+    const autreAEcrit = r.userA === auteurId ? r.aEcritB : r.aEcritA;
+    const plafond = autreAEcrit ? MOTS_SANS_REPONSE.apresReponse : MOTS_SANS_REPONSE.avantReponse;
+    const derniers = await tx.passageMessage.findMany({
+      where: { rencontreId },
+      orderBy: { createdAt: 'desc' },
+      take: plafond,
+      select: { auteurId: true },
+    });
+    if (derniers.length === plafond && derniers.every((m) => m.auteurId === auteurId)) throw new AttendsSaReponse();
     const message = await tx.passageMessage.create({
       data: { rencontreId, auteurId, texte },
       select: { id: true, texte: true, createdAt: true },

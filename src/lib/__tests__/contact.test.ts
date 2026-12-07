@@ -7,7 +7,7 @@
  * mots, collés au point quand on oublie l'espace.
  */
 import { describe, it, expect } from 'vitest';
-import { contientUnContact } from '../contact';
+import { contientUnContact, numeroEnPlusieursMessages } from '../contact';
 
 describe('contientUnContact — pseudo', () => {
   it.each(['camille@gmail.com', '@cam', 'camille.fr', 'snap camille.me', 'www.cam', 'https://x', 'cam 06 12 34 56 78'])(
@@ -64,3 +64,27 @@ describe('contientUnContact — nombres honnêtes dans un texte', () => {
   );
 });
 
+
+/**
+ * Numéro coupé en plusieurs messages (revue d'abus du Passage, 2026-12-07) :
+ * chaque morceau passe sous le seuil de neuf chiffres, l'ensemble non.
+ */
+describe('numeroEnPlusieursMessages', () => {
+  it.each([
+    [['06 12'], '34 56 78'],
+    [['06 12', '34 56'], '78'],
+    [['mon 06', '12 34'], '56 78 ok ?'],
+    [['+33 6'], '12 34 56 78'],
+  ])('recolle un numéro coupé : %j puis « %s »', (precedents, texte) => {
+    expect(numeroEnPlusieursMessages(precedents, texte)).toBe(true);
+  });
+
+  it.each([
+    [['déjà 100 000 km'], 'en 2019 surtout'],
+    [['j’ai 34 ans'], '12 km de chez toi'],
+    [['rendez-vous vers 18'], '30 si tu veux'],
+    [[], '06 12 34'],
+  ])('laisse passer des nombres honnêtes : %j puis « %s »', (precedents, texte) => {
+    expect(numeroEnPlusieursMessages(precedents, texte)).toBe(false);
+  });
+});

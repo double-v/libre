@@ -11,9 +11,9 @@ import { sendPushToUser, buildPayload } from '@/lib/push/server';
 import { refusSiRetrait } from '@/lib/fraude/retrait';
 import { signalerLexique } from '@/lib/fraude/lexique';
 import { checkContent } from '@/lib/moderation/mots-bannis';
-import { contientUnContact } from '@/lib/contact';
+import { contientUnContact, numeroEnPlusieursMessages } from '@/lib/contact';
 import { peutCroiser } from '@/lib/passage/voisins';
-import { ajouterMessage, nonLue, rencontreEntre, trouverOuCreer } from '@/lib/passage/rencontres';
+import { AttendsSaReponse, ajouterMessage, nonLue, rencontreEntre, trouverOuCreer } from '@/lib/passage/rencontres';
 import { estExclu } from '@/lib/passage/exclusion';
 
 /** FR-021 : un mot du Passage tient en 280 caractères. */
@@ -21,8 +21,20 @@ export const LONGUEUR_MAX = 280;
 
 const corps = z.object({ voisinId: z.string().uuid(), texte: z.string() });
 
-type Motif = 'mot' | 'contact' | 'longueur';
-const refusTexte = (motif: Motif) => NextResponse.json({ error: 'message_refuse', motif }, { status: 400 });
+/** Messages précédents de l'auteur recollés au nouveau, pour un numéro coupé en morceaux. */
+const FRAGMENTS_PRECEDENTS = 2;
+
+type Motif = 'mot' | 'contact' | 'longueur' | 'attente';
+
+/**
+ * Le refus d'un mot, journalisé par son motif seulement (jamais le texte ni
+ * l'auteur) : les refus se comptent dans les journaux, pour voir si une
+ * parade gêne des membres honnêtes ou si un abus insiste.
+ */
+function refusTexte(motif: Motif) {
+  console.warn('passage.message.refus', { motif });
+  return NextResponse.json({ error: 'message_refuse', motif }, { status: motif === 'attente' ? 409 : 400 });
+}
 
 /**
  * POST /api/passage/messages — laisser un mot, ou parler en direct.
@@ -64,7 +76,10 @@ export async function POST(request: Request) {
     if (texte.length === 0) return NextResponse.json({ error: 'Validation failed' }, { status: 400 });
     if (texte.length > LONGUEUR_MAX) return refusTexte('longueur');
     if (contientUnContact(texte, 'texte')) return refusTexte('contact');
-    if (!(await checkContent(texte)).allowed) return refusTexte('mot');
+    const moderation = await checkContent(texte);
+    if (!moderation.allowed) return refusTexte('mot');
+    // Sévérité `censor` : le mot est publié, l'expression masquée.
+    const publie = moderation.censored;
 
     const db = getDb();
     const compte = await db.user.findUnique({ where: { id: moi }, select: { accueilAt: true, squareBannedUntil: true } });
@@ -74,17 +89,34 @@ export async function POST(request: Request) {
 
     if (!(await peutCroiser(moi, voisinId))) return NextResponse.json({ error: 'introuvable' }, { status: 404 });
 
-    // Un candidat n'ouvre qu'un nombre limité de rencontres par jour ; en continuer une n'en compte pas.
-    if (!compte.accueilAt && !(await rencontreEntre(moi, voisinId))) {
-      const l = limits.passageNouvelleRencontre;
-      const nouvelle = await rateLimit(`passageNouvelleRencontre:${moi}`, l.limit, l.windowMs);
+    const existante = await rencontreEntre(moi, voisinId);
+    if (existante) {
+      const precedents = await db.passageMessage.findMany({
+        where: { rencontreId: existante.id, auteurId: moi },
+        orderBy: { createdAt: 'desc' },
+        take: FRAGMENTS_PRECEDENTS,
+        select: { texte: true },
+      });
+      if (numeroEnPlusieursMessages(precedents.reverse().map((m) => m.texte), texte)) return refusTexte('contact');
+    } else {
+      // On n'ouvre qu'un nombre limité de rencontres par jour, candidat ou
+      // accueilli (plus largement) ; en continuer une n'en compte pas.
+      const cle = compte.accueilAt ? 'passageNouvelleRencontreAccueilli' : 'passageNouvelleRencontre';
+      const l = limits[cle];
+      const nouvelle = await rateLimit(`${cle}:${moi}`, l.limit, l.windowMs);
       if (!nouvelle.success) return NextResponse.json({ error: 'rate_limited' }, { status: 429 });
     }
 
-    const rencontre = await trouverOuCreer(moi, voisinId);
+    const rencontre = existante ?? (await trouverOuCreer(moi, voisinId));
     // « Premier non-lu » : le destinataire était à jour avant ce mot, on le réveille une fois.
     const etaitAJour = !nonLue(rencontre, voisinId);
-    const message = await ajouterMessage(rencontre.id, moi, texte);
+    let message;
+    try {
+      message = await ajouterMessage(rencontre.id, moi, publie);
+    } catch (err) {
+      if (err instanceof AttendsSaReponse) return refusTexte('attente');
+      throw err;
+    }
 
     after(async () => {
       try {

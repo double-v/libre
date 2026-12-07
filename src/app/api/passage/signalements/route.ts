@@ -71,12 +71,12 @@ export async function POST(request: NextRequest) {
       .reverse()
       .map((m) => ({ deMoi: m.auteurId === moi, texte: m.texte, createdAt: m.createdAt.toISOString() }));
 
-    const report = await db.report.create({
+    await db.report.create({
       data: { reporterId: moi, reportedId: autre, reason: motif, description, status: 'pending', passageSnapshot },
       select: { id: true },
     });
 
-    await signauxDuSignalement(motif, autre, report.id);
+    await signauxDuSignalement(motif, autre, moi);
 
     // Push « quelque chose attend », sans motif ni identité (#393, SC-006).
     after(() => sendPushToAdmins(buildPayload('admin-report', {})).catch(() => {}));

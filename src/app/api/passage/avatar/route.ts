@@ -34,8 +34,10 @@ async function lirePhrase(corps: Record<string, unknown>): Promise<string | null
   if (phrase.length === 0) return null;
   if (phrase.length > PHRASE_MAX) return false;
   if (contientUnContact(phrase, 'texte')) return false;
-  if (!(await checkContent(phrase)).allowed) return false;
-  return phrase;
+  const moderation = await checkContent(phrase);
+  if (!moderation.allowed) return false;
+  // Sévérité `censor` : la phrase est gardée, l'expression masquée.
+  return moderation.censored;
 }
 
 /**

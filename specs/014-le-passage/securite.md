@@ -58,6 +58,16 @@ Le dépôt est public : l'attaquant connaît le code, les seuils, les paliers et
 | P22 | XSS par un message ou une phrase | Rendu en texte React, sans HTML ni markdown | — |
 | P23 | Preuve effacée avant traitement d'un signalement | Copie des 20 derniers messages dans `Report.passageSnapshot`, qui suit la rétention des signalements | R8 |
 
+### Garde-fous ajoutés après la mise en service (2026-12-07)
+
+| # | Menace | Parade | Exigence |
+|---|---|---|---|
+| P28 | Un compte jetable signale « faux profil » ou « mineur » un membre vu au Passage, pour le faire marquer « douteux » et inviter au selfie | Le signal fort n'est versé que si le signaleur est accueilli depuis 7 jours, ou si la cible a créé un lien (elle lui a écrit au Passage, ou match). Sinon, le signalement reste dans la file, sans signal. Un signal par paire signaleur-signalé (`signaleurCredible`) | FR-026 |
+| P29 | Écrire en boucle à une personne qui ne répond pas | 3 mots tant que l'autre n'a jamais écrit, puis 10 d'affilée sans réponse ; compte fait sous le verrou de la ligne de rencontre. Plafond quotidien de nouvelles rencontres pour les accueillis aussi | FR-022 |
+| P30 | Un compte écarté par plusieurs membres reste invisible pour l'équipe | `verifierEcarts` après l'écart : 3 auteurs accueillis et anciens en 7 jours lèvent `ecarte_repetition`. Nombre d'écarts reçus dans la fiche admin, jamais côté membre | FR-026 |
+| P31 | Sortir de l'app par une messagerie nommée, un numéro coupé en plusieurs mots, ou un mot que l'équipe veut masquer | `messagerie_nommee` (indice faible, un par compte), numéro recollé sur les deux mots précédents de l'auteur, sévérité `censor` appliquée à l'écriture (mots et phrase). Refus journalisés par motif seulement (`passage.message.refus`) | FR-021 |
+| P32 | Revenir avec un nouveau compte sur le même appareil pour retrouver qui l'avait écarté ou bloqué | À l'inscription, le nouveau compte hérite des écarts et blocages reçus par les comptes du même appareil, et porte `liens_herites` (fort). Parade de confort : l'identifiant d'appareil vient du client | FR-001 |
+
 ### Vie privée et RGPD
 
 | # | Menace | Parade | Exigence |
@@ -83,3 +93,9 @@ Le dépôt est public : l'attaquant connaît le code, les seuils, les paliers et
 - **Grille** : deux positions dans la même maille donnent le même palier pour tout voisin, ce qui prouve que la position fine ne fuit pas.
 - **Rétention** : un message de 31 jours est purgé. Un signalement garde sa copie.
 - **Mutation** : retirer la condition « un de chaque côté », ou la garde `exigerAccueil` d'une route, doit faire échouer un test.
+- **Garde-fous (P28 à P32)**, sur PostgreSQL réel (`tests/integration/passage-garde-fous.test.ts`) :
+  - un candidat jetable, un jeune compte sans lien, ou une rencontre ouverte par le seul signaleur ne lèvent aucun signal ;
+  - le quatrième mot sans réponse est refusé, et une rafale de vingt envois simultanés n'en écrit que trois ;
+  - le compte des mots se fait sous le verrou : une réponse arrivée pendant le verrou est vue (mutant sans verrou tué de façon déterministe) ;
+  - trois écarts de comptes jetables ou candidats ne lèvent rien ;
+  - le retour sur le même appareil copie écarts et blocages, sans doublon quand l'analyse est rejouée.

@@ -177,7 +177,7 @@ export default function FicheMembre({
       (corps as { deja?: boolean } | null)?.deja ? `${pseudo} avait déjà accès à tout Libre : rien n’a changé.` : `${pseudo} : tout Libre lui est ouvert.`);
   const candidat = fiche.cas.some((c) => c.type === 'candidat');
   const p = fiche.passage;
-  const passageActif = p.rencontres + p.motsEcrits + p.poucesRecus.cooptation + p.poucesRecus.autres + p.poucesDonnes > 0;
+  const passageActif = p.rencontres + p.motsEcrits + p.poucesRecus.cooptation + p.poucesRecus.autres + p.poucesDonnes + p.ecartsRecus > 0;
   const decision = (verificationId: string) => async (d: Decision) => {
     await agir(
       `/api/admin/verifications/${verificationId}`,
@@ -393,6 +393,8 @@ export default function FicheMembre({
                   ['Autres pouces', p.poucesRecus.autres],
                   ['Parmi eux, de membres vérifiés', p.poucesRecus.verifies],
                   ['Pouces donnés', p.poucesDonnes],
+                  // L'écart est silencieux pour la personne écartée : ce compte ne se lit qu'ici.
+                  ['Écarts reçus (« Ne plus croiser »)', p.ecartsRecus],
                 ] as const).map(([terme, n]) => (
                   <div key={terme} className="contents">
                     <dt className="text-muted">{terme}</dt>

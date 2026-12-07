@@ -55,6 +55,40 @@ export async function appareilPartage(
 }
 
 /**
+ * Un nouveau compte sur l'appareil d'un compte que des membres ont écartés ou
+ * bloqués. Sans cette parade, se réinscrire suffisait à revoir sa cible au
+ * Passage et à lui écrire. Le nouveau compte hérite des écarts et des
+ * blocages **reçus** : celles et ceux qui avaient mis l'ancien à distance ne
+ * le croisent pas sous un autre nom. Signal fort, donc invitation au selfie ;
+ * aucun retrait automatique (RGPD art. 22).
+ *
+ * Personne n'est prévenu : l'écart et le blocage restent silencieux, et la
+ * personne qui avait bloqué n'apprend rien du nouveau compte. Limite connue :
+ * l'identifiant d'appareil vient du client, la parade se contourne en le
+ * changeant. Elle ne vise que le retour sans effort. Un appareil de couple
+ * fait hériter l'autre membre du couple : le signal porte la mention « peut
+ * être légitime », et `appareil_partage` montre le lien au modérateur.
+ */
+export async function heriterLiens({ userId, deviceId }: Pick<Inscription, 'userId' | 'deviceId'>): Promise<void> {
+  if (!deviceId) return;
+  const db = getDb();
+  const anciens = (await db.user.findMany({ where: { deviceId, id: { not: userId } }, select: { id: true } })).map((u) => u.id);
+  if (anciens.length === 0) return;
+  const [ecarts, blocages] = await Promise.all([
+    db.passageEcart.findMany({ where: { cibleId: { in: anciens }, auteurId: { not: userId } }, select: { auteurId: true } }),
+    db.block.findMany({ where: { blockedId: { in: anciens }, blockerId: { not: userId } }, select: { blockerId: true } }),
+  ]);
+  const auteurs = [...new Set(ecarts.map((e) => e.auteurId))];
+  const bloqueurs = [...new Set(blocages.map((b) => b.blockerId))];
+  if (auteurs.length === 0 && bloqueurs.length === 0) return;
+  await db.$transaction([
+    db.passageEcart.createMany({ data: auteurs.map((auteurId) => ({ auteurId, cibleId: userId })), skipDuplicates: true }),
+    db.block.createMany({ data: bloqueurs.map((blockerId) => ({ blockerId, blockedId: userId })), skipDuplicates: true }),
+  ]);
+  await enregistrerSignal({ userId, type: 'liens_herites', force: 'fort', cle: 'appareil' });
+}
+
+/**
  * Inscriptions groupées (FR-009, indice faible) : trois comptes en 24 h
  * depuis la même connexion. Une box familiale ou un lieu public peut
  * l'expliquer. L'empreinte de l'IP est purgée après 7 jours.
@@ -79,5 +113,6 @@ async function inscriptionsGroupees({ userId, ip }: Inscription, now: Date): Pro
 export async function analyserInscription(i: Inscription, now = new Date()): Promise<void> {
   await retourDeBanni(i).catch((err) => silencieux('banni', err));
   await appareilPartage(i).catch((err) => silencieux('appareil', err));
+  await heriterLiens(i).catch((err) => silencieux('heritage', err));
   await inscriptionsGroupees(i, now).catch((err) => silencieux('ip', err));
 }

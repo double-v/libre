@@ -39,6 +39,17 @@ function contientUnNumero(texte: string, mode: ModeContact): boolean {
   return /\d{9,}/.test(recolle) || /\+\s*\d{8,}/.test(recolle);
 }
 
+/**
+ * Un numéro réparti sur plusieurs messages (« 06 12 34 », puis « 56 78 »).
+ * Les messages précédents du même auteur sont recollés au nouveau, dans
+ * l'ordre, séparés par une espace : la règle des neuf chiffres s'applique à
+ * l'ensemble. Une phrase entre deux nombres (« 100 000 km » puis « en 2019 »)
+ * les garde séparés, comme dans un seul message.
+ */
+export function numeroEnPlusieursMessages(precedents: ReadonlyArray<string>, texte: string): boolean {
+  return contientUnNumero([...precedents, texte].join(' '), 'texte');
+}
+
 export function contientUnContact(texte: string, mode: ModeContact): boolean {
   if (texte.includes('@')) return true;
   if (LIEN.test(texte) || MESSAGERIES.test(texte) || DOMAINE_AVEC_CHEMIN.test(texte) || DOMAINE[mode].test(texte)) return true;

@@ -42,6 +42,32 @@ export async function verifierBlocages(blockedId: string, now = new Date(), opti
   }
 }
 
+/**
+ * Trois membres distincts qui écartent le même compte au Passage (« Ne plus
+ * croiser ») en 7 jours. L'écart est silencieux pour la personne écartée ;
+ * sans ce signal, il ne laissait aucune trace pour l'équipe non plus. Mêmes
+ * précautions que pour les blocages : les auteurs doivent être accueillis et
+ * avoir au moins 7 jours, pour que des comptes fabriqués ne fassent tomber
+ * personne. Un épisode = un signal par jour.
+ */
+export async function verifierEcarts(cibleId: string, now = new Date()): Promise<void> {
+  try {
+    const ecarts = await getDb().passageEcart.findMany({
+      where: {
+        cibleId,
+        createdAt: { gte: new Date(now.getTime() - 7 * JOUR) },
+        auteur: { accueilAt: { not: null }, createdAt: { lte: new Date(now.getTime() - 7 * JOUR) } },
+      },
+      select: { auteurId: true },
+    });
+    if (new Set(ecarts.map((e) => e.auteurId)).size >= 3) {
+      await enregistrerSignal({ userId: cibleId, type: 'ecarte_repetition', force: 'fort', cle: jour(now) });
+    }
+  } catch (err) {
+    silencieux('ecarts')(err);
+  }
+}
+
 /** Plus grand nombre d'instants contenus dans une fenêtre glissante de `ms`. */
 export function maxDansFenetre(instants: ReadonlyArray<Date>, ms: number): number {
   const t = instants.map((d) => d.getTime()).sort((a, b) => a - b);

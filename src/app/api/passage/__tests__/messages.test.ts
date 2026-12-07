@@ -27,6 +27,7 @@ vi.mock('@/lib/rate-limit', () => ({
     passageMessage: { limit: 10, windowMs: 60_000 },
     passageMessageIp: { limit: 30, windowMs: 60_000 },
     passageNouvelleRencontre: { limit: 10, windowMs: 86_400_000 },
+    passageNouvelleRencontreAccueilli: { limit: 20, windowMs: 86_400_000 },
   },
 }));
 
@@ -307,10 +308,66 @@ describe('plafond de nouvelles rencontres pour un candidat', () => {
     expect((await envoyer({ voisinId: VOISIN, texte: TEXTE })).status).toBe(201);
   });
 
-  it('un membre accueilli n’est pas concerné', async () => {
+  it('un membre accueilli a son propre plafond, plus large, sous une autre clé', async () => {
     refuserNouvelleRencontre();
     expect((await envoyer({ voisinId: VOISIN, texte: TEXTE })).status).toBe(201);
     expect(mockRateLimit.mock.calls.some(([c]) => String(c).startsWith('passageNouvelleRencontre:'))).toBe(false);
+    expect(mockRateLimit).toHaveBeenCalledWith(`passageNouvelleRencontreAccueilli:${ME}`, 20, 86_400_000);
+  });
+
+  it('un membre accueilli à son plafond ne peut plus ouvrir de rencontre, mais continue les siennes', async () => {
+    mockRateLimit.mockImplementation(async (cle: string) => ({ success: !cle.startsWith('passageNouvelleRencontreAccueilli:'), remaining: 0, resetAt: Date.now() }));
+    expect((await envoyer({ voisinId: VOISIN, texte: TEXTE })).status).toBe(429);
+    expect(donnees.passageRencontre).toHaveLength(0);
+    monter({ passageRencontre: [{ id: id(300), ...pairePassage(ME, VOISIN), nbMessages: 1 }] });
+    expect((await envoyer({ voisinId: VOISIN, texte: TEXTE })).status).toBe(201);
+  });
+});
+
+describe('garde-fous contre l’insistance et les contacts', () => {
+  const RID = id(310);
+  const mot = (auteurId: string, texte: string, minutes: number) => ({
+    id: `m-${minutes}-${auteurId.slice(-3)}`, rencontreId: RID, auteurId, texte, createdAt: new Date(Date.now() - minutes * 60_000),
+  });
+  const rencontre = (extra: Ligne = {}) => ({ id: RID, ...pairePassage(ME, VOISIN), nbMessages: 3, aEcritA: false, aEcritB: false, ...extra });
+
+  it('trois mots sans aucune réponse : le quatrième est refusé (409, motif attente), rien n’est écrit, le refus est journalisé sans texte', async () => {
+    monter({ passageRencontre: [rencontre()], passageMessage: [mot(ME, 'un', 30), mot(ME, 'deux', 20), mot(ME, 'trois', 10)] });
+    const journal = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const res = await envoyer({ voisinId: VOISIN, texte: TEXTE });
+    expect(res.status).toBe(409);
+    await expect(res.json()).resolves.toEqual({ error: 'message_refuse', motif: 'attente' });
+    expect(donnees.passageMessage).toHaveLength(3);
+    expect(journal).toHaveBeenCalledWith('passage.message.refus', { motif: 'attente' });
+    expect(JSON.stringify(journal.mock.calls)).not.toContain('SENTINELLE');
+    journal.mockRestore();
+  });
+
+  it('après une réponse de l’autre, l’échange reprend', async () => {
+    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(ME, 'un', 30), mot(VOISIN, 'réponse', 25), mot(ME, 'deux', 20), mot(ME, 'trois', 10), mot(ME, 'quatre', 5)] });
+    expect((await envoyer({ voisinId: VOISIN, texte: TEXTE })).status).toBe(201);
+  });
+
+  it('un numéro coupé sur trois messages est refusé comme un contact', async () => {
+    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(VOISIN, 'ton numéro ?', 40), mot(ME, '06 12', 30), mot(ME, '34 56', 20)] });
+    const res = await envoyer({ voisinId: VOISIN, texte: '78' });
+    expect(res.status).toBe(400);
+    await expect(res.json()).resolves.toEqual({ error: 'message_refuse', motif: 'contact' });
+    expect(donnees.passageMessage).toHaveLength(3);
+  });
+
+  it('des nombres honnêtes dans deux messages ne forment pas un numéro', async () => {
+    monter({ passageRencontre: [rencontre({ aEcritA: true, aEcritB: true })], passageMessage: [mot(VOISIN, 'tu as roulé ?', 40), mot(ME, 'déjà 100 000 km', 30)] });
+    expect((await envoyer({ voisinId: VOISIN, texte: 'en 2019 surtout' })).status).toBe(201);
+  });
+
+  it('un mot banni de sévérité censor est publié masqué, et la réponse renvoie la version masquée', async () => {
+    monter({ bannedWord: [{ word: 'grossier', severity: 'censor' }] });
+    const res = await envoyer({ voisinId: VOISIN, texte: 'un mot GROSSIER dans la phrase' });
+    expect(res.status).toBe(201);
+    const corps = await res.json();
+    expect(corps.message.texte).toBe('un mot *** dans la phrase');
+    expect(donnees.passageMessage[0].texte).toBe('un mot *** dans la phrase');
   });
 });
 
