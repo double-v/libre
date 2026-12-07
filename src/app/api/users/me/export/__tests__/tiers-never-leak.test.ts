@@ -47,7 +47,7 @@ function table(row: Record<string, unknown>) {
 
 const now = new Date('2026-09-21T10:00:00Z');
 const fakeDb = {
-  user: table({ id: ME, email: 'moi@example.com', displayName: 'Moi', passwordHash: 'x', createdAt: now }),
+  user: table({ id: ME, email: 'moi@example.com', displayName: 'Moi', passwordHash: 'x', createdAt: now, accueilAt: now }),
   profile: table({ userId: ME, bio: '', createdAt: now, updatedAt: now }),
   userKey: table({ publicKey: 'pk', keyCreatedAt: now }),
   like: table({ likerId: TIERS, likedId: CIBLE, createdAt: now }),
@@ -129,6 +129,18 @@ describe('GET /api/users/me/export — identité des tiers', () => {
       expect(texte).not.toContain('SENTINELLE-MOTIF');
       // `cooptation` dirait si le destinataire était candidat (FR-034).
       expect(texte).not.toMatch(/"(donneurId|receveurId|auteurId|cooptation|motif|passageSnapshot)"/);
+    });
+
+    it('candidat : ni le nombre de pouces reçus, ni sa lecture, et la note le dit (V3)', async () => {
+      // Un promeneur promet « un pouce si… » : deux exports, avant et après,
+      // rendraient la promesse vérifiable et désigneraient le donneur (P9).
+      fakeDb.user.findUnique.mockResolvedValueOnce({ id: ME, email: 'moi@example.com', displayName: 'Moi', createdAt: now, accueilAt: null } as never);
+      fakeDb.passagePouce.count.mockClear();
+      const { passage } = await (await GET()).json();
+      expect(passage).not.toHaveProperty('poucesRecus');
+      expect(fakeDb.passagePouce.count).not.toHaveBeenCalled();
+      expect(passage.note).toMatch(/nombre de pouces reçus n.est pas indiqué/);
+      expect(passage.poucesDonnes).toHaveLength(1);
     });
 
     it('sans avatar enregistré, la section reste là, avatar à null', async () => {

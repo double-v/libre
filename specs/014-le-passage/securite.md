@@ -65,7 +65,7 @@ Le dépôt est public : l'attaquant connaît le code, les seuils, les paliers et
 | P24 | Croire à tort que le Passage est chiffré | Mention fixe dans le panneau, CGU et politique mises à jour, test qui adosse la phrase au code (`promesse-chiffrement` étendu) | FR-025 |
 | P25 | Fuite de l'indice de sociabilité ou des pouces | Le module de sociabilité n'est importé que sous `/api/admin` (garde de fichiers), et rien n'en sort dans les réponses membres ni dans le push | FR-034, FR-038 |
 | P26 | Conservation excessive | Règles `messagesPassage` (30 j) et `rencontresPassage` (365 j), purge par le trafic | FR-024 |
-| P27 | Droit d'accès | L'export contient l'avatar, les messages écrits, les pouces donnés et le nombre de pouces reçus, sans identité de donneur | R12 |
+| P27 | Droit d'accès | L'export contient l'avatar, les messages écrits, les pouces donnés et, une fois le compte accueilli, le nombre de pouces reçus, sans identité de donneur. Tant que le compte est candidat, ce nombre est omis et la note de l'export le dit : deux exports comparés rendraient une promesse de pouce vérifiable (P9 prime, décision du 2026-12-07) | R12 |
 
 ## Tests hostiles exigés (rouge prouvé avant le vert)
 

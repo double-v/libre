@@ -114,7 +114,7 @@ Chaque décision suit le format : décision, raison, alternatives écartées. Le
   - les écarts « Ne plus croiser » restent sans durée, comme les blocages.
 
   Purge par le trafic (`purgerRetention`), pas de cron.
-- **Export (art. 15)** : `/api/users/me/export` ajoute l'avatar, les messages écrits, les pouces donnés et le **nombre** de pouces reçus. Le droit d'accès prime sur la règle produit « pas de compteur » : l'export est un geste volontaire, pas un écran. Il ne donne aucune identité de donneur, et la garde `tiers-never-leak` est étendue.
+- **Export (art. 15)** : `/api/users/me/export` ajoute l'avatar, les messages écrits, les pouces donnés et le **nombre** de pouces reçus, ce dernier seulement une fois le compte accueilli (P9 prime pour un candidat, décision du 2026-12-07). Le droit d'accès prime sur la règle produit « pas de compteur » : l'export est un geste volontaire, pas un écran. Il ne donne aucune identité de donneur, et la garde `tiers-never-leak` est étendue.
 - **CGU / politique** : une section « Le Passage » dit que les échanges ne sont pas chiffrés de bout en bout, sont conservés 30 jours et sont lus en cas de signalement. Le pouce y est décrit comme visible de l'équipe seulement.
 
 ## R13 — Interface : règles de la charte
