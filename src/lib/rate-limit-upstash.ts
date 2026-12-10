@@ -213,6 +213,9 @@ export const limits: Record<string, RateLimitPreset> = {
   passageMessageIp: { limit: 30, windowMs: 60_000 },
   // Un candidat n'ouvre qu'un nombre limité de rencontres par jour.
   passageNouvelleRencontre: { limit: 10, windowMs: 86_400_000 },
+  // Un membre accueilli aussi, plus largement : de quoi saluer une rue animée,
+  // pas de quoi écrire à tout le monde en une journée.
+  passageNouvelleRencontreAccueilli: { limit: 20, windowMs: 86_400_000 },
   // Atelier d'avatar (spec 014, contrat PUT /api/passage/avatar) : de quoi
   // essayer, pas de quoi faire de la phrase de rue un canal de messages.
   passageAvatar: { limit: 30, windowMs: 3_600_000 },

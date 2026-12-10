@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detecterLexique } from '../lexique';
+import { detecterLexique, detecterMessageries } from '../lexique';
 
 describe('detecterLexique (spec 010, FR-004)', () => {
   it.each([
@@ -37,5 +37,33 @@ describe('detecterLexique (spec 010, FR-004)', () => {
     const r = detecterLexique(`${'a'.repeat(500)} neosurf ${'b'.repeat(500)}`);
     expect(r[0].extrait.length).toBeLessThanOrEqual(200);
     expect(r[0].extrait).toContain('neosurf');
+  });
+});
+
+/**
+ * Messageries nommées (revue d'abus du Passage, 2026-12-07) : le geste qui
+ * fait sortir de l'app sans `@`, lien ni numéro. Indice seulement.
+ */
+describe('detecterMessageries', () => {
+  it.each([
+    ['mon snap julie_lyon75', ['snapchat']],
+    ['ajoute-moi sur Insta', ['instagram']],
+    ['écris-moi sur télégram', ['telegram']],
+    ['what’s app plutôt', ['whatsapp']],
+    ['on passe sur whats app ?', ['whatsapp']],
+    ['wtsp ou s.n.a.p', ['whatsapp', 'snapchat']],
+    ['mon discord, mon skype, ou messenger', ['discord', 'skype', 'messenger']],
+  ])('repère « %s »', (texte, termes) => {
+    expect(detecterMessageries(texte).map((r) => r.terme).sort()).toEqual([...termes].sort());
+  });
+
+  it.each([
+    'un instant de calme',
+    'un snapshot de vacances',
+    'la discorde dans la famille',
+    'on se croise en terrasse',
+    'les messages arrivent vite',
+  ])('ne voit rien dans une phrase honnête : « %s »', (texte) => {
+    expect(detecterMessageries(texte)).toEqual([]);
   });
 });

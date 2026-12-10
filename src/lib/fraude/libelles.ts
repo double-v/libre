@@ -27,6 +27,9 @@ export const LIBELLES_SIGNAL: Record<string, string> = {
   // Spec 014.
   pouce_empreinte: 'Pouce reçu d’un compte qui partage son appareil',
   pouces_anneau: 'Pouces échangés seulement avec un autre compte',
+  ecarte_repetition: 'Écarté au Passage par plusieurs membres en peu de temps',
+  liens_herites: 'Même appareil qu’un compte que des membres ont bloqué ou écarté',
+  messagerie_nommee: 'Nom d’une messagerie ou d’un réseau dans un texte',
 };
 
 /**
@@ -39,6 +42,8 @@ export const MENTION_LEGITIME: Record<string, string> = {
   fuseau_incoherent: 'Peut être légitime : voyage ou expatriation.',
   profil_express: 'Peut être légitime : personne efficace.',
   pouces_anneau: 'Peut être légitime : une seule belle rencontre de part et d’autre.',
+  liens_herites: 'Peut être légitime : appareil de couple ou de famille.',
+  messagerie_nommee: 'Peut être légitime : « pas d’Insta » se lit aussi dans une bio honnête.',
 };
 
 export const LIBELLES_NIVEAU: Record<string, string> = {

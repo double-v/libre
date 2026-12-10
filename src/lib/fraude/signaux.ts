@@ -35,7 +35,13 @@ export type TypeSignal =
   // Spec 014 (R9) — le pouce du Passage : une empreinte partagée (fort), un
   // anneau de pouces entre deux comptes (faible, contexte).
   | 'pouce_empreinte'
-  | 'pouces_anneau';
+  | 'pouces_anneau'
+  // Garde-fous du Passage : un compte écarté par plusieurs membres (fort), un
+  // nouveau compte sur l'appareil d'un compte écarté ou bloqué (fort), une
+  // messagerie nommée dans un texte lu par autrui (faible).
+  | 'ecarte_repetition'
+  | 'liens_herites'
+  | 'messagerie_nommee';
 
 export type ForceSignal = 'faible' | 'fort';
 

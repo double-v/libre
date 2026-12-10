@@ -29,6 +29,8 @@ export async function verifierBlocages(blockedId: string, now = new Date(), opti
     const blocages = await getDb().block.findMany({
       where: {
         blockedId,
+        // Une ligne héritée porte déjà `liens_herites` : ne pas compter deux fois le même fait.
+        herite: false,
         createdAt: { gte: new Date(now.getTime() - 48 * HEURE) },
         blocker: { createdAt: { lte: new Date(now.getTime() - 7 * JOUR) } },
       },
@@ -39,6 +41,33 @@ export async function verifierBlocages(blockedId: string, now = new Date(), opti
     }
   } catch (err) {
     silencieux('blocages')(err);
+  }
+}
+
+/**
+ * Trois membres distincts qui écartent le même compte au Passage (« Ne plus
+ * croiser ») en 7 jours. L'écart est silencieux pour la personne écartée ;
+ * sans ce signal, il ne laissait aucune trace pour l'équipe non plus. Mêmes
+ * précautions que pour les blocages : les auteurs doivent être accueillis et
+ * avoir au moins 7 jours, pour que des comptes fabriqués ne fassent tomber
+ * personne. Un épisode = un signal par jour.
+ */
+export async function verifierEcarts(cibleId: string, now = new Date()): Promise<void> {
+  try {
+    const ecarts = await getDb().passageEcart.findMany({
+      where: {
+        cibleId,
+        herite: false,
+        createdAt: { gte: new Date(now.getTime() - 7 * JOUR) },
+        auteur: { accueilAt: { not: null }, createdAt: { lte: new Date(now.getTime() - 7 * JOUR) } },
+      },
+      select: { auteurId: true },
+    });
+    if (new Set(ecarts.map((e) => e.auteurId)).size >= 3) {
+      await enregistrerSignal({ userId: cibleId, type: 'ecarte_repetition', force: 'fort', cle: jour(now) });
+    }
+  } catch (err) {
+    silencieux('ecarts')(err);
   }
 }
 

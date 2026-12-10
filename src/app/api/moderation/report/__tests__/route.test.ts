@@ -11,7 +11,14 @@ const mockGetServerSession = vi.fn();
 vi.mock('next-auth', () => ({ __esModule: true, default: vi.fn(), getServerSession: mockGetServerSession }));
 vi.mock('@/lib/auth', () => ({ authOptions: {} }));
 
-const fakeDb = { report: { create: vi.fn() } };
+const fakeDb = {
+  report: { create: vi.fn() },
+  // Qui signale : par défaut un membre accueilli depuis longtemps, crédible seul.
+  user: { findUnique: vi.fn() },
+  passageRencontre: { findUnique: vi.fn() },
+  match: { findFirst: vi.fn() },
+};
+const ANCIEN = { accueilAt: new Date('2026-01-01T00:00:00Z'), createdAt: new Date('2026-01-01T00:00:00Z') };
 vi.mock('@/lib/db', () => ({ __esModule: true, getDb: () => fakeDb }));
 const enregistrerSignal = vi.fn(async () => true);
 vi.mock('@/lib/fraude/signaux', () => ({ __esModule: true, enregistrerSignal }));
@@ -54,6 +61,9 @@ beforeEach(() => {
   mockRateLimit.mockResolvedValue({ success: true });
   fakeDb.report.create.mockResolvedValue({ id: 'r1', reporterId: ME, reportedId: REPORTED, reason: 'harassment', status: 'pending' });
   mockSendPushToAdmins.mockResolvedValue(undefined);
+  fakeDb.user.findUnique.mockResolvedValue(ANCIEN);
+  fakeDb.passageRencontre.findUnique.mockResolvedValue(null);
+  fakeDb.match.findFirst.mockResolvedValue(null);
 });
 
 describe('POST /api/moderation/report — push admin', () => {
@@ -102,11 +112,32 @@ describe('POST /api/moderation/report — la réponse ne rend rien de la personn
 });
 
 describe('POST /api/moderation/report — signal de faux profil (spec 006, #443)', () => {
-  it('un signalement « faux profil » devient un signal fort, dédupliqué par signalement', async () => {
+  it('un signalement « faux profil » d’un membre ancien devient un signal fort, dédupliqué par paire', async () => {
     fakeDb.report.create.mockResolvedValue({ id: 'r42', reporterId: ME, reportedId: REPORTED, reason: 'fake', status: 'pending' });
     const res = await POST(req({ reportedId: REPORTED, reason: 'fake' }));
     expect(res.status).toBe(201);
-    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_faux', force: 'fort', cle: 'r42' });
+    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_faux', force: 'fort', cle: expect.stringMatching(`^par:${ME}:`) });
+  });
+
+  it('un compte créé à l’instant, sans lien avec la cible : 201 et signalement écrit, mais aucun signal', async () => {
+    fakeDb.user.findUnique.mockResolvedValue({ accueilAt: null, createdAt: new Date() });
+    const res = await POST(req({ reportedId: REPORTED, reason: 'fake' }));
+    expect(res.status).toBe(201);
+    expect(fakeDb.report.create).toHaveBeenCalledTimes(1);
+    expect(enregistrerSignal).not.toHaveBeenCalled();
+  });
+
+  it('« semble mineur » d’un compte créé à l’instant, sans lien : signal faible (file et repère d’âge, sans invitation)', async () => {
+    fakeDb.user.findUnique.mockResolvedValue({ accueilAt: null, createdAt: new Date() });
+    await POST(req({ reportedId: REPORTED, reason: 'minor' }));
+    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'faible', cle: expect.stringMatching(`^par:${ME}:`) });
+  });
+
+  it('un compte créé à l’instant mais avec un match : signal fort', async () => {
+    fakeDb.user.findUnique.mockResolvedValue({ accueilAt: new Date(), createdAt: new Date() });
+    fakeDb.match.findFirst.mockResolvedValue({ id: 'm1' });
+    await POST(req({ reportedId: REPORTED, reason: 'minor' }));
+    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'fort', cle: expect.stringMatching(`^par:${ME}:`) });
   });
 
   it('un autre motif ne lève aucun signal', async () => {
@@ -120,7 +151,7 @@ describe('POST /api/moderation/report — « semble avoir moins de 18 ans » (#4
     fakeDb.report.create.mockResolvedValue({ id: 'r7', reporterId: ME, reportedId: REPORTED, reason: 'minor', status: 'pending' });
     const res = await POST(req({ reportedId: REPORTED, reason: 'minor' }));
     expect(res.status).toBe(201);
-    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'fort', cle: 'r7' });
+    expect(enregistrerSignal).toHaveBeenCalledWith({ userId: REPORTED, type: 'signalement_mineur', force: 'fort', cle: expect.stringMatching(`^par:${ME}:`) });
     expect(JSON.stringify(fakeDb)).not.toContain('retraitAt');
   });
 });

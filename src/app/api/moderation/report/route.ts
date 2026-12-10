@@ -44,7 +44,7 @@ export async function POST(request: Request) {
       )
       .catch(() => null);
 
-    const report = await getDb().report.create({
+    await getDb().report.create({
       data: {
         reporterId,
         reportedId,
@@ -60,7 +60,7 @@ export async function POST(request: Request) {
     });
 
     // Faux profil, semble mineur : signaux de fiabilité (spec 006, #437).
-    await signauxDuSignalement(reason, reportedId, report.id);
+    await signauxDuSignalement(reason, reportedId, reporterId);
 
     // #393 : prévenir les admins hors de l'app, après la réponse. Charge utile
     // sans motif ni identité (SC-006) — « quelque chose attend », c'est tout.

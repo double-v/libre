@@ -21,7 +21,7 @@ const LIE = '4a2b8c1e-1d2a-4c3b-9a8e-7f6d5c4b3a22';
 function base(o: Partial<Fiche> = {}): Fiche {
   return {
     membre: { id: ID, pseudo: 'Julien_84', email: 'julien@exemple.test', inscritAt: '2026-11-10T00:00:00Z', vuLe: '2026-11-12', verifie: false, statut: 'actif', fiabilite: 'douteux', invitation: null, retrait: null, admin: false, accueilAt: '2026-11-01T00:00:00Z' },
-    passage: { rencontres: 0, motsEcrits: 0, poucesRecus: { cooptation: 0, verifies: 0, autres: 0 }, poucesDonnes: 0, sociabilite: 'discret', signaux: [] },
+    passage: { rencontres: 0, motsEcrits: 0, poucesRecus: { cooptation: 0, verifies: 0, autres: 0 }, poucesDonnes: 0, ecartsRecus: 0, sociabilite: 'discret', signaux: [] },
     cas: [
       { type: 'report', id: 'rep-2', depuis: '2026-11-11T08:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: '', auteur: 'Odile', enAttente: 3, reponsesAuMoment: [], echangesPassage: [] },
       { type: 'report', id: 'rep-1', depuis: '2026-11-11T00:00:00Z', motif: 'scam', motifLibelle: 'Arnaque ou demande d’argent', description: 'Envoie-moi 200 €.', auteur: 'Signaleuse', enAttente: 3, reponsesAuMoment: [], echangesPassage: [] },
@@ -245,7 +245,7 @@ describe('erreurs', () => {
 });
 
 describe('accueil d’un candidat (spec 014, US3)', () => {
-  const PASSAGE = { rencontres: 3, motsEcrits: 4, poucesRecus: { cooptation: 1, verifies: 1, autres: 2 }, poucesDonnes: 1, sociabilite: 'chaleureux' as const, signaux: [] };
+  const PASSAGE = { rencontres: 3, motsEcrits: 4, poucesRecus: { cooptation: 1, verifies: 1, autres: 2 }, poucesDonnes: 1, ecartsRecus: 0, sociabilite: 'chaleureux' as const, signaux: [] };
   const candidat = () => base({
     membre: { ...base().membre, accueilAt: null },
     cas: [{ type: 'candidat', id: ID, depuis: '2026-11-10T00:00:00Z' }],
@@ -301,6 +301,7 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
       ['Autres pouces', '2'],
       ['Parmi eux, de membres vérifiés', '1'],
       ['Pouces donnés', '1'],
+      ['Écarts reçus (« Ne plus croiser »)', '0'],
       ['Sociabilité', 'Chaleureuse'],
     ]);
     expect(within(bloc).getByText(/Candidature : seuls le Passage et son profil lui sont ouverts/)).toBeInTheDocument();
@@ -312,6 +313,14 @@ describe('accueil d’un candidat (spec 014, US3)', () => {
     expect(screen.queryByRole('button', { name: 'Accueillir' })).toBeNull();
     const bloc = screen.getByRole('heading', { name: 'Passage' }).closest('section')!;
     expect(within(bloc).getByText(/^Accueil /)).toBeInTheDocument();
+  });
+
+  it('un membre accueilli que l’on a seulement écarté a un bloc : l’écart ne se lit que là', async () => {
+    const vide = { rencontres: 0, motsEcrits: 0, poucesRecus: { cooptation: 0, verifies: 0, autres: 0 }, poucesDonnes: 0, ecartsRecus: 2, sociabilite: 'discret' as const, signaux: [] };
+    fiche = base({ passage: vide });
+    await ouvrir();
+    const bloc = screen.getByRole('heading', { name: 'Passage' }).closest('section')!;
+    expect(within(bloc).getByText('Écarts reçus (« Ne plus croiser »)').nextElementSibling?.textContent).toBe('2');
   });
 
   it('un membre accueilli sans activité au Passage n’a pas de bloc', async () => {

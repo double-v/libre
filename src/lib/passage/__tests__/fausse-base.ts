@@ -188,6 +188,9 @@ export function creerBase(donnees: Partial<Record<string, Ligne[]>> = {}) {
     siteConfig: t('siteConfig'),
     bannedWord: t('bannedWord'),
     report: t('report'),
+    match: t('match'),
+    // Verrou de ligne (`FOR UPDATE`) : sans objet dans une base en mémoire.
+    $queryRaw: async () => [],
     $transaction: async (arg: unknown) => (typeof arg === 'function' ? (arg as (tx: unknown) => unknown)(base) : Promise.all(arg as Promise<unknown>[])),
   };
   return base;
@@ -214,6 +217,8 @@ export function membreFactice(
   return {
     id,
     displayName: nom,
+    // Inscrit le jour même : l'ancienneté ne rend pas le compte crédible à elle seule.
+    createdAt: new Date(),
     emailVerified: new Date(),
     isBanned: false,
     retraitAt: null,

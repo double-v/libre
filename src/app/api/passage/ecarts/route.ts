@@ -1,10 +1,11 @@
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse, after, type NextRequest } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { z } from 'zod';
 import { authOptions } from '@/lib/auth';
 import { getDb } from '@/lib/db';
 import { gardeFeature } from '@/lib/features-server';
 import { rateLimit, limits } from '@/lib/rate-limit';
+import { verifierEcarts } from '@/lib/fraude/comportement';
 
 const corps = z.object({ voisinId: z.string().uuid() }).strict();
 
@@ -28,6 +29,10 @@ const fait = () => new Response(null, { status: 204 });
  * quelle que soit la cible — déjà écartée, inexistante ou soi-même —, pour
  * que la route ne serve pas d'oracle d'existence des comptes. Dans ces deux
  * derniers cas, rien n'est écrit.
+ *
+ * Silencieux pour la personne écartée, pas pour l'équipe : après la réponse,
+ * `verifierEcarts` lève un signal si plusieurs membres écartent le même
+ * compte en peu de temps. Sans effet sur l'écart, ni sur la réponse.
  */
 export async function POST(request: NextRequest) {
   const refus = await gardeFeature('passage');
@@ -59,12 +64,14 @@ export async function POST(request: NextRequest) {
       await db.passageEcart.upsert({
         where: { auteurId_cibleId: { auteurId: moi, cibleId: voisinId } },
         create: { auteurId: moi, cibleId: voisinId },
-        update: {},
+        // Un écart hérité (`heriterLiens`) refait par le membre devient le sien.
+        update: { herite: false },
         select: { auteurId: true },
       });
     } catch (err) {
       if (!sansEffet(err)) throw err;
     }
+    after(() => verifierEcarts(voisinId));
     return fait();
   } catch (error) {
     console.error('passage.ecart.failed', error instanceof Error ? error.message.slice(0, 80) : 'inconnu');

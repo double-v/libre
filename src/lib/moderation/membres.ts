@@ -114,15 +114,18 @@ export interface PassageFiche {
   motsEcrits: number;
   poucesRecus: PoucesRecus;
   poucesDonnes: number;
+  /** Écarts « Ne plus croiser » reçus, de tout temps. Admin seulement : l'écart est silencieux pour la personne écartée. */
+  ecartsRecus: number;
 }
 
 /** Le bloc Passage de la fiche (contrats/api.md) : les agrégats de la liste, et les pouces donnés. */
 export async function lirePassage(uid: string): Promise<PassageFiche> {
-  const [l] = await getDb().$queryRaw<Array<{ rencontres: number; mots_ecrits: number; pouces: PoucesRecus; donnes: number }>>(Prisma.sql`
+  const [l] = await getDb().$queryRaw<Array<{ rencontres: number; mots_ecrits: number; pouces: PoucesRecus; donnes: number; ecarts: number }>>(Prisma.sql`
     SELECT ${agregatsPassage(Prisma.sql`${uid}::uuid`)},
-      (SELECT COUNT(*)::int FROM passage_pouces pd WHERE pd.donneur_id = ${uid}::uuid) AS donnes
+      (SELECT COUNT(*)::int FROM passage_pouces pd WHERE pd.donneur_id = ${uid}::uuid) AS donnes,
+      (SELECT COUNT(*)::int FROM passage_ecarts pe WHERE pe.cible_id = ${uid}::uuid) AS ecarts
   `);
-  return { rencontres: l.rencontres, motsEcrits: l.mots_ecrits, poucesRecus: l.pouces, poucesDonnes: l.donnes };
+  return { rencontres: l.rencontres, motsEcrits: l.mots_ecrits, poucesRecus: l.pouces, poucesDonnes: l.donnes, ecartsRecus: l.ecarts };
 }
 
 /** Niveau de fiabilité en SQL, même règle que `niveauFiabilite` (spec 010, FR-013/FR-014). */

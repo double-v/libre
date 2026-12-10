@@ -18,6 +18,7 @@ const PHRASES_MESSAGE: Readonly<Record<string, string>> = Object.freeze({
   contact:
     'Ton mot semble contenir un moyen de te joindre ailleurs (numéro, adresse, lien ou réseau). Au Passage, on se parle d’abord ici.',
   longueur: 'Ton mot dépasse 280 caractères. Raccourcis-le un peu, puis renvoie-le.',
+  attente: 'Attends sa réponse avant de lui écrire à nouveau.',
 });
 
 const PHRASES: Readonly<Record<string, string>> = Object.freeze({

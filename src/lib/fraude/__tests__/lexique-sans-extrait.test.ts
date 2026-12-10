@@ -38,3 +38,23 @@ describe('signalerLexique, sans extrait', () => {
     expect(enregistrerSignal.mock.calls[0][0].extrait).toContain('coupon');
   });
 });
+
+describe('signalerLexique, messageries nommées', () => {
+  beforeEach(() => {
+    enregistrerSignal.mockReset();
+    enregistrerSignal.mockResolvedValue(true);
+  });
+
+  it('un seul signal faible par compte, même pour deux messageries, sans extrait pour un mot du Passage', async () => {
+    await signalerLexique('u1', 'mon snap ou mon insta, comme tu veux', { sansExtrait: true });
+    expect(enregistrerSignal).toHaveBeenCalledTimes(1);
+    const [signal] = enregistrerSignal.mock.calls[0];
+    expect(signal).toEqual({ userId: 'u1', type: 'messagerie_nommee', force: 'faible', cle: 'messagerie' });
+  });
+
+  it('dans une bio, l’extrait reste pour le modérateur', async () => {
+    await signalerLexique('u1', 'pas de snap, désolé');
+    expect(enregistrerSignal.mock.calls[0][0]).toMatchObject({ type: 'messagerie_nommee', force: 'faible' });
+    expect(enregistrerSignal.mock.calls[0][0].extrait).toContain('snap');
+  });
+});

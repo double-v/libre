@@ -238,9 +238,20 @@ describe('effets', () => {
   it.each([
     ['fake', 'signalement_faux'],
     ['minor', 'signalement_mineur'],
-  ])('motif « %s » : même signal de fiabilité que la file existante', async (motif, type) => {
+  ])('motif « %s » : même signal de fiabilité que la file existante, une fois par paire', async (motif, type) => {
     await signaler({ ...valide, motif });
-    expect(mockSignal).toHaveBeenCalledWith({ userId: AUTRE, type, force: 'fort', cle: donnees.report[0].id });
+    expect(mockSignal).toHaveBeenCalledWith({ userId: AUTRE, type, force: 'fort', cle: expect.stringMatching(new RegExp(`^par:${ME}:\\d{4}-\\d{2}-\\d{2}$`)) });
+  });
+
+  it('un compte neuf, candidat, dont la rencontre n’a que ses propres mots : signalement gardé, aucun signal', async () => {
+    monter({
+      ...tablesDeMembres([membreFactice(900, 'Moi', { accueilAt: null, createdAt: new Date() }), membreFactice(2, 'Autre'), membreFactice(3, 'Tiers')]),
+      passageRencontre: [{ id: RENCONTRE, userA, userB, dernierMessageAt: new Date('2026-11-01T01:00:00Z'), luParA: null, luParB: null, nbMessages: 1, ...(userA === ME ? { aEcritA: true, aEcritB: false } : { aEcritA: false, aEcritB: true }) }],
+      passageMessage: [message(1, ME)],
+    });
+    expect((await signaler({ ...valide, motif: 'fake' })).status).toBe(201);
+    expect(donnees.report).toHaveLength(1);
+    expect(mockSignal).not.toHaveBeenCalled();
   });
 
   it('un autre motif ne verse aucun signal', async () => {

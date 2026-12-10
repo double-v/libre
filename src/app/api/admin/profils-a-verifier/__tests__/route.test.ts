@@ -13,6 +13,8 @@ const fakeDb = {
   user: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn() },
   profileReview: { upsert: vi.fn() },
   moderationLog: { create: vi.fn() },
+  block: { deleteMany: vi.fn() },
+  passageEcart: { deleteMany: vi.fn() },
 };
 vi.mock('@/lib/db', () => ({ __esModule: true, getDb: () => fakeDb }));
 
@@ -108,6 +110,8 @@ describe('PUT /api/admin/profils-a-verifier/[userId]', () => {
     await decider(U1, { decision: 'rien' });
     expect(fakeDb.user.update).toHaveBeenCalledWith({ where: { id: U1 }, data: { retraitAt: null } });
     expect(fakeDb.moderationLog.create.mock.calls[0][0].data.action).toBe('PROFILE_REVIEW_RIEN');
+    // Seules les lignes héritées d'un compte du même appareil tombent.
+    expect(fakeDb.block.deleteMany).toHaveBeenCalledWith({ where: { blockedId: U1, herite: true } });
   });
 
   it('refuse une décision inconnue', async () => {

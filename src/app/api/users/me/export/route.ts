@@ -103,12 +103,16 @@ export async function GET() {
         where: { userB: userId },
         select: { id: true, userA: true, distanceM: true, happenedAt: true },
       }),
+      // Un blocage hérité (`heriterLiens`) n'est pas un geste de ce membre.
       getDb().block.findMany({
-        where: { blockerId: userId },
+        where: { blockerId: userId, herite: false },
         select: { blockedId: true, createdAt: true },
       }),
+      // Un blocage hérité d'un ancien compte du même appareil ne vise pas ce
+      // membre : l'appareil a pu changer de mains (don, revente). Ne pas le lui
+      // montrer, ni lui apprendre qu'un ancien compte de cet appareil était bloqué.
       getDb().block.findMany({
-        where: { blockedId: userId },
+        where: { blockedId: userId, herite: false },
         select: { createdAt: true },
       }),
       getDb().report.findMany({
@@ -168,7 +172,7 @@ export async function GET() {
       }),
       candidat ? Promise.resolve(null) : getDb().passagePouce.count({ where: { receveurId: userId } }),
       getDb().passageEcart.findMany({
-        where: { auteurId: userId },
+        where: { auteurId: userId, herite: false },
         select: { cibleId: true, createdAt: true },
       }),
     ]);

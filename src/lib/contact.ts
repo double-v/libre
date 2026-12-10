@@ -34,9 +34,21 @@ const MESSAGERIES = /(?<![\p{L}\p{N}])(?:t|wa|telegram)\.me(?![\p{L}\p{N}])/iu;
  * « + » suivi de huit) : « 100 000 km » ou « 12.05.1990 » sont des phrases.
  */
 function contientUnNumero(texte: string, mode: ModeContact): boolean {
-  const recolle = texte.replace(/(?<=\d)[\s._-]+(?=\d)/g, '');
+  // Virgule et barre oblique séparent aussi les paires d'un numéro (« 06,12,34 »).
+  const recolle = texte.replace(/(?<=\d)[\s._,/-]+(?=\d)/g, '');
   if (mode === 'pseudo') return /\d{6,}/.test(recolle);
   return /\d{9,}/.test(recolle) || /\+\s*\d{8,}/.test(recolle);
+}
+
+/**
+ * Un numéro réparti sur plusieurs messages (« 06 12 34 », puis « 56 78 »).
+ * La série de messages qui précède (choisie par l'appelant) est recollée au
+ * nouveau, dans l'ordre, séparée par une espace : la règle des neuf chiffres s'applique à
+ * l'ensemble. Une phrase entre deux nombres (« 100 000 km » puis « en 2019 »)
+ * les garde séparés, comme dans un seul message.
+ */
+export function numeroEnPlusieursMessages(precedents: ReadonlyArray<string>, texte: string): boolean {
+  return contientUnNumero([...precedents, texte].join(' '), 'texte');
 }
 
 export function contientUnContact(texte: string, mode: ModeContact): boolean {
