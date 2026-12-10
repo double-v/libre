@@ -15,7 +15,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  * viennent ensuite, la bêta en dernier — réduite à une ligne quand une autre
  * annonce est là, plutôt que masquée.
  */
-export const PRIORITE = { avenant: 3, verification: 2, beta: 1 } as const;
+// La mise à jour de la politique est une information : après l'avenant et la
+// vérification, qui demandent un geste, avant la bêta.
+export const PRIORITE = { avenant: 4, verification: 3, politique: 2, beta: 1 } as const;
 export type IdAnnonce = keyof typeof PRIORITE;
 
 interface File {

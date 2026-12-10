@@ -11,7 +11,7 @@ export default function ConfidentialitePage() {
     <article className="prose prose-gray dark:prose-invert max-w-none">
       <h1>Politique de confidentialité</h1>
       <p className="text-sm text-muted">
-        Dernière mise à jour : 7 décembre 2026
+        Dernière mise à jour : 10 décembre 2026
       </p>
 
       <p>

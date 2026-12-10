@@ -12,7 +12,8 @@ function Annonce({ id, actif }: { id: IdAnnonce; actif: boolean }) {
 describe('file d’annonces (#507)', () => {
   it('l’ordre est avenant, puis vérification, puis bêta', () => {
     expect(PRIORITE.avenant).toBeGreaterThan(PRIORITE.verification);
-    expect(PRIORITE.verification).toBeGreaterThan(PRIORITE.beta);
+    expect(PRIORITE.verification).toBeGreaterThan(PRIORITE.politique);
+    expect(PRIORITE.politique).toBeGreaterThan(PRIORITE.beta);
   });
 
   it('seule l’annonce la plus prioritaire est visible', () => {

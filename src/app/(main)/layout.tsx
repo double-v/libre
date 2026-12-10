@@ -16,6 +16,7 @@ import { UnreadProvider, useUnread } from '@/hooks/useUnread';
 const MatchDialog = dynamic(() => import('@/components/MatchDialog'), { ssr: false });
 const FeedbackButton = dynamic(() => import('@/components/FeedbackButton'), { ssr: false });
 const ConsentAvenantBanner = dynamic(() => import('@/components/ConsentAvenantBanner'), { ssr: false });
+const PolitiqueMajBanner = dynamic(() => import('@/components/PolitiqueMajBanner'), { ssr: false });
 const RetraitNotice = dynamic(() => import('@/components/RetraitNotice'), { ssr: false });
 const ToastHost = dynamic(() => import('@/components/ui/Toast'), { ssr: false });
 
@@ -148,6 +149,8 @@ function MainShell({ children }: { children: React.ReactNode }) {
             {/* Mise en retrait (spec 006) : seulement connecté ; l'avis se
                 charge lui-même et ne dit rien d'un soupçon. */}
             {session?.user?.id && <RetraitNotice />}
+            {/* Mise à jour de la politique (§13) : information, fermée pour de bon. */}
+            {session?.user?.id && <PolitiqueMajBanner />}
           </AnnonceProvider>
         }
       />
