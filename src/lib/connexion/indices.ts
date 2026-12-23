@@ -1,6 +1,7 @@
 import { getDb } from '@/lib/db';
 import { getClientIp } from '@/lib/client-ip';
 import { enregistrerSignal } from '@/lib/fraude/signaux';
+import { INDICES_CONNEXION_A_PARTIR_DU } from '@/lib/maj-politique';
 import { paysConnexion, paysDifferent, type Entetes } from './pays';
 import { categorieReseau } from './reseau';
 
@@ -26,6 +27,8 @@ const signalerPays = (userId: string, pays: string) =>
   enregistrerSignal({ userId, type: 'pays_connexion', force: 'faible', cle: pays, extrait: pays });
 
 export async function observerConnexion({ userId, headers }: { userId: string; headers: Entetes }): Promise<void> {
+  // Préavis de 15 jours promis par la politique : rien n'est relevé avant.
+  if (new Date() < INDICES_CONNEXION_A_PARTIR_DU) return;
   try {
     const pays = paysConnexion(headers);
     if (pays) {

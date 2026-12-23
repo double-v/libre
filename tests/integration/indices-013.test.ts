@@ -1,6 +1,6 @@
 // @vitest-environment node
 /** Indices de connexion (spec 013, US1 et US2) sur un vrai PostgreSQL. */
-import { vi, describe, it, expect, afterAll, afterEach } from 'vitest';
+import { vi, describe, it, expect, beforeEach, afterAll, afterEach } from 'vitest';
 
 const etat = vi.hoisted(() => ({ moi: '', apres: [] as Array<() => unknown> }));
 vi.mock('next-auth', () => ({ __esModule: true, default: vi.fn(), getServerSession: async () => ({ user: { id: etat.moi } }) }));
@@ -9,6 +9,7 @@ vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/ser
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import * as db from '@/lib/db';
+import { INDICES_CONNEXION_A_PARTIR_DU } from '@/lib/maj-politique';
 import { observerConnexion, reevaluerPays } from '@/lib/connexion/indices';
 import { BOITES_FRANCE, enFrance } from '@/lib/connexion/territoires';
 import { creerCompte, effacerPrefixe, prefixe } from './aides-hub';
@@ -27,10 +28,19 @@ const signaux = (userId: string) =>
 const vus = async (id: string) => (await db.getDb().user.findUniqueOrThrow({ where: { id }, select: { paysConnexionVus: true } })).paysConnexionVus;
 const signalPays = (c: string) => ({ type: 'pays_connexion', force: 'faible', extrait: c, cle: `pays_connexion:${c}` });
 
+// Seule `Date` est simulée : les minuteurs du pilote PostgreSQL restent réels.
+beforeEach(() => { vi.setSystemTime(INDICES_CONNEXION_A_PARTIR_DU); });
 afterAll(() => effacerPrefixe(P));
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('pays de connexion', () => {
+  it('avant la date annoncée aux membres, rien n’est relevé', async () => {
+    const id = await compte('FR');
+    vi.setSystemTime(new Date(INDICES_CONNEXION_A_PARTIR_DU.getTime() - 1));
+    await observerConnexion({ userId: id, headers: depuis('CI', '51.38.0.1') });
+    expect(await signaux(id)).toEqual([]);
+    expect(await vus(id)).toEqual([]);
+  });
   it('un autre pays lève un indice, une fois par pays', async () => {
     const id = await compte('FR');
     for (const p of ['CI', 'CI', 'SN', 'CI']) await observerConnexion({ userId: id, headers: depuis(p) });

@@ -1,3 +1,4 @@
+import { DATE_INDICES_CONNEXION } from '@/lib/maj-politique';
 import type { Metadata } from 'next';
 import { REGLES_RETENTION, regle } from '@/lib/retention/regles';
 
@@ -80,7 +81,7 @@ export default function ConfidentialitePage() {
         <li>User-Agent (collecté uniquement lors d&apos;un signalement de bug via le formulaire de feedback)</li>
         <li>Adresses IP : traitées au passage par Cloudflare et Vercel ; conservées par Libre seulement avec la trace de votre consentement (voir §5), et, à l&apos;inscription, sous la forme d&apos;une empreinte chiffrée gardée 7 jours (voir §4)</li>
         <li>Fuseau horaire de votre navigateur : comparé à la ville que vous saisissez à la main, puis oublié — il n&apos;est jamais enregistré</li>
-        <li>Pays de connexion : un simple code de pays (« FR », par exemple), relevé à l&apos;inscription et à la connexion, huit au plus, conservé avec votre compte. L&apos;adresse IP dont il est déduit n&apos;est pas conservée pour cela</li>
+        <li>Pays de connexion, à partir du {DATE_INDICES_CONNEXION} : un simple code de pays (« FR », par exemple), relevé à l&apos;inscription et à la connexion, huit au plus, conservé avec votre compte. L&apos;adresse IP dont il est déduit n&apos;est pas conservée pour cela</li>
         <li>Jour de votre dernière visite : seulement la date, sans l&apos;heure ni l&apos;historique de vos visites. Elle sert à nos statistiques de fréquentation et à l&apos;ordre de Découvrir. Elle n&apos;est jamais montrée aux autres membres.</li>
       </ul>
 
@@ -194,8 +195,8 @@ export default function ConfidentialitePage() {
           envoyés en rafale juste après l&apos;inscription, un vocabulaire typique des arnaques au
           paiement (coupons prépayés, rencontres tarifées), un appareil ou une adresse e-mail déjà
           utilisés par un compte banni, plusieurs inscriptions depuis la même connexion.
-          Nous comparons aussi le pays depuis lequel vous vous connectez à celui de votre ville, et nous
-          regardons si la connexion passe par un hébergeur informatique ou un VPN, grâce à une liste
+          À partir du {DATE_INDICES_CONNEXION}, nous comparons aussi le pays depuis lequel vous vous
+          connectez à celui de votre ville, et nous regardons si la connexion passe par un hébergeur informatique ou un VPN, grâce à une liste
           enregistrée sur nos serveurs. Ce contrôle ne fait appel à aucun service extérieur, et seul son
           résultat est conservé, jamais l&apos;adresse. Un voyage ou un VPN de protection sont courants : ces
           indices ne sanctionnent rien à eux seuls. Quand un
