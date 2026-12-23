@@ -56,9 +56,9 @@ const fakeDb = {
   encounter: table({ id: 'e', userA: MUTUEL, userB: MUTUEL, distanceM: 100, happenedAt: now }),
   block: table({ blockerId: TIERS, blockedId: CIBLE, createdAt: now }),
   report: table({ reporterId: TIERS, reportedId: CIBLE, reason: 'spam', description: 'd', status: 'pending', createdAt: now }),
-  verificationRequest: table({ status: 'pending', createdAt: now, resolvedAt: null }),
+  verificationRequest: table({ status: 'pending', createdAt: now, resolvedAt: null, selfieUrl: `/api/photos/${ME}%2Fverif%2Fs.jpg`, codeAttendu: 'SENTINELLE-CODE', codeLu: 'SENTINELLE-CODE', sansDonneesAppareil: true, reviewedBy: TIERS }),
   feedback: table({ category: 'bug', message: 'm', status: 'open', createdAt: now }),
-  consent: table({ type: 'cgu', version: '1', given: true, createdAt: now, withdrawnAt: null }),
+  consent: table({ type: 'cgu', version: '1', given: true, createdAt: now, withdrawnAt: null, ipAddress: '203.0.113.7', userAgent: 'Navigateur/1.0' }),
   profileAnswer: table({ questionKey: 'fait-rire', choices: [], text: 'Les chats.', status: 'published', createdAt: now, updatedAt: now }),
   // Spec 014 : le Passage. Chaque ligne porte les colonnes d'autrui en sentinelle.
   avatar: table({ userId: ME, config: { v: 2, ch: 3 }, version: 2, phrase: 'Je passe le soir.', updatedAt: now }),
@@ -94,6 +94,22 @@ describe('GET /api/users/me/export — identité des tiers', () => {
     expect(data.moderation.reportsMade[0].reportedId).toBe(CIBLE);
     expect(data.moderation.blocksMade[0].blockedId).toBe(CIBLE);
     expect(JSON.stringify(data.social.matches)).toContain(MUTUEL);
+  });
+
+  it('contient la trace relevée avec mon consentement : adresse IP et navigateur', async () => {
+    const { privacy } = await (await GET()).json();
+    expect(privacy.consents[0]).toMatchObject({ type: 'cgu', ipAddress: '203.0.113.7', userAgent: 'Navigateur/1.0' });
+    expect(fakeDb.consent.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: ME } }));
+  });
+
+  it('contient mon selfie, sans les indices de modération ni la personne qui a tranché', async () => {
+    const res = await GET();
+    const texte = await res.text();
+    expect(JSON.parse(texte).moderation.verificationRequests).toEqual([
+      { status: 'pending', createdAt: now.toISOString(), resolvedAt: null, selfieUrl: `/api/photos/${ME}%2Fverif%2Fs.jpg` },
+    ]);
+    expect(fakeDb.verificationRequest.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: ME } }));
+    expect(texte).not.toMatch(/SENTINELLE-CODE|"(codeAttendu|codeLu|sansDonneesAppareil|reviewedBy)"/);
   });
 
   // Spec 009 (FR-013) : les réponses aux questions sont des données du membre.

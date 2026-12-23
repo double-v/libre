@@ -125,7 +125,10 @@ export async function GET() {
       }),
       getDb().verificationRequest.findMany({
         where: { userId },
-        select: { status: true, createdAt: true, resolvedAt: true },
+        // `selfieUrl` : l'image envoyée est une donnée du membre, et la route des
+        // photos la lui ouvre. Le code lu et l'absence de données d'appareil
+        // sont des indices de modération : ils restent privés (spec 012).
+        select: { status: true, createdAt: true, resolvedAt: true, selfieUrl: true },
       }),
       getDb().feedback.findMany({
         where: { userId },
@@ -133,7 +136,10 @@ export async function GET() {
       }),
       getDb().consent.findMany({
         where: { userId },
-        select: { type: true, version: true, given: true, createdAt: true, withdrawnAt: true },
+        // L'adresse IP et le navigateur sont gardés comme preuve (art. 7.1) :
+        // le membre a le droit de voir ce qui a été relevé (art. 15). Ils
+        // valent `null` une fois la trace effacée par la purge.
+        select: { type: true, version: true, given: true, createdAt: true, withdrawnAt: true, ipAddress: true, userAgent: true },
       }),
       // Réponses aux questions de profil (spec 009, FR-013), retirées comprises.
       getDb().profileAnswer.findMany({
