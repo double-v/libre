@@ -78,7 +78,7 @@ export default function ConfidentialitePage() {
       <ul>
         <li>Identifiant d&apos;appareil (deviceId, stocké en localStorage)</li>
         <li>Jeton anti-robot Turnstile (Cloudflare, consulté puis supprimé)</li>
-        <li>User-Agent (collecté uniquement lors d&apos;un signalement de bug via le formulaire de feedback)</li>
+        <li>Navigateur utilisé (« user-agent ») : enregistré avec la trace de votre consentement (voir §5), avec un retour envoyé depuis le formulaire, et avec l&apos;abonnement aux notifications si vous l&apos;activez</li>
         <li>Adresses IP : traitées au passage par Cloudflare et Vercel ; conservées par Libre seulement avec la trace de votre consentement (voir §5), et, à l&apos;inscription, sous la forme d&apos;une empreinte chiffrée gardée 7 jours (voir §4)</li>
         <li>Fuseau horaire de votre navigateur : comparé à la ville que vous saisissez à la main, puis oublié — il n&apos;est jamais enregistré</li>
         <li>Pays de connexion, à partir du {DATE_INDICES_CONNEXION} : un simple code de pays (« FR », par exemple), relevé à l&apos;inscription et à la connexion, huit au plus, conservé avec votre compte. L&apos;adresse IP dont il est déduit n&apos;est pas conservée pour cela</li>

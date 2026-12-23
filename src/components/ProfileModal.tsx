@@ -9,6 +9,7 @@ import SensitivePhoto from '@/components/ui/SensitivePhoto';
 import ReportUserModal from '@/components/ui/ReportUserModal';
 import IntentionLine from '@/components/IntentionLine';
 import AnswerBlock from '@/components/AnswerBlock';
+import { useFocusTrap } from '@/hooks/useFocusTrap';
 import type { SerializedAnswer } from '@/lib/answers';
 
 interface PublicProfile {
@@ -77,6 +78,11 @@ export default function ProfileModal({ userId, open, onClose, viewerBand = null,
   const [error, setError] = useState<string | null>(null);
   const [selectedPhoto, setSelectedPhoto] = useState(0);
   const [safetyOpen, setSafetyOpen] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Un seul piège à la fois : la fenêtre signaler/bloquer a le sien. Deux
+  // pièges actifs se renverraient le focus à chaque Tab.
+  useFocusTrap(dialogRef, open && !safetyOpen);
 
   // Après une réponse donnée sur la fiche (spec 009) : relire la fiche sans
   // repasser par l'état de chargement, pour que la réponse de l'autre
@@ -186,7 +192,13 @@ export default function ProfileModal({ userId, open, onClose, viewerBand = null,
       className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm"
       onClick={handleBackdropClick}
     >
-      <div className="mx-4 w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl bg-surface shadow-xl">
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal={!safetyOpen}
+        aria-label={profile ? `Fiche de ${profile.displayName}` : 'Fiche du membre'}
+        className="mx-4 w-full max-w-md max-h-[85vh] overflow-y-auto rounded-2xl bg-surface shadow-xl"
+      >
         {/* Close button */}
         <button
           type="button"
