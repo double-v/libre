@@ -9,7 +9,7 @@
  * fonctionnalité future s'ajoute sans migration de données, dans un sens comme
  * dans l'autre.
  */
-export const FEATURES = ['checkin', 'crossings', 'passage', 'journal_comments'] as const;
+export const FEATURES = ['checkin', 'crossings', 'passage', 'journal_comments', 'accueil_auto'] as const;
 export type Feature = (typeof FEATURES)[number];
 export type Features = Record<Feature, boolean>;
 
@@ -17,7 +17,17 @@ export type Features = Record<Feature, boolean>;
  * État sans aucun geste admin — et état de repli sur panne de lecture : une
  * erreur ne coupe rien de ce qui tourne, et n'allume rien de ce qui attend.
  */
-export const DEFAUTS: Features = { checkin: true, crossings: true, passage: true, journal_comments: false };
+export const DEFAUTS: Features = { checkin: true, crossings: true, passage: true, journal_comments: false, accueil_auto: false };
+
+/**
+ * Réglages internes : jamais dans `GET /api/features`, qui est public. Dire
+ * que l'accueil est automatique renseignerait surtout les faux comptes.
+ */
+const INTERNES: ReadonlySet<Feature> = new Set(['accueil_auto']);
+
+export function featuresPubliques(features: Features): Partial<Features> {
+  return Object.fromEntries(FEATURES.filter((f) => !INTERNES.has(f)).map((f) => [f, features[f]]));
+}
 
 /** Ce que l'admin lit sur chaque interrupteur — libellé et ce que « coupé » produit. */
 export const COPY_FEATURES: Record<Feature, { libelle: string; effet: string }> = {
@@ -39,6 +49,10 @@ export const COPY_FEATURES: Record<Feature, { libelle: string; effet: string }> 
   journal_comments: {
     libelle: 'Commentaires du journal',
     effet: 'Coupé par défaut. À venir : allumé, les inscrits pourront commenter les nouvelles où les commentaires sont ouverts, après validation par l’équipe. Aujourd’hui, sans effet visible.',
+  },
+  accueil_auto: {
+    libelle: 'Accueil automatique des candidats',
+    effet: 'Coupé par défaut. Allumé, Libre s’ouvre tout seul aux comptes confirmés, créés depuis au moins 48 heures, avec un avatar et sans aucun indice ni signalement à trancher. Les autres restent dans la file d’accueil. Couper n’annule pas les accueils déjà faits.',
   },
 };
 

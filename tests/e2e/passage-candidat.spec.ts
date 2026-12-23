@@ -79,7 +79,7 @@ test('la messagerie et une conversation renvoient avec la phrase de la messageri
     await page.goto(chemin);
     await expect(page).toHaveURL(/\/passage\?ferme=(messages|chat)$/);
     const bloc = await accueil(page);
-    await expect(bloc.getByRole('status')).toHaveText(/^La messagerie s’ouvre après ton accueil par l’équipe\./);
+    await expect(bloc.getByRole('status')).toHaveText(/^La messagerie s’ouvre après ton accueil\./);
   }
   await c.close();
 });

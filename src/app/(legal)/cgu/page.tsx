@@ -11,7 +11,7 @@ export default function CGUPage() {
     <article className="prose prose-gray dark:prose-invert max-w-none">
       <h1>Conditions générales d&apos;utilisation</h1>
       <p className="text-sm text-muted">
-        Dernière mise à jour : 25 septembre 2026
+        Dernière mise à jour : 23 décembre 2026
       </p>
 
       {/* ─── 1. Objet ─── */}
@@ -63,8 +63,10 @@ export default function CGUPage() {
       <p>
         Un nouveau compte commence par le Passage, avec son propre profil et ses paramètres. Le reste du
         Service (Découvrir, la messagerie, les profils détaillés des autres membres) s&apos;ouvre après un
-        accueil décidé à la main par l&apos;équipe de Libre. Cet accueil ne s&apos;obtient pas par un nombre
-        de gestes ou de jours, et l&apos;équipe ne s&apos;engage sur aucun délai.
+        accueil. Il est décidé par l&apos;équipe de Libre, ou accordé automatiquement à un compte confirmé
+        qui a composé son avatar et ne présente rien à examiner. L&apos;application ne refuse jamais un
+        accueil : les autres comptes restent dans la file de l&apos;équipe, qui ne s&apos;engage sur aucun
+        délai.
       </p>
 
       {/* ─── 4. Compte utilisateur ─── */}

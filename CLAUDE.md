@@ -293,6 +293,12 @@ pas contre le confort du développement.
   **sans retrait** (RGPD art. 22) — le retrait reste un geste de modérateur.
   Journal : `adminId` nul = action automatique. Garde :
   `src/__tests__/city-label-never-leaks.test.ts`.
+- Indices de connexion (spec 013, #563/#564) : pays (`x-vercel-ip-country`
+  seul) et nature du réseau (table embarquée, générée par
+  `scripts/reseaux/generer-table.mjs`), observés après une inscription ou une
+  connexion **réussie** (`src/lib/connexion/`). `User.paysConnexionVus` et
+  `Profile.paysVille` sont **privés**, même pour soi ; l'adresse n'est ni
+  stockée ni journalisée. Même garde de non-fuite.
 - Selfie au code manuscrit (spec 012, US1/US2) : le serveur tire quatre
   chiffres 2–9 (`src/lib/verification/code.ts`), une ligne par membre dans
   `verification_codes`, écrasée à chaque tirage (révocation), effacée à la mise
@@ -359,6 +365,10 @@ pas contre le confort du développement.
 - Admin : `/admin/features` (`FeatureSwitches`) → `PUT /api/admin/features`,
   journalisé `SET_FEATURES`. App : `GET /api/features` + hook `useFeatures`
   (optimiste « tout activé », réponse normalisée : seul un `false` coupe).
+- `accueil_auto` (spec 014, FR-032 bis), **coupé par défaut** et interne (jamais
+  dans `GET /api/features`) : accueil sans modérateur des candidats sans rien à
+  examiner, déclenché par le trafic (`src/lib/passage/accueil-auto.ts`). Il
+  n'ouvre que ; aucun refus automatique (RGPD art. 22).
 - **Toute route API d'une fonctionnalité coupable commence par**
   `const refus = await gardeFeature('…'); if (refus) return refus;`
   (`src/lib/features-server.ts`, cache 15 s). Garde :

@@ -32,7 +32,7 @@ describe('useFeatures', () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('réseau')));
     const { result } = renderHook(() => useFeatures());
     await new Promise((r) => setTimeout(r, 20));
-    expect(result.current).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false });
+    expect(result.current).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false, accueil_auto: false });
   });
 
   it('une fonctionnalité coupée par défaut ne s’allume que sur un true explicite (spec 007)', async () => {

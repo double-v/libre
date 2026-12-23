@@ -408,7 +408,7 @@ export default function FicheMembre({
               <span className="text-xs text-muted">
                 {m.accueilAt
                   ? `Accueil ${ilYa(m.accueilAt, maintenant)}.`
-                  : 'Candidature : seuls le Passage et son profil lui sont ouverts, jusqu’à l’accueil par l’équipe.'}
+                  : 'Candidature : seuls le Passage et son profil lui sont ouverts, jusqu’à son accueil.'}
               </span>
             </Panneau>
           )}

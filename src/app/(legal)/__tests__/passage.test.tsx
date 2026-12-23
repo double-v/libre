@@ -3,7 +3,7 @@
  *
  * Corollaire de #328 : chaque promesse de la copie est adossée au code. La
  * durée vient de la règle de purge, la copie jointe à un signalement disparaît
- * avec lui, et l'accueil reste un geste d'admin.
+ * avec lui, et l'accueil automatique ne fait qu'ouvrir.
  */
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -24,17 +24,19 @@ describe('le Passage dans les pages légales', () => {
     expect(texte).toContain(`pendant ${JOURS} jours après leur envoi`);
     expect(texte).toMatch(/peut lire leurs derniers\s+échanges/);
     expect(texte).toMatch(/n.est visible que de\s+l.équipe/);
-    expect(texte).toMatch(/s.ouvre après un\s+accueil décidé à la main/);
+    expect(texte).toMatch(/accordé automatiquement à un compte confirmé/);
+    expect(texte).toMatch(/L.application ne refuse jamais un\s+accueil/);
     expect(texte).not.toMatch(/Carré/);
   });
 
-  it('Confidentialité : le Passage en clair, l’avatar, les pouces et l’accueil humain', () => {
+  it('Confidentialité : le Passage en clair, l’avatar, les pouces et l’accueil, jamais refusé par l’application', () => {
     const { container } = render(<Confidentialite />);
     const texte = container.textContent ?? '';
     expect(texte).toMatch(/Le Passage, lui, n.est pas chiffré/);
     expect(texte).toContain(`pendant ${JOURS} jours, puis effacés`);
     expect(texte).toMatch(/Pouces donnés après un échange au Passage, visibles de l.équipe seulement/);
-    expect(texte).toMatch(/toujours décidé par une personne, jamais par l.application/);
+    expect(texte).toMatch(/Elle ne refuse jamais un accueil/);
+    expect(texte).not.toMatch(/toujours décidé par une personne/);
     expect(texte).not.toMatch(/Carré/);
   });
 

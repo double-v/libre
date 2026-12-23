@@ -114,7 +114,7 @@ export const MOTIFS_SIGNALEMENT = Object.freeze([
 export const ACCUEIL_CANDIDAT = Object.freeze({
   titre: 'Bienvenue au Passage.',
   texte:
-    'Ici, tout commence par une promenade : laisse un mot aux personnes que tu croises, et compose ton avatar. Le reste de Libre s’ouvre ensuite : l’équipe accueille chaque nouvelle arrivée, à la main. Tu peux remplir ton profil dès maintenant.',
+    'Ici, tout commence par une promenade : compose ton avatar, puis laisse un mot aux personnes que tu croises. Ton avatar est la première étape de ton accueil, et le reste de Libre s’ouvre ensuite. Tu peux remplir ton profil dès maintenant.',
 });
 
 /**
@@ -124,13 +124,13 @@ export const ACCUEIL_CANDIDAT = Object.freeze({
  * l'accueil du candidat dit déjà ce qui s'ouvre ensuite.
  */
 const PHRASES_FERMEES: Readonly<Record<string, string>> = Object.freeze({
-  messages: 'La messagerie s’ouvre après ton accueil par l’équipe. En attendant, c’est ici, au Passage, qu’on se parle.',
-  crossings: 'Les Croisements s’ouvrent après ton accueil par l’équipe. En attendant, c’est ici, au Passage, qu’on se croise.',
+  messages: 'La messagerie s’ouvre après ton accueil. En attendant, c’est ici, au Passage, qu’on se parle.',
+  crossings: 'Les Croisements s’ouvrent après ton accueil. En attendant, c’est ici, au Passage, qu’on se croise.',
 });
 // Une conversation et l'ancienne page des matches mènent à la messagerie.
 const ALIAS_FERMEES: Readonly<Record<string, string>> = Object.freeze({ chat: 'messages', matches: 'messages' });
 const SANS_PHRASE: ReadonlySet<string> = new Set(['', 'discover', 'nearby']);
-const PHRASE_FERMEE_GENERALE = 'Cette partie de Libre s’ouvre après ton accueil par l’équipe. En attendant, tout commence ici, au Passage.';
+const PHRASE_FERMEE_GENERALE = 'Cette partie de Libre s’ouvre après ton accueil. En attendant, tout commence ici, au Passage.';
 
 /**
  * La phrase pour une section fermée, ou `null`. La valeur de l'URL ne
