@@ -27,7 +27,7 @@ const ilYA = (heures: number) => new Date(Date.now() - heures * HEURE);
 let n = 0;
 
 async function candidat(o: Partial<CompteFactice> = {}, avatar = true): Promise<string> {
-  const id = await creerCompte(P, { pseudo: `c${n++}`, accueilAt: null, createdAt: ilYA(49), ...o });
+  const id = await creerCompte(P, { pseudo: `c${n++}`, accueilAt: null, createdAt: ilYA(100), emailVerified: ilYA(49), ...o });
   if (avatar) await getDb().avatar.create({ data: { userId: id, config: {} } });
   return id;
 }
@@ -57,11 +57,26 @@ describe('accueil automatique', () => {
 
   const ecartes: Array<[string, () => Promise<string>]> = [
     ['un e-mail non confirmé', () => candidat({ emailVerified: null })],
-    ['un compte de 47 heures', () => candidat({ createdAt: ilYA(47) })],
+    ['un e-mail confirmé depuis 47 heures seulement', () => candidat({ emailVerified: ilYA(47) })],
     ['un compte sans avatar', () => candidat({}, false)],
     ['un compte banni', () => candidat({ isBanned: true })],
     ['un compte en retrait', () => candidat({ retraitAt: new Date() })],
     ['une invitation au selfie sans suite', () => candidat({ verifInviteeAt: new Date() })],
+    ...(['pending', 'rejected'] as const).map((status): [string, () => Promise<string>] => [`un selfie ${status}`, async () => {
+      const id = await candidat();
+      await getDb().verificationRequest.create({ data: { userId: id, selfieUrl: 'x', status } });
+      return id;
+    }]),
+    ['un avertissement déjà donné', async () => {
+      const id = await candidat();
+      await getDb().moderationLog.create({ data: { adminId: null, targetUserId: id, action: 'WARNING' } });
+      return id;
+    }],
+    ['un pays étranger sans ville à comparer', async () => {
+      const id = await candidat();
+      await getDb().user.update({ where: { id }, data: { paysConnexionVus: ['FR', 'CI'] } });
+      return id;
+    }],
     ['un seul signal faible', async () => { const id = await candidat(); await signal(id); return id; }],
     ['un signal postérieur à la décision du modérateur', async () => {
       const id = await candidat();
@@ -99,6 +114,8 @@ describe('accueil automatique', () => {
     await signal(tranche, ilYA(3));
     await getDb().profileReview.create({ data: { userId: tranche, decision: 'rien', decidedAt: ilYA(2) } });
     const verifie = await candidat({ verifInviteeAt: ilYA(5), isVerified: true });
+    await getDb().verificationRequest.createMany({ data: ['rejected', 'approved'].map((status) => ({ userId: verifie, selfieUrl: 'x', status })) });
+    await getDb().user.update({ where: { id: verifie }, data: { paysConnexionVus: ['BE'], profile: { update: { paysVille: 'BE' } } } });
     await accueillirEnAttente();
     expect((await compte(tranche)).accueilAt).not.toBeNull();
     expect((await compte(verifie)).accueilAt).not.toBeNull();

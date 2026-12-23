@@ -17,7 +17,11 @@ import { buildPayload, sendPushToUser } from '@/lib/push/server';
  * Coupé par défaut (`accueil_auto`) ; une panne de lecture le laisse coupé.
  */
 
-/** Le temps que les analyses d'inscription et les premiers signalements arrivent. */
+/**
+ * Le temps que les analyses et les premiers signalements arrivent. Il court
+ * depuis la confirmation de l'e-mail : avant elle, on ne peut pas se connecter,
+ * et un compte qui dort n'apprend rien à personne.
+ */
 export const DELAI_HEURES = 48;
 /** Un passage reste court (offre Hobby de Vercel) ; le reste attend le suivant. */
 export const TAILLE_LOT = 20;
@@ -30,12 +34,13 @@ export const INTERVALLE_MS = 5 * 60_000;
  * les deux ne passe pas.
  *
  * Un signal compte tant qu'un modérateur ne l'a pas tranché, même faible et
- * même seul : la machine n'arbitre pas un doute.
+ * même seul : la machine n'arbitre pas un doute. Même prudence pour un selfie
+ * en attente ou refusé, un avertissement déjà donné, et un pays de connexion
+ * étranger qu'aucune ville ne permet de comparer.
  */
 const accueillable = Prisma.sql`
   u.accueil_at IS NULL
-  AND u."emailVerified" IS NOT NULL
-  AND u."createdAt" <= (now() AT TIME ZONE 'UTC') - make_interval(hours => ${DELAI_HEURES}::int)
+  AND u."emailVerified" <= (now() AT TIME ZONE 'UTC') - make_interval(hours => ${DELAI_HEURES}::int)
   AND NOT u."isBanned"
   AND u."retraitAt" IS NULL
   AND NOT u."mustRenameDisplayName"
@@ -43,6 +48,15 @@ const accueillable = Prisma.sql`
   AND (u.square_banned_until IS NULL OR u.square_banned_until <= (now() AT TIME ZONE 'UTC'))
   AND EXISTS (SELECT 1 FROM avatars a WHERE a.user_id = u.id)
   AND NOT EXISTS (SELECT 1 FROM reports r WHERE r."reportedId" = u.id AND r.status = 'pending')
+  AND NOT EXISTS (
+    SELECT 1 FROM verification_requests v
+    WHERE v."userId" = u.id AND (v.status = 'pending' OR (v.status = 'rejected' AND NOT u."isVerified"))
+  )
+  AND NOT EXISTS (SELECT 1 FROM moderation_logs l WHERE l."targetUserId" = u.id AND l.action = 'WARNING')
+  AND NOT (
+    EXISTS (SELECT 1 FROM unnest(u.pays_connexion_vus) AS vu(pays) WHERE vu.pays <> 'FR')
+    AND NOT EXISTS (SELECT 1 FROM profiles p WHERE p."userId" = u.id AND p.pays_ville IS NOT NULL)
+  )
   AND NOT EXISTS (
     SELECT 1 FROM profile_signals s
     LEFT JOIN profile_reviews pr ON pr."userId" = s."userId"

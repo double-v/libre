@@ -1,4 +1,4 @@
-import { CODES_OUTRE_MER, enFrance } from './territoires';
+import { CODES_OUTRE_MER, CODES_VOISINS, dansUneBoite, enFrance } from './territoires';
 
 /**
  * Pays de connexion et pays de la ville (spec 013, R1 et R4). Fonctions pures.
@@ -53,11 +53,16 @@ export function paysConnexion(headers: Entetes): string | null {
 /**
  * Les coordonnées d'abord : le nom de pays vient du client, et des
  * coordonnées lyonnaises avec « Côte d'Ivoire » éviteraient sinon l'indice.
+ * Un pays **voisin** est cru, lui, car les boîtes débordent. Mentir ainsi ne
+ * sert à rien depuis un pays lointain : il diffère aussi du voisin.
  */
 export function paysVille(position: { lat: number; lng: number } | null, nomPays?: string | null): string | null {
   if (!position) return null;
-  if (enFrance(position.lat, position.lng)) return 'FR';
   const code = nomPays ? codeDuNom(nomPays) : null;
+  if (dansUneBoite(position.lat, position.lng)) {
+    if (code && CODES_VOISINS.has(code)) return code;
+    return nomPays || enFrance(position.lat, position.lng) ? 'FR' : null;
+  }
   return code ? ramener(code) : null;
 }
 

@@ -47,6 +47,18 @@ describe('paysVille (M1)', () => {
   it.each([["Côte d'Ivoire", 'CI'], ['Côte d’Ivoire', 'CI'], ['cote d’ivoire', 'CI'], ['Sénégal', 'SN'], ['Allemagne', 'DE'], ['Belgique', 'BE'], ['Suisse', 'CH']])('hors de France, « %s » donne %s', (nom, code) => {
     expect(paysVille({ lat: 5.35, lng: -4.02 }, nom)).toBe(code);
   });
+  it.each([
+    ['Gand', 51.05, 3.72, 'Belgique', 'BE'], ['Tournai', 50.6, 3.39, 'Belgique', 'BE'], ['Mons', 50.45, 3.95, 'Belgique', 'BE'],
+    ['Ypres', 50.85, 2.88, 'Belgique', 'BE'], ['Arlon', 49.68, 5.82, 'Belgique', 'BE'], ['Esch', 49.5, 5.98, 'Luxembourg', 'LU'],
+    ['Sarrebruck', 49.23, 7, 'Allemagne', 'DE'], ['Fribourg-en-Brisgau', 47.99, 7.85, 'Allemagne', 'DE'], ['Kehl', 48.57, 7.81, 'Allemagne', 'DE'],
+    ['Bâle', 47.56, 7.59, 'Suisse', 'CH'], ['Nyon', 46.38, 6.24, 'Suisse', 'CH'], ['Monaco', 43.73, 7.42, 'Monaco', 'MC'],
+    ['Irun', 43.34, -1.79, 'Espagne', 'ES'], ['Jersey', 49.19, -2.11, 'Jersey', 'JE'], ['Philipsburg', 18.02, -63.05, 'Saint-Martin (partie néerlandaise)', 'SX'],
+  ])('%s, chez un voisin : son pays avec un nom, aucune conclusion sans', (_v, lat, lng, nom, code) => {
+    expect(paysVille({ lat, lng }, nom)).toBe(code);
+    expect(paysVille({ lat, lng })).toBeNull();
+    // Un nom lointain dans une zone frontière reste un mensonge (M1).
+    expect(paysVille({ lat, lng }, "Côte d'Ivoire")).toBe('FR');
+  });
   it('sans position ou avec un nom inconnu, ne conclut pas', () => {
     expect(paysVille(null, 'France')).toBeNull();
     expect(paysVille({ lat: 5.35, lng: -4.02 }, 'Atlantide')).toBeNull();

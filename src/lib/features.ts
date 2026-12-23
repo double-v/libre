@@ -52,7 +52,7 @@ export const COPY_FEATURES: Record<Feature, { libelle: string; effet: string }> 
   },
   accueil_auto: {
     libelle: 'Accueil automatique des candidats',
-    effet: 'Coupé par défaut. Allumé, Libre s’ouvre tout seul aux comptes confirmés, créés depuis au moins 48 heures, avec un avatar et sans aucun indice ni signalement à trancher. Les autres restent dans la file d’accueil. Couper n’annule pas les accueils déjà faits.',
+    effet: 'Coupé par défaut. Allumé, Libre s’ouvre tout seul aux comptes dont l’e-mail est confirmé depuis au moins 48 heures, avec un avatar et sans rien à examiner (indice, signalement, selfie, avertissement). Les autres restent dans la file d’accueil. Couper n’annule pas les accueils déjà faits.',
   },
 };
 

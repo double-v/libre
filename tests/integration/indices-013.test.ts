@@ -11,7 +11,7 @@ import path from 'node:path';
 import * as db from '@/lib/db';
 import { INDICES_CONNEXION_A_PARTIR_DU } from '@/lib/maj-politique';
 import { observerConnexion, reevaluerPays } from '@/lib/connexion/indices';
-import { BOITES_FRANCE, enFrance } from '@/lib/connexion/territoires';
+import { BOITES_FRANCE, ZONES_FRONTIERE, enFrance } from '@/lib/connexion/territoires';
 import { creerCompte, effacerPrefixe, prefixe } from './aides-hub';
 
 const P = prefixe('indices-013');
@@ -124,7 +124,7 @@ describe('remplissage de la migration', () => {
   const sql = readFileSync(path.resolve(__dirname, '../../prisma/migrations/20261223150000_indices_connexion/migration.sql'), 'utf8');
   const condition = sql.slice(sql.indexOf('WHERE') + 5, sql.lastIndexOf(';'));
   const points: Array<[number, number]> = [[0, 0], [50.85, 4.35], [46.2, 6.14], [5.35, -4.02]];
-  for (const z of BOITES_FRANCE) {
+  for (const z of [...BOITES_FRANCE, ...ZONES_FRONTIERE]) {
     const e = 0.01;
     points.push([(z.sud + z.nord) / 2, (z.ouest + z.est) / 2]);
     for (const la of [z.sud, z.nord]) for (const ln of [z.ouest, z.est]) for (const s of [-e, e]) points.push([la + s, ln + s]);

@@ -450,9 +450,9 @@ export default function ConfidentialitePage() {
       </p>
       <p>
         Un nouveau compte commence par le Passage, et le reste de Libre s&apos;ouvre après son accueil.
-        L&apos;application peut l&apos;accorder automatiquement à un compte créé depuis un certain temps,
-        dont l&apos;adresse e-mail est confirmée, qui a composé son avatar et qui ne porte ni indice de
-        fiabilité ni signalement à examiner. Elle ne refuse jamais un accueil : dans tous les autres cas,
+        L&apos;application peut l&apos;accorder automatiquement à un compte dont l&apos;adresse e-mail est
+        confirmée depuis un certain temps, qui a composé son avatar et qui ne porte rien à examiner, comme
+        un indice de fiabilité, un signalement ou une vérification en cours. Elle ne refuse jamais un accueil : dans tous les autres cas,
         la décision revient à une personne de l&apos;équipe. Si votre compte attend, vous pouvez demander
         qu&apos;une personne l&apos;examine en écrivant à{' '}
         <a href="mailto:dpo@getlibre.fr">dpo@getlibre.fr</a>. Les pouces reçus au Passage éclairent
