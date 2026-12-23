@@ -7,7 +7,7 @@
  *
  * Returns 'unknown' if no IP can be determined (e.g. direct call in tests).
  */
-export function getClientIp(request: Request): string {
+export function getClientIp(request: Pick<Request, 'headers'>): string {
   const xff = request.headers.get('x-forwarded-for');
   if (xff) {
     const first = xff.split(',')[0]?.trim();

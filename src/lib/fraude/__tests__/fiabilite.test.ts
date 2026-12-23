@@ -11,6 +11,8 @@ describe('douteSerieux (FR-014)', () => {
     ['un indice faible seul', [s('appareil_partage', 'faible')], false],
     ['deux faibles de types différents', [s('appareil_partage', 'faible'), s('fuseau_incoherent', 'faible')], false],
     ['trois faibles du même type', [s('appareil_partage', 'faible'), s('appareil_partage', 'faible'), s('appareil_partage', 'faible')], false],
+    ['pays et réseau de connexion seulement (spec 013)', [s('pays_connexion', 'faible'), s('reseau_masque', 'faible')], false],
+    ['pays, réseau et fuseau (spec 013)', [s('pays_connexion', 'faible'), s('reseau_masque', 'faible'), s('fuseau_incoherent', 'faible')], true],
     ['trois faibles de types différents', [s('appareil_partage', 'faible'), s('fuseau_incoherent', 'faible'), s('profil_express', 'faible')], true],
   ])('%s → %s', (_l, signaux, attendu) => {
     expect(douteSerieux(signaux)).toBe(attendu);

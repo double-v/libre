@@ -53,6 +53,7 @@ describe('roundDistanceKm', () => {
 // === Integration tests for POST /api/geoloc/update ===
 
 const mockGetServerSession = vi.fn();
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: vi.fn() }));
 vi.mock('next-auth', () => ({
   __esModule: true,
   default: vi.fn(),

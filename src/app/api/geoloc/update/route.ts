@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { getDb } from '@/lib/db';
 import { authOptions } from '@/lib/auth';
@@ -7,6 +7,8 @@ import { haversineDistance, roundDistance, isWithinRadius } from '@/lib/geoloc';
 import { rateLimit, limits } from '@/lib/rate-limit';
 import { estVisible } from '@/lib/fraude/visibilite';
 import { exigerAccueil } from '@/lib/passage/acces';
+import { paysVille } from '@/lib/connexion/pays';
+import { reevaluerPays } from '@/lib/connexion/indices';
 
 const CROSSING_RADIUS_M = 500;
 const CROSSING_COOLDOWN_H = 24;
@@ -60,11 +62,12 @@ export async function POST(request: Request) {
       }
     }
 
+    const pays = paysVille({ lat: safeLat, lng: safeLng });
     await getDb().profile.upsert({
       where: { userId },
       // « La dernière source qui parle » (spec 004) : l'appareil reprend la
       // main sur une ville saisie à la main, et le libellé privé s'efface.
-      update: { lastKnownLat: safeLat, lastKnownLng: safeLng, lastGeolocAt: new Date(), positionSource: 'device', cityLabel: null },
+      update: { lastKnownLat: safeLat, lastKnownLng: safeLng, lastGeolocAt: new Date(), positionSource: 'device', cityLabel: null, paysVille: pays },
       create: {
         userId,
         lastKnownLat: safeLat,
@@ -72,8 +75,10 @@ export async function POST(request: Request) {
         lastGeolocAt: new Date(),
         positionSource: 'device',
         cityLabel: null,
+        paysVille: pays,
       },
     });
+    after(() => reevaluerPays(userId));
 
     // Spec 014 (sas) : un candidat enregistre sa position (le Passage en tire
     // ses quartiers), mais ne croise personne : aucun croisement créé, aucun

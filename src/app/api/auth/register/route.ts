@@ -9,6 +9,7 @@ import { sendVerificationEmail } from '@/lib/email-send';
 import { rateLimit, limits } from '@/lib/rate-limit';
 import { getClientIp } from '@/lib/client-ip';
 import { analyserInscription } from '@/lib/fraude/inscription';
+import { observerConnexion } from '@/lib/connexion/indices';
 import { TEMPS_MIN } from '@/lib/appat';
 
 // Startup validation: TURNSTILE_SECRET_KEY and TURNSTILE_SITE_KEY must be
@@ -208,6 +209,8 @@ export async function POST(request: Request) {
     // Spec 010 : retour d'un banni, appareil partagé, inscriptions groupées.
     // Après la réponse ; aucune valeur en clair ne quitte cette requête.
     after(() => analyserInscription({ userId: user.id, deviceId, normalizedEmail, ip }));
+    // Spec 013 : pays et nature du réseau, sans jamais garder l'adresse.
+    after(() => observerConnexion({ userId: user.id, headers: request.headers }));
 
     return NextResponse.json({ user }, { status: 201 });
   } catch (error) {
