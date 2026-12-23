@@ -23,6 +23,7 @@ const profileUpsert = vi.fn(async () => ({}));
 const profileFindMany = vi.fn(async () => []);
 const profileFindFirst = vi.fn(async () => null);
 
+vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: vi.fn() }));
 vi.mock('next-auth', () => ({ __esModule: true, default: vi.fn(), getServerSession: vi.fn(async () => ({ user: { id: MOI } })) }));
 vi.mock('@/lib/auth', () => ({ __esModule: true, authOptions: {} }));
 vi.mock('@/lib/db', () => ({

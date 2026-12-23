@@ -24,6 +24,9 @@ export const LIBELLES_SIGNAL: Record<string, string> = {
   inscriptions_groupees: 'Plusieurs inscriptions depuis la même connexion',
   fuseau_incoherent: 'Fuseau horaire loin de la ville indiquée',
   profil_express: 'Profil rempli et likes envoyés en quelques minutes',
+  // Spec 013.
+  pays_connexion: 'Connexion depuis un autre pays que celui de sa ville',
+  reseau_masque: 'Connexion par un réseau d’hébergement ou un VPN',
   // Spec 014.
   pouce_empreinte: 'Pouce reçu d’un compte qui partage son appareil',
   pouces_anneau: 'Pouces échangés seulement avec un autre compte',
@@ -41,6 +44,8 @@ export const MENTION_LEGITIME: Record<string, string> = {
   inscriptions_groupees: 'Peut être légitime : même box, même lieu public.',
   fuseau_incoherent: 'Peut être légitime : voyage ou expatriation.',
   profil_express: 'Peut être légitime : personne efficace.',
+  pays_connexion: 'Peut être légitime : voyage, expatriation ou vie près d’une frontière.',
+  reseau_masque: 'Peut être légitime : réseau d’entreprise ou d’école, VPN de protection, Cloudflare WARP.',
   pouces_anneau: 'Peut être légitime : une seule belle rencontre de part et d’autre.',
   liens_herites: 'Peut être légitime : appareil de couple ou de famille.',
   messagerie_nommee: 'Peut être légitime : « pas d’Insta » se lit aussi dans une bio honnête.',

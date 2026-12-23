@@ -87,7 +87,8 @@ export async function deciderProfil(
  * gagnant les crée, donc jamais deux fois. Rend les comptes avec qui un
  * match vient de naître, pour que la route les prévienne.
  *
- * Aucun pouce n'est exigé : l'accueil reste une décision humaine (FR-032).
+ * Aucun pouce n'est exigé. L'accueil sans modérateur a ses propres conditions
+ * et son propre chemin : `lib/passage/accueil-auto.ts`.
  * L'accueil n'a pas de retour en arrière dans ce lot.
  */
 export async function accueillir(adminId: string, userId: string): Promise<'introuvable' | 'deja' | { matchesAvec: string[] }> {
@@ -119,7 +120,7 @@ type Tx = Parameters<Parameters<ReturnType<typeof getDb>['$transaction']>[0]>[0]
  * - aucun blocage, dans un sens ou dans l'autre ;
  * - pas de match déjà là (un match d'avant la migration n'est pas doublé).
  */
-async function creerMatchesDifferes(tx: Tx, userId: string): Promise<string[]> {
+export async function creerMatchesDifferes(tx: Tx, userId: string): Promise<string[]> {
   const moi = await tx.user.findUnique({ where: { id: userId }, select: { isBanned: true, retraitAt: true } });
   if (!moi || moi.isBanned || moi.retraitAt) return [];
 

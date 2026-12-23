@@ -46,12 +46,12 @@ describe('FeatureSwitches', () => {
     const passage = await screen.findByRole('switch', { name: /le passage/i });
     await user.click(passage);
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toEqual({ checkin: true, crossings: true, passage: false, journal_comments: false });
+    expect(puts[0]).toEqual({ checkin: true, crossings: true, passage: false, journal_comments: false, accueil_auto: false });
     expect(passage).toHaveAttribute('aria-checked', 'false');
   });
 
   it('les commentaires du journal : coupés par défaut, allumables (spec 007, FR-023)', async () => {
-    stubFetch({ checkin: true, crossings: true, passage: true, journal_comments: false });
+    stubFetch({ checkin: true, crossings: true, passage: true, journal_comments: false, accueil_auto: false });
     const user = userEvent.setup();
     render(<FeatureSwitches />);
     const commentaires = await screen.findByRole('switch', { name: /commentaires du journal/i });
@@ -59,7 +59,7 @@ describe('FeatureSwitches', () => {
     expect(screen.getByText(/À venir/)).toBeInTheDocument();
     await user.click(commentaires);
     await waitFor(() => expect(puts).toHaveLength(1));
-    expect(puts[0]).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: true });
+    expect(puts[0]).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: true, accueil_auto: false });
   });
 
   it('avant la réponse du serveur, chaque interrupteur montre son défaut', () => {

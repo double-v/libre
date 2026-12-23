@@ -1,4 +1,6 @@
 import { NextResponse, after } from 'next/server';
+import { paysVille } from '@/lib/connexion/pays';
+import { reevaluerPays } from '@/lib/connexion/indices';
 import { nextStep } from '@/lib/onboarding';
 import { getServerSession } from 'next-auth';
 import { getDb } from '@/lib/db';
@@ -23,7 +25,7 @@ export async function GET() {
 
     const user = await getDb().user.findUnique({
       where: { id: session.user.id },
-      select: { displayName: true, isVerified: true, mustRenameDisplayName: true, retraitAt: true, verifInviteeAt: true, profile: true },
+      select: { displayName: true, isVerified: true, mustRenameDisplayName: true, retraitAt: true, verifInviteeAt: true, profile: { omit: { paysVille: true } } },
     });
 
     if (!user) {
@@ -165,8 +167,9 @@ export async function PUT(request: Request) {
             lastGeolocAt: new Date(),
             positionSource: 'city',
             cityLabel: formatCityLabel(data.city),
+            paysVille: paysVille({ lat: data.city.lat, lng: data.city.lng }, data.city.country),
           }
-        : { lastKnownLat: 0, lastKnownLng: 0, lastGeolocAt: null, positionSource: null, cityLabel: null };
+        : { lastKnownLat: 0, lastKnownLng: 0, lastGeolocAt: null, positionSource: null, cityLabel: null, paysVille: null };
       Object.assign(updateData, position);
       Object.assign(createData, position);
     }
@@ -175,6 +178,8 @@ export async function PUT(request: Request) {
       where: { userId: session.user.id },
       update: updateData,
       create: createData as never,
+      // Spec 013 : déduit pour la modération, jamais renvoyé.
+      omit: { paysVille: true },
     });
 
     // Spec 010 : vocabulaire d'arnaque dans la bio (signal, jamais de refus)
@@ -194,6 +199,7 @@ export async function PUT(request: Request) {
       if (ville && fuseauIncoherent(fuseau, ville.country)) {
         await enregistrerSignal({ userId, type: 'fuseau_incoherent', force: 'faible', cle: 'fuseau' });
       }
+      if (ville) await reevaluerPays(userId);
     });
 
     return NextResponse.json({ profile }, { status: 200 });

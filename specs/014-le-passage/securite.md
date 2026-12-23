@@ -23,6 +23,7 @@ Le dépôt est public : l'attaquant connaît le code, les seuils, les paliers et
 | P2 | Une route ajoutée plus tard oublie la garde | La même garde de fichiers échoue sur toute route sans décision explicite | R3 |
 | P3 | Un statut d'accueil périmé dans un jeton | Le statut est lu en base, jamais dans le JWT. Cache du proxy limité à 30 s | R1 |
 | P4 | Un double accueil, ou un accueil concurrent par deux admins | `UPDATE … WHERE accueil_at IS NULL`, journal unique | FR-033 |
+| P4 bis | L'accueil automatique ouvre à un compte banni, signalé ou douteux entre la sélection et l'écriture, ou à un faux compte patient | Mêmes conditions dans le `SELECT` et l'`UPDATE` ; tout signal non tranché, même faible, laisse le compte à l'équipe ; interrupteur coupé par défaut et non public. Risque résiduel assumé : un faux profil sans aucun signal passe, et relève alors des signalements | FR-032 bis |
 | P5 | Énumération du statut d'autrui (qui est candidat ?) | `accueilAt` est privé, ajouté à la garde de non-fuite. `GET /api/passage` ne le renvoie que pour soi | FR-034 |
 
 ### Cooptation et pouce (US5)

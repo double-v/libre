@@ -41,8 +41,12 @@ model User {
   /// ferme par défaut un compte créé hors de l'inscription (seed, script).
   /// Lue en base à chaque garde, jamais dans le JWT. Privée.
   accueilAt         DateTime? @map("accueil_at")
-  /// Admin qui a accueilli ; nul = accueil par la migration de l'existant.
+  /// Admin qui a accueilli ; nul = accueil par la migration de
+  /// l'existant, ou accueil automatique (journal `ACCUEIL` sans auteur).
   accueilPar        String?   @map("accueil_par") @db.Uuid
+  /// Spec 013 : pays (codes ISO, outre-mer ramené à FR) vus à l'inscription et
+  /// aux connexions, 8 au plus, sans adresse. Privée — jamais dans une réponse.
+  paysConnexionVus  String[]  @default([]) @map("pays_connexion_vus")
 
   profile              Profile?
   profileAnswers       ProfileAnswer[]
@@ -154,6 +158,9 @@ model Profile {
   // null ; un profil d'avant la feature avec une position se lit 'device'.
   positionSource        String?   @map("position_source")
   cityLabel             String?   @map("city_label")
+  /// Spec 013 : pays déduit par le serveur des coordonnées, jamais repris du
+  /// client. Privée, comme la ville.
+  paysVille             String?   @map("pays_ville") @db.Char(2)
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
@@ -202,6 +209,7 @@ model ProfileSignal {
   /// (spec 010) bloque_repetition · retour_banni · lexique_arnaque ·
   /// likes_rafale · verification_refusee · appareil_partage ·
   /// inscriptions_groupees · fuseau_incoherent · profil_express ·
+  /// (spec 013) pays_connexion · reseau_masque ·
   /// (spec 014) pouce_empreinte · pouces_anneau
   type        String
   /// faible · fort

@@ -119,7 +119,7 @@ export const authOptions: NextAuthOptions = {
         password: { label: 'Password', type: 'password' },
         turnstileToken: { label: 'Captcha', type: 'text' },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) {
           return null;
         }
@@ -163,6 +163,16 @@ export const authOptions: NextAuthOptions = {
 
         if (user.isBanned) {
           throw new Error('ACCOUNT_BANNED');
+        }
+
+        // Spec 013 : ici seulement, une fois tout vérifié. Un échec ne doit
+        // rien écrire sur le compte visé (M4), et l'observation ne doit
+        // jamais empêcher de se connecter.
+        try {
+          const [{ after }, { observerConnexion }] = await Promise.all([import('next/server'), import('@/lib/connexion/indices')]);
+          after(() => observerConnexion({ userId: user.id, headers: req?.headers ?? {} }));
+        } catch (err) {
+          console.warn('connexion.indices.echec', { err: err instanceof Error ? err.name : 'inconnu' });
         }
 
         return {

@@ -88,7 +88,7 @@ export default function PassageReglages() {
         Le pouce du Passage
       </h2>
       <p className="mt-1 text-sm text-muted">
-        Le pouce n’est jamais une clé : il éclaire une candidature, l’accueil reste un geste de l’équipe.
+        Le pouce n’est jamais une clé : il éclaire une candidature, sans jamais décider d’un accueil.
       </p>
       <form className="mt-4 space-y-4" onSubmit={enregistrer} noValidate>
         {CHAMPS.map(({ cle, label, hint }) => (

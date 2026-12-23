@@ -106,6 +106,7 @@ function profileOf(userId: string, user: Record<string, unknown>) {
     // parcours d'accueil (spec 005).
     positionSource: 'city',
     cityLabel: SENTINEL,
+    paysVille: SENTINEL,
     onboardingStep: 1,
     user,
   };
@@ -131,6 +132,8 @@ function userOf(id: string, name: string) {
     // Spec 011 (#498) : présence et préavis, privés.
     lastSeenAt: new Date(),
     preavisInactiviteAt: new Date(),
+    // Spec 013 : pays de connexion, privés.
+    paysConnexionVus: [SENTINEL],
     // Spec 012 : code en cours et lecture automatique, privés sur TOUS les comptes.
     verificationCode: { code: SENTINEL_CODE, expireAt: new Date() },
     verificationRequests: [{ codeAttendu: SENTINEL_CODE, codeLu: SENTINEL_CODE, sansDonneesAppareil: true, vueAt: null }],
@@ -201,6 +204,9 @@ function sansSignaux(text: string, cas = '') {
   // Spec 011.
   expect(text, cas).not.toContain('lastSeenAt');
   expect(text, cas).not.toContain('preavisInactiviteAt');
+  // Spec 013.
+  expect(text, cas).not.toContain('paysVille');
+  expect(text, cas).not.toContain('paysConnexionVus');
   // Spec 012.
   expect(text, cas).not.toContain(SENTINEL_CODE);
   expect(text, cas).not.toMatch(/verificationCode|codeAttendu|codeLu|sansDonneesAppareil|verificationRequests/);

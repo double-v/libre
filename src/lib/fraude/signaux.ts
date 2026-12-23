@@ -32,6 +32,9 @@ export type TypeSignal =
   | 'inscriptions_groupees'
   | 'fuseau_incoherent'
   | 'profil_express'
+  // Spec 013 — indices de connexion (faibles, contexte).
+  | 'pays_connexion'
+  | 'reseau_masque'
   // Spec 014 (R9) — le pouce du Passage : une empreinte partagée (fort), un
   // anneau de pouces entre deux comptes (faible, contexte).
   | 'pouce_empreinte'

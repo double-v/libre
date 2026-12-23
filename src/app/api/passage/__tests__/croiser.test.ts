@@ -139,7 +139,7 @@ describe('une 404 identique dans tous les autres cas (P13)', () => {
     ['jeton absent', () => null],
     ['jeton vide', () => ''],
     ['jeton forgé (aléatoire, bonne longueur)', () => Buffer.from(crypto.getRandomValues(new Uint8Array(52))).toString('base64url')],
-    ['jeton altéré', () => { const j = jetonDe(VOISIN); return (j[5] === 'A' ? 'B' : 'A') + j.slice(1); }],
+    ['jeton altéré', () => { const j = jetonDe(VOISIN); return (j[0] === 'A' ? 'B' : 'A') + j.slice(1); }],
     ['jeton expiré', () => jetonDe(VOISIN, Date.now() - DUREE_JETON_MS - 1)],
     ['identifiant en clair', () => VOISIN],
     ['soi-même', () => jetonDe(ME)],

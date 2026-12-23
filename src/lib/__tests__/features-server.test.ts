@@ -34,7 +34,7 @@ describe('features-server (#418)', () => {
   it('sur panne de lecture, retombe sur les défauts : ne coupe rien, n’allume rien', async () => {
     fakeDb.siteConfig.findUnique.mockRejectedValue(new Error('boom'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    expect(await getFeatures()).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false });
+    expect(await getFeatures()).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false, accueil_auto: false });
   });
 
   it('lit aussi la liste des fonctionnalités activées (spec 007, R4)', async () => {

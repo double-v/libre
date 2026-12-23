@@ -9,7 +9,7 @@ import { featuresDepuisConfig, configDepuisFeatures, estFeature, DEFAUTS, FEATUR
 
 describe('features (#418, spec 007)', () => {
   it('listes vides ou absentes ⇒ les défauts : trois activées, commentaires du journal coupés', () => {
-    expect(DEFAUTS).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false });
+    expect(DEFAUTS).toEqual({ checkin: true, crossings: true, passage: true, journal_comments: false, accueil_auto: false });
     expect(featuresDepuisConfig([], [])).toEqual(DEFAUTS);
     expect(featuresDepuisConfig(undefined, undefined)).toEqual(DEFAUTS);
     expect(featuresDepuisConfig(null, null)).toEqual(DEFAUTS);
@@ -24,7 +24,7 @@ describe('features (#418, spec 007)', () => {
     expect(featuresDepuisConfig(['passage'], ['passage'])).toEqual({ ...DEFAUTS, passage: false });
   });
   it('aller-retour stable vers les deux listes à stocker', () => {
-    const f = { checkin: false, crossings: true, passage: false, journal_comments: true };
+    const f = { checkin: false, crossings: true, passage: false, journal_comments: true, accueil_auto: false };
     const c = configDepuisFeatures(f);
     expect(c).toEqual({ featuresDisabled: ['checkin', 'passage'], featuresEnabled: ['journal_comments'] });
     expect(featuresDepuisConfig(c.featuresDisabled, c.featuresEnabled)).toEqual(f);
